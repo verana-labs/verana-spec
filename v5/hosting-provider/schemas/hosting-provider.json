@@ -1,0 +1,16 @@
+{
+  "$id": "vpr:verana:VPR_CHAIN_ID:cs:VPR_CREDENTIAL_SCHEMA_ID",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CertifiedHostingProviderCredential",
+  "description": "Attests that a Verifiable Service is a certified Verifiable Service Hosting Provider: it hosts Verifiable Services for others and offers the interface of a Verifiable Service Hosting Provider.",
+  "type": "object",
+  "properties": {
+    "credentialSubject": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "format": "uri", "maxLength": 2048 }
+      },
+      "required": ["id"]
+    }
+  }
+}

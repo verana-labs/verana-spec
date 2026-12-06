@@ -44,6 +44,15 @@ The `playground/` directory is unversioned: it specifies the [Verana Playground]
 | Verana Frontend  | [`v4/verana-frontend/spec.md`](./v4/verana-frontend/spec.md)         | Draft  |
 | Verana Faucet    | [`v4/verana-faucet/spec.md`](./v4/verana-faucet/spec.md)             | Draft  |
 
+### v5
+
+| Component        | Spec                                                                | Status |
+| ---------------- | ------------------------------------------------------------------- | ------ |
+| Verana Frontend  | [`v5/verana-frontend/spec.md`](./v5/verana-frontend/spec.md)         | Draft  |
+| Verifiable Service Hosting Provider | [`v5/hosting-provider/spec.md`](./v5/hosting-provider/spec.md) | Draft |
+
+The v5 specifications of the other components are in preparation; the v5 frontend specification states what it requires from the indexer and from a Verifiable Service until they exist. [`v5/vs-agent/feature-list.md`](./v5/vs-agent/feature-list.md) is the working list of what the VS Agent v5 has to provide.
+
 ### Playground
 
 | Document | Purpose |

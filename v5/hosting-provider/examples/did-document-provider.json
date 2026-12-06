@@ -1,0 +1,10 @@
+{
+  "id": "did:web:provider.example",
+  "service": [
+    {
+      "id": "did:web:provider.example#hosting-provider",
+      "type": "VerifiableServiceHostingProvider",
+      "serviceEndpoint": "https://provider.example/hosting"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "svc_8c41f0",
+      "reference": "0d3f9a52-6c1e-4b7a-9d55-2f0c8a3e7b11",
+      "item": "wallet-standard",
+      "corporationId": "42",
+      "state": "PREPARED",
+      "reasons": [],
+      "did": "did:web:provider.example:w:8c41f0",
+      "vsAccount": "verana1a78k55kpknqywfxg79a5804m5e6rm6xdeskm2w",
+      "vsId": null,
+      "recommended": {
+        "msgTypes": [
+          "RecordCredentialIssuance",
+          "RecordCredentialPresentation",
+          "TriggerResolver"
+        ],
+        "spendLimit": [
+          {
+            "denom": "uvna",
+            "amount": "20000000"
+          }
+        ],
+        "period": "86400s",
+        "feeSpendLimit": [
+          {
+            "denom": "uvna",
+            "amount": "2000000"
+          }
+        ]
+      },
+      "statement": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRpZDp3ZWI6cHJvdmlkZXIuZXhhbXBsZSNrZXktMSIsInR5cCI6InZzcC1zdGF0ZW1lbnQrandzIn0.eyJzZXJ2aWNlSWQiOiJzdmNfOGM0MWYwIiwiZGlkIjoiZGlkOndlYjpwcm92aWRlci5leGFtcGxlOnc6OGM0MWYwIiwidnNBY2NvdW50IjoidmVyYW5hMWE3OGs1NWtwa25xeXdmeGc3OWE1ODA0bTVlNnJtNnhkZXNrbTJ3IiwiY29ycG9yYXRpb25JZCI6IjQyIiwiaXNzdWVkQXQiOiIyMDI2LTEyLTA2VDE4OjA1OjAwWiIsImV4cGlyZXNBdCI6IjIwMjYtMTItMTNUMTg6MDU6MDBaIn0.M47KjmMo9BNKnGw0TtKX4VzDbhB-GINcri8d3jsixAxI1mddPz_Dc2Sqrgx3MGSGbIiBaxf7uyfr1uZ71pkCCw",
+      "expiresAt": "2026-12-13T18:05:00Z",
+      "dataUrl": null,
+      "createdAt": "2026-12-06T18:00:00Z"
+    }
+  ],
+  "nextCursor": null
+}

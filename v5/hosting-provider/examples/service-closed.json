@@ -1,0 +1,35 @@
+{
+  "id": "svc_8c41f0",
+  "reference": "0d3f9a52-6c1e-4b7a-9d55-2f0c8a3e7b11",
+  "item": "wallet-standard",
+  "corporationId": "42",
+  "state": "CLOSED",
+  "reasons": [],
+  "did": "did:web:provider.example:w:8c41f0",
+  "vsAccount": "verana1a78k55kpknqywfxg79a5804m5e6rm6xdeskm2w",
+  "vsId": "1207",
+  "recommended": {
+    "msgTypes": [
+      "RecordCredentialIssuance",
+      "RecordCredentialPresentation",
+      "TriggerResolver"
+    ],
+    "spendLimit": [
+      {
+        "denom": "uvna",
+        "amount": "20000000"
+      }
+    ],
+    "period": "86400s",
+    "feeSpendLimit": [
+      {
+        "denom": "uvna",
+        "amount": "2000000"
+      }
+    ]
+  },
+  "statement": null,
+  "expiresAt": "2027-02-19T09:00:00Z",
+  "dataUrl": "https://provider.example/data/svc_8c41f0",
+  "createdAt": "2026-12-06T18:00:00Z"
+}

@@ -1,0 +1,16 @@
+{
+  "type": "urn:verana:vsp:error:causes-hold",
+  "status": 409,
+  "title": "Causes hold",
+  "detail": "Two services are still open.",
+  "reasons": [
+    {
+      "code": "SERVICES_OPEN",
+      "detail": "Close these services first.",
+      "services": [
+        "svc_8c41f0",
+        "svc_22b7aa"
+      ]
+    }
+  ]
+}
