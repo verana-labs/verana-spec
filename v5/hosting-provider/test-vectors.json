@@ -17,7 +17,7 @@
       "string": "vsp-auth:https://provider.example/hosting:42:Vt3r9m4pX0aQe7ZkL2nB8sYdH5uCwJ1fTgR6iOqEvMx",
       "signDocument": "{\"account_number\":\"0\",\"chain_id\":\"\",\"fee\":{\"amount\":[],\"gas\":\"0\"},\"memo\":\"\",\"msgs\":[{\"type\":\"sign/MsgSignData\",\"value\":{\"data\":\"dnNwLWF1dGg6aHR0cHM6Ly9wcm92aWRlci5leGFtcGxlL2hvc3Rpbmc6NDI6VnQzcjltNHBYMGFRZTdaa0wybkI4c1lkSDV1Q3dKMWZUZ1I2aU9xRXZNeA==\",\"signer\":\"verana1h0q7g23e6pdye3sh2ttfvwmld8gfhvnmams8y0\"}}],\"sequence\":\"0\"}",
       "signDocumentSha256": "1b1102d7e3c4a73ed73e11f2ba0ea9d3a746c2a63fa162426ffce6e3c930855f",
-      "signature": "xhRQr5ektrXiBHN+585GXZG9qeXVdccoiVsCYXKLRgotBXoUzUxCTF8gh406HuW2DgbDxhNtYVjHTdaN6ZuOcQ=="
+      "signature": "6bynR4HAcUqixc7xshXfskfgJy8cM5i8kB3I+YaFtpIRqubUzlN6wEgp7rwIp55aHPYn60v7zS6iKWJxEELSBg=="
     },
     "termsAcceptance": {
       "rule": "[VSP-CUST-2]",
@@ -28,7 +28,7 @@
       "string": "vsp-terms:https://provider.example/hosting:42:sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC:2026-12-04T10:12:00Z",
       "signDocument": "{\"account_number\":\"0\",\"chain_id\":\"\",\"fee\":{\"amount\":[],\"gas\":\"0\"},\"memo\":\"\",\"msgs\":[{\"type\":\"sign/MsgSignData\",\"value\":{\"data\":\"dnNwLXRlcm1zOmh0dHBzOi8vcHJvdmlkZXIuZXhhbXBsZS9ob3N0aW5nOjQyOnNoYTM4NC1vcVZ1QWZYUkthcDdmZGdjQ1k1dXlrTTYrUjlHcVE4Sy91eHk5cng3SE5RbEdZbDFrUHpRaG8xd3g0SndZOHdDOjIwMjYtMTItMDRUMTA6MTI6MDBa\",\"signer\":\"verana1h0q7g23e6pdye3sh2ttfvwmld8gfhvnmams8y0\"}}],\"sequence\":\"0\"}",
       "signDocumentSha256": "f194ad1d7bd0f654db7b0d79d01a2de92e861755189c502c1da80adc6ed988c2",
-      "signature": "17w3fRJonGiof69FkwZEj60ZSh3acqdP++HAlhiRrxkoY2uvDU3yUi1Y5uhLEKYTJs/lML/3f/j0vMuOplDLcw=="
+      "signature": "aiEslEnzxAHpCQoCxHPmeEO+/Nsxt0jVTMzPf8gdOfBUZdMaGHMombBdqOEssI2JPiMS+EivykChpXJTGFg4/Q=="
     },
     "note": "A signature is not unique: an implementation checks that it verifies these signatures, not that it produces the same bytes."
   },
@@ -59,7 +59,7 @@
       },
       "payload": {
         "issuedAt": "2026-12-06T18:00:00Z",
-        "apiVersion": "1.0",
+        "apiVersion": "5.0",
         "website": "https://provider.example/",
         "acceptsNewCustomers": true,
         "acceptsNewServices": true,
@@ -77,7 +77,7 @@
           "acceptanceAge": "600s"
         }
       },
-      "compact": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRpZDp3ZWI6cHJvdmlkZXIuZXhhbXBsZSNrZXktMSIsInR5cCI6InZzcC1kZXNjcmlwdG9yK2p3cyJ9.eyJpc3N1ZWRBdCI6IjIwMjYtMTItMDZUMTg6MDA6MDBaIiwiYXBpVmVyc2lvbiI6IjEuMCIsIndlYnNpdGUiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUvIiwiYWNjZXB0c05ld0N1c3RvbWVycyI6dHJ1ZSwiYWNjZXB0c05ld1NlcnZpY2VzIjp0cnVlLCJiaWxsaW5nIjp7InJlcXVpcmVkIjp0cnVlfSwiZXZlbnRTdHJlYW0iOnRydWUsIm1jcCI6Imh0dHBzOi8vcHJvdmlkZXIuZXhhbXBsZS9ob3N0aW5nL21jcCIsImxpbWl0cyI6eyJyZXF1ZXN0c1Blck1pbnV0ZSI6MTIwLCJwcmVwYXJhdGlvblRpbWUiOiIzMDBzIiwicmVnaXN0cmF0aW9uVGltZSI6IjYwNDgwMHMiLCJjbG9zaW5nTm90aWNlIjoiMjU5MjAwMHMiLCJkYXRhUmV0cmlldmFsIjoiMjU5MjAwMHMiLCJhY2NlcHRhbmNlQWdlIjoiNjAwcyJ9fQ.fh65Oz2yIJJadU2tDJikFzhdQt82ie-7pDtMjokuRHBmO-TINhKcCruh_Qsom4BuAYK_32ul-LRcB7K3uyonDg"
+      "compact": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRpZDp3ZWI6cHJvdmlkZXIuZXhhbXBsZSNrZXktMSIsInR5cCI6InZzcC1kZXNjcmlwdG9yK2p3cyJ9.eyJpc3N1ZWRBdCI6IjIwMjYtMTItMDZUMTg6MDA6MDBaIiwiYXBpVmVyc2lvbiI6IjUuMCIsIndlYnNpdGUiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUvIiwiYWNjZXB0c05ld0N1c3RvbWVycyI6dHJ1ZSwiYWNjZXB0c05ld1NlcnZpY2VzIjp0cnVlLCJiaWxsaW5nIjp7InJlcXVpcmVkIjp0cnVlfSwiZXZlbnRTdHJlYW0iOnRydWUsIm1jcCI6Imh0dHBzOi8vcHJvdmlkZXIuZXhhbXBsZS9ob3N0aW5nL21jcCIsImxpbWl0cyI6eyJyZXF1ZXN0c1Blck1pbnV0ZSI6MTIwLCJwcmVwYXJhdGlvblRpbWUiOiIzMDBzIiwicmVnaXN0cmF0aW9uVGltZSI6IjYwNDgwMHMiLCJjbG9zaW5nTm90aWNlIjoiMjU5MjAwMHMiLCJkYXRhUmV0cmlldmFsIjoiMjU5MjAwMHMiLCJhY2NlcHRhbmNlQWdlIjoiNjAwcyJ9fQ.eWAhiK8xViRMcjj2-oRoZQpMWhlSi-FgFCCgHMfC00y3RCcKpF6WpNMbkJ4oln-VfTOmaI_AYHjfxY0_8wO9Dw"
     },
     "statement": {
       "header": {

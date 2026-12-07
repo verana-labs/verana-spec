@@ -252,42 +252,42 @@ const openapi = {
   openapi: '3.1.0',
   info: {
     title: 'Verifiable Service Hosting Provider API',
-    version: '1.0',
+    version: '5.0',
     description: 'Built from the JSON Schemas of the Verifiable Service Hosting Provider v5 Specification, which are normative for shapes; the specification is normative for behaviour. Rule identifiers in square brackets refer to it.',
   },
   servers: [{ url: '{base}', description: 'The serviceEndpoint of an entry of type VerifiableServiceHostingProvider in the DID Document of the provider ([VSP-DISC-1]).', variables: { base: { default: 'https://provider.example/hosting' } } }],
   security: [{ session: [] }],
   components: { securitySchemes: { session: { type: 'http', scheme: 'bearer', description: 'The token of a session ([VSP-AUTH-7]).' } } },
   paths: {
-    '/v1/provider': {
+    '/v5/provider': {
       get: op('getProvider', 'Read the signed descriptor', '[VSP-DISC-5]', { ...pub, responses: { 200: { description: 'The descriptor, as a compact JSON Web Signature whose payload is the Descriptor object.', content: { 'application/jose': { schema: S('CompactJws') } } } } }),
     },
-    '/v1/catalogue': {
+    '/v5/catalogue': {
       get: op('getCatalogue', 'Read the catalogue', '[VSP-CAT-3]', { ...pub, parameters: [limitParam, cursorParam], responses: { 200: ok('The catalogue.', 'Catalogue') } }),
     },
-    '/v1/catalogue/{id}': {
+    '/v5/catalogue/{id}': {
       get: op('getCatalogueItem', 'Read an item', '[VSP-CAT-3]', { ...pub, parameters: [idParam], responses: { 200: ok('The item.', 'Item') } }),
     },
-    '/v1/auth/challenge': {
+    '/v5/auth/challenge': {
       post: op('createChallenge', 'Ask for a challenge', '[VSP-AUTH-8]', { ...pub, requestBody: { required: true, ...json('ChallengeRequest') }, responses: { 200: ok('The challenge.', 'Challenge') } }),
     },
-    '/v1/auth/token': {
+    '/v5/auth/token': {
       post: op('createToken', 'Exchange a signature for a token', '[VSP-AUTH-8]', { ...pub, requestBody: { required: true, ...json('TokenRequest') }, responses: { 200: ok('The token and the access of the account.', 'Token') } }),
     },
-    '/v1/auth/session': {
+    '/v5/auth/session': {
       get: op('getSession', 'Read the session', '[VSP-AUTH-8]', { responses: { 200: ok('The session.', 'Session') } }),
       delete: op('deleteSession', 'Sign out', '[VSP-AUTH-8]', { responses: { 204: { description: 'The token is ended.' } } }),
     },
-    '/v1/customer': {
+    '/v5/customer': {
       get: op('getCustomer', 'Read the customer account', '[VSP-CUST-7]', { responses: { 200: ok('The account.', 'Customer') } }),
     },
-    '/v1/customer/terms': {
+    '/v5/customer/terms': {
       put: op('acceptTerms', 'Accept the terms', '[VSP-CUST-7]', { requestBody: { required: true, ...json('TermsAcceptance') }, responses: { 200: ok('The account.', 'Customer') } }),
     },
-    '/v1/customer/close': {
+    '/v5/customer/close': {
       post: op('closeCustomer', 'Close the customer account', '[VSP-CUST-7]', { responses: { 200: ok('The account.', 'Customer') } }),
     },
-    '/v1/services': {
+    '/v5/services': {
       post: op('prepareService', 'Prepare a service', '[VSP-SVC-2]', {
         requestBody: { required: true, ...json('PrepareRequest') },
         responses: { 201: ok('The id of the service, which is being prepared.', 'Prepared'), 200: ok('The id of the service that already exists for this reference.', 'Prepared') },
@@ -302,15 +302,15 @@ const openapi = {
         responses: { 200: ok('The services, most recent first.', 'ServiceList') },
       }),
     },
-    '/v1/services/{id}': {
+    '/v5/services/{id}': {
       get: serviceAction('getService', 'Read a service', '[VSP-SVC-2]'),
       patch: op('changeService', 'Change the item of a service', '[VSP-SVC-2]', { parameters: [idParam], requestBody: { required: true, ...json('ChangeRequest') }, responses: { 200: ok('The service.', 'Service') } }),
       delete: op('discardService', 'Discard a service', '[VSP-SVC-2]', { parameters: [idParam], responses: { 204: { description: 'Nothing remains of the service.' } } }),
     },
-    '/v1/services/{id}/suspend': { post: serviceAction('suspendService', 'Suspend a service', '[VSP-SVC-2], [VSP-SVC-14]') },
-    '/v1/services/{id}/resume': { post: serviceAction('resumeService', 'Resume a service', '[VSP-SVC-2], [VSP-SVC-14]') },
-    '/v1/services/{id}/close': { post: serviceAction('closeService', 'Close a service', '[VSP-SVC-2], [VSP-SVC-8]') },
-    '/v1/events': {
+    '/v5/services/{id}/suspend': { post: serviceAction('suspendService', 'Suspend a service', '[VSP-SVC-2], [VSP-SVC-14]') },
+    '/v5/services/{id}/resume': { post: serviceAction('resumeService', 'Resume a service', '[VSP-SVC-2], [VSP-SVC-14]') },
+    '/v5/services/{id}/close': { post: serviceAction('closeService', 'Close a service', '[VSP-SVC-2], [VSP-SVC-8]') },
+    '/v5/events': {
       get: op('listEvents', 'Read the events', '[VSP-EVT-3]; with `Accept: text/event-stream`, the stream of [VSP-EVT-2]', {
         parameters: [{ name: 'after', in: 'query', required: false, schema: S('OpaqueId') }, limitParam],
         responses: { 200: { description: 'The events.', content: { 'application/json': { schema: S('Events') }, 'text/event-stream': { schema: { type: 'string' } } } } },
@@ -404,7 +404,7 @@ const recommended = {
 };
 const vsAccount = bech32('verana', to5(ripemd(Buffer.from('a hosted service account, for the examples only'))));
 const descriptorPayload = {
-  issuedAt: '2026-12-06T18:00:00Z', apiVersion: '1.0', website: 'https://provider.example/', acceptsNewCustomers: true, acceptsNewServices: true,
+  issuedAt: '2026-12-06T18:00:00Z', apiVersion: '5.0', website: 'https://provider.example/', acceptsNewCustomers: true, acceptsNewServices: true,
   billing: { required: true }, eventStream: true, mcp: 'https://provider.example/hosting/mcp',
   limits: { requestsPerMinute: 120, preparationTime: '300s', registrationTime: '604800s', closingNotice: '2592000s', dataRetrieval: '2592000s', acceptanceAge: '600s' },
 };

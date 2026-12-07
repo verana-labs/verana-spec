@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Verifiable Service Hosting Provider API",
-    "version": "1.0",
+    "version": "5.0",
     "description": "Built from the JSON Schemas of the Verifiable Service Hosting Provider v5 Specification, which are normative for shapes; the specification is normative for behaviour. Rule identifiers in square brackets refer to it."
   },
   "servers": [
@@ -31,7 +31,7 @@
     }
   },
   "paths": {
-    "/v1/provider": {
+    "/v5/provider": {
       "get": {
         "operationId": "getProvider",
         "summary": "Read the signed descriptor",
@@ -61,7 +61,7 @@
         }
       }
     },
-    "/v1/catalogue": {
+    "/v5/catalogue": {
       "get": {
         "operationId": "getCatalogue",
         "summary": "Read the catalogue",
@@ -112,7 +112,7 @@
         }
       }
     },
-    "/v1/catalogue/{id}": {
+    "/v5/catalogue/{id}": {
       "get": {
         "operationId": "getCatalogueItem",
         "summary": "Read an item",
@@ -152,7 +152,7 @@
         }
       }
     },
-    "/v1/auth/challenge": {
+    "/v5/auth/challenge": {
       "post": {
         "operationId": "createChallenge",
         "summary": "Ask for a challenge",
@@ -192,7 +192,7 @@
         }
       }
     },
-    "/v1/auth/token": {
+    "/v5/auth/token": {
       "post": {
         "operationId": "createToken",
         "summary": "Exchange a signature for a token",
@@ -232,7 +232,7 @@
         }
       }
     },
-    "/v1/auth/session": {
+    "/v5/auth/session": {
       "get": {
         "operationId": "getSession",
         "summary": "Read the session",
@@ -281,7 +281,7 @@
         }
       }
     },
-    "/v1/customer": {
+    "/v5/customer": {
       "get": {
         "operationId": "getCustomer",
         "summary": "Read the customer account",
@@ -310,7 +310,7 @@
         }
       }
     },
-    "/v1/customer/terms": {
+    "/v5/customer/terms": {
       "put": {
         "operationId": "acceptTerms",
         "summary": "Accept the terms",
@@ -349,7 +349,7 @@
         }
       }
     },
-    "/v1/customer/close": {
+    "/v5/customer/close": {
       "post": {
         "operationId": "closeCustomer",
         "summary": "Close the customer account",
@@ -378,7 +378,7 @@
         }
       }
     },
-    "/v1/services": {
+    "/v5/services": {
       "post": {
         "operationId": "prepareService",
         "summary": "Prepare a service",
@@ -511,7 +511,7 @@
         }
       }
     },
-    "/v1/services/{id}": {
+    "/v5/services/{id}": {
       "get": {
         "operationId": "getService",
         "summary": "Read a service",
@@ -627,7 +627,7 @@
         }
       }
     },
-    "/v1/services/{id}/suspend": {
+    "/v5/services/{id}/suspend": {
       "post": {
         "operationId": "suspendService",
         "summary": "Suspend a service",
@@ -666,7 +666,7 @@
         }
       }
     },
-    "/v1/services/{id}/resume": {
+    "/v5/services/{id}/resume": {
       "post": {
         "operationId": "resumeService",
         "summary": "Resume a service",
@@ -705,7 +705,7 @@
         }
       }
     },
-    "/v1/services/{id}/close": {
+    "/v5/services/{id}/close": {
       "post": {
         "operationId": "closeService",
         "summary": "Close a service",
@@ -744,7 +744,7 @@
         }
       }
     },
-    "/v1/events": {
+    "/v5/events": {
       "get": {
         "operationId": "listEvents",
         "summary": "Read the events",

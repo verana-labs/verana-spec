@@ -85,7 +85,7 @@ sequenceDiagram
 
 *These rules apply to every call of this API.*
 
-- [VSP-API-1] **Base and versions.** `{base}` is the `serviceEndpoint` of the entry of the provider's DID Document that the client uses ([VSP-DISC-1]), without a trailing slash. Paths carry the major version (`/v1`). A provider adds fields, optional parameters, event types and error types without a new major version; a client ignores a field it does not know, and treats an error type it does not know by its status ([VSP-ERR-3]).
+- [VSP-API-1] **Base and versions.** `{base}` is the `serviceEndpoint` of the entry of the provider's DID Document that the client uses ([VSP-DISC-1]), without a trailing slash. Every path starts with the generation of the specifications this API belongs to: `/v5`. The API is a stable interface of that generation: once this specification is final, it stays compatible for the whole generation. A provider adds fields, optional parameters, event types and error types, and removes or changes nothing; a client ignores a field it does not know, and treats an error type it does not know by its status ([VSP-ERR-3]). A complete redesign of the API within the generation would use a new prefix (`/v5r2`).
 - [VSP-API-2] **Transport and bodies.** Every call uses `https`. Request and answer bodies are JSON, encoded in UTF-8, with `Content-Type: application/json`; an error is `application/problem+json` ([VSP-ERR-1]). The signed descriptor is the one exception ([VSP-DISC-5]). A provider MUST refuse a request body larger than 64 KiB with `413`. An answer to an authenticated call MUST carry `Cache-Control: no-store`.
 - [VSP-API-3] **Public and authenticated calls.** The descriptor ([VSP-DISC-5]), the catalogue ([VSP-CAT-3]) and the two calls of the sign-in ([VSP-AUTH-1]) need no token. Every other call carries the token of a session, as `Authorization: Bearer <token>`, and is refused with `401` without a valid one. A provider sets no cookie and reads none.
 - [VSP-API-4] **Fields.** Field names are in camel case. Every field this specification defines for an object is present in it: a field that has no value is `null`, and a list that has no entry is an empty list. A client MUST NOT take the absence of a field for a value.
@@ -173,7 +173,7 @@ sequenceDiagram
   | Field | Type | Content |
   |---|---|---|
   | `issuedAt` | datetime | When the provider signed this descriptor. |
-  | `apiVersion` | string | The version of this API the provider implements, `major.minor`: `1.0` for this specification. A client refuses a major version it does not implement. |
+  | `apiVersion` | string | The version of this API the provider implements, `major.minor`: `5.0` for this specification. The major version is the generation, as in the paths; the minor version grows when the API gains something. A client refuses a major version it does not implement. |
   | `website` | string or `null` | The `https` address of a page of the provider, for a person who wants to know more about it and about this entry; `null` when it gives none. |
   | `acceptsNewCustomers` | boolean | Whether a Corporation that is not yet a customer of this entry, or whose account is closed, can become one ([VSP-CUST-2]). |
   | `acceptsNewServices` | boolean | Whether a customer can prepare a new service at this entry ([VSP-SVC-3]). |
@@ -190,7 +190,7 @@ sequenceDiagram
   ```json
   {
     "issuedAt": "2026-12-06T18:00:00Z",
-    "apiVersion": "1.0",
+    "apiVersion": "5.0",
     "website": "https://provider.example/",
     "acceptsNewCustomers": true,
     "acceptsNewServices": true,
@@ -210,7 +210,7 @@ sequenceDiagram
 
   The two `accepts` fields say what the entry is open to. When `acceptsNewCustomers` is false, the provider refuses the acceptance of terms of an account that is `NEW` or `CLOSED`; when `acceptsNewServices` is false, it refuses a preparation; both with `403`, as `not-open` ([VSP-ERR-2]). Neither changes anything for the accounts and the services that exist: a customer keeps its account, and its services keep running and can be changed, suspended, resumed and closed. A client reads them to tell the person, before any act, what the entry is open to; the refusal, not the descriptor, is what decides, since a descriptor can be an hour old ([VSP-DISC-5]).
 - [VSP-DISC-4] **Signature of the descriptor.** The provider signs the descriptor as a JSON Web Signature ([RFC 7515](https://www.rfc-editor.org/rfc/rfc7515)) in the compact form, whose payload is the JSON object above. Its protected header carries `alg`, the algorithm of the key, never `none`; `kid`, the DID URL of a verification method that the DID Document of the provider lists for assertions (`assertionMethod`); and `typ`, `vsp-descriptor+jws`. A provider and a client MUST support `EdDSA` with an Ed25519 key; they MAY support others. The registration statement is signed the same way ([VSP-SVC-4]).
-- [VSP-DISC-5] **Reading and verifying.** `GET {base}/v1/provider`, public, returns the signed descriptor, with `Content-Type: application/jose`: it is the one answer of this API that is not JSON ([VSP-API-2]). A provider signs a new descriptor whenever its content changes; the answer MAY be cached for one hour at most. Before any other call, a client MUST check, in this order: that the DID of `kid` is the identifier it resolved, and that the verification method is one its DID Document lists for assertions; that the signature verifies with that key; that it implements the major version of `apiVersion`. It does not use the provider when one of them fails. Errors: `rate-limited`, `unavailable`.
+- [VSP-DISC-5] **Reading and verifying.** `GET {base}/v5/provider`, public, returns the signed descriptor, with `Content-Type: application/jose`: it is the one answer of this API that is not JSON ([VSP-API-2]). A provider signs a new descriptor whenever its content changes; the answer MAY be cached for one hour at most. Before any other call, a client MUST check, in this order: that the DID of `kid` is the identifier it resolved, and that the verification method is one its DID Document lists for assertions; that the signature verifies with that key; that it implements the major version of `apiVersion`. It does not use the provider when one of them fails. Errors: `rate-limited`, `unavailable`.
 
 ## [VSP-CRED] Provider Credential
 
@@ -283,7 +283,7 @@ sequenceDiagram
   A provider MUST NOT write a token in its logs. A client keeps a token in memory, and ends the session when the person leaves ([VSP-AUTH-8], sign-out).
 - [VSP-AUTH-8] **Calls.**
 
-  **Challenge.** `POST {base}/v1/auth/challenge`, public.
+  **Challenge.** `POST {base}/v5/auth/challenge`, public.
 
   ```json
   { "account": "verana1q2w3…", "corporationId": "42" }
@@ -301,7 +301,7 @@ sequenceDiagram
 
   The provider answers any request that is well formed, whether the account is admitted or not: admission is decided at the next call. Errors: `invalid-request`, `invalid-content` (an account that is not an address of the chain, a `corporationId` that is not a number), `rate-limited`.
 
-  **Token.** `POST {base}/v1/auth/token`, public.
+  **Token.** `POST {base}/v5/auth/token`, public.
 
   ```json
   {
@@ -337,9 +337,9 @@ sequenceDiagram
 
   Errors: `invalid-request`, `signature-invalid`, `not-admitted`, `rate-limited`, `unavailable`.
 
-  **Session.** `GET {base}/v1/auth/session`, authenticated, returns the `expiresAt` of the token and the current `access`, in the form above. Errors: `unauthenticated`, `not-admitted`.
+  **Session.** `GET {base}/v5/auth/session`, authenticated, returns the `expiresAt` of the token and the current `access`, in the form above. Errors: `unauthenticated`, `not-admitted`.
 
-  **Sign-out.** `DELETE {base}/v1/auth/session`, authenticated, ends the token. Answer `204`, without a body. Errors: `unauthenticated`.
+  **Sign-out.** `DELETE {base}/v5/auth/session`, authenticated, ends the token. Answer `204`, without a body. Errors: `unauthenticated`.
 
 ## [VSP-CUST] Customer Account
 
@@ -402,13 +402,13 @@ sequenceDiagram
 
   Every transition is an event ([VSP-EVT-1]).
 - [VSP-CUST-5] **A suspended account and its services.** The causes of a suspended account hold for each of its services: a service that is `ACTIVE` becomes `SUSPENDED` with those causes, and a service whose registration is seen meanwhile is activated, then suspended at once. While the account is `SUSPENDED`, Prepare, Change and Resume are refused, as `causes-hold` or `payment-required` ([VSP-ERR-2]), with the causes of the account; Suspend, Close, Discard, the acceptance of terms, billing and every read remain. When no cause of the account holds any more, the account returns to `ACTIVE`, and each service resumes unless another cause holds for it ([VSP-SVC-14]).
-- [VSP-CUST-6] **Closing and reopening.** `POST {base}/v1/customer/close` closes the account. The provider refuses it, as `causes-hold` or `payment-required` ([VSP-ERR-2]), with the causes that prevent it: `SERVICES_OPEN`, with the services concerned, while a service is `ACTIVE` or `SUSPENDED`; `PAYMENT_REQUIRED`, while the customer owes something to the provider, which the provider determines and the customer settles on the provider's pages ([VSP-CUST-3]). When it accepts, the provider discards the services that are `PREPARING`, `PREPARED` or `FAILED`, and the account becomes `CLOSED`. Closing a service is accepted whatever is owed ([VSP-SVC-12]): a customer can always close its services, and only its account stays open until nothing is owed. Closing an account changes nothing on the registry. A closed account prepares nothing; it stays readable by its Corporation, with its closed services and its acceptances, for the retention the terms state. It reopens when the Corporation accepts the terms in force ([VSP-CUST-2]): the account becomes `ACTIVE`, unless the provider refuses the acceptance, with `403`, as `not-allowed`, and its reason in `detail`.
+- [VSP-CUST-6] **Closing and reopening.** `POST {base}/v5/customer/close` closes the account. The provider refuses it, as `causes-hold` or `payment-required` ([VSP-ERR-2]), with the causes that prevent it: `SERVICES_OPEN`, with the services concerned, while a service is `ACTIVE` or `SUSPENDED`; `PAYMENT_REQUIRED`, while the customer owes something to the provider, which the provider determines and the customer settles on the provider's pages ([VSP-CUST-3]). When it accepts, the provider discards the services that are `PREPARING`, `PREPARED` or `FAILED`, and the account becomes `CLOSED`. Closing a service is accepted whatever is owed ([VSP-SVC-12]): a customer can always close its services, and only its account stays open until nothing is owed. Closing an account changes nothing on the registry. A closed account prepares nothing; it stays readable by its Corporation, with its closed services and its acceptances, for the retention the terms state. It reopens when the Corporation accepts the terms in force ([VSP-CUST-2]): the account becomes `ACTIVE`, unless the provider refuses the acceptance, with `403`, as `not-allowed`, and its reason in `detail`.
 
 - [VSP-CUST-7] **Calls.** All three are authenticated; each answers the account, in the form of [VSP-CUST-1].
 
-  **Read.** `GET {base}/v1/customer`. Accepted in every state, for every admitted account. Errors: `unauthenticated`, `not-admitted`.
+  **Read.** `GET {base}/v5/customer`. Accepted in every state, for every admitted account. Errors: `unauthenticated`, `not-admitted`.
 
-  **Accept the terms.** `PUT {base}/v1/customer/terms`, for an account that may act ([VSP-AUTH-3]).
+  **Accept the terms.** `PUT {base}/v5/customer/terms`, for an account that may act ([VSP-AUTH-3]).
 
   ```json
   {
@@ -421,7 +421,7 @@ sequenceDiagram
 
   Accepted in every state: from `NEW` and from `CLOSED` the account becomes `ACTIVE` ([VSP-CUST-4], [VSP-CUST-6]); in `ACTIVE` and `SUSPENDED` it records the acceptance of the terms in force. Sending again an acceptance already recorded changes nothing. Errors: `not-open`, from `NEW` and from `CLOSED`, when the entry accepts no new customer; `invalid-request`, `invalid-content` (with the field refused in `violations`), `not-allowed`, `unauthenticated`, `not-admitted`.
 
-  **Close the account.** `POST {base}/v1/customer/close`, without a body, for an account that may act. Accepted in `NEW`, `ACTIVE` and `SUSPENDED` ([VSP-CUST-6]). Errors: `payment-required` or `causes-hold`, with the causes in `reasons`, as below; `state-conflict` when the account is already `CLOSED`; `not-allowed`, `unauthenticated`, `not-admitted`.
+  **Close the account.** `POST {base}/v5/customer/close`, without a body, for an account that may act. Accepted in `NEW`, `ACTIVE` and `SUSPENDED` ([VSP-CUST-6]). Errors: `payment-required` or `causes-hold`, with the causes in `reasons`, as below; `state-conflict` when the account is already `CLOSED`; `not-allowed`, `unauthenticated`, `not-admitted`.
 
   ```json
   {
@@ -484,9 +484,9 @@ sequenceDiagram
 - [VSP-CAT-2] **Prices.** Prices are information for the person. Nothing in this API charges a customer, and what a customer owes is settled by the terms of the provider and on its own pages ([VSP-CUST-3]).
 - [VSP-CAT-3] **Calls.** Both are public. The texts are in the language asked for ([VSP-API-7]); the answers MAY be cached for one hour at most, per language.
 
-  **Read the catalogue.** `GET {base}/v1/catalogue` returns the `name` and the `description` of the entry, and the items that are offered, as a list ([VSP-API-8]) in the order the provider chooses to present them. Errors: `invalid-request`, `rate-limited`, `unavailable`.
+  **Read the catalogue.** `GET {base}/v5/catalogue` returns the `name` and the `description` of the entry, and the items that are offered, as a list ([VSP-API-8]) in the order the provider chooses to present them. Errors: `invalid-request`, `rate-limited`, `unavailable`.
 
-  **Read an item.** `GET {base}/v1/catalogue/{id}` returns one item, offered or not. Errors: `not-found`, `rate-limited`, `unavailable`.
+  **Read an item.** `GET {base}/v5/catalogue/{id}` returns one item, offered or not. Errors: `not-found`, `rate-limited`, `unavailable`.
 
 ## [VSP-SVC] Hosted Services
 
@@ -537,14 +537,14 @@ sequenceDiagram
 
   | Operation | Call | Body | Answer |
   |---|---|---|---|
-  | Prepare | `POST {base}/v1/services` | `item`, `reference` | `201` with the `id` |
-  | Read | `GET {base}/v1/services/{id}` | None | `200` with the service |
-  | List | `GET {base}/v1/services` | None | `200` with a list of services |
-  | Change | `PATCH {base}/v1/services/{id}` | `item` | `200` with the service |
-  | Discard | `DELETE {base}/v1/services/{id}` | None | `204` |
-  | Suspend | `POST {base}/v1/services/{id}/suspend` | None | `200` with the service |
-  | Resume | `POST {base}/v1/services/{id}/resume` | None | `200` with the service |
-  | Close | `POST {base}/v1/services/{id}/close` | None | `200` with the service |
+  | Prepare | `POST {base}/v5/services` | `item`, `reference` | `201` with the `id` |
+  | Read | `GET {base}/v5/services/{id}` | None | `200` with the service |
+  | List | `GET {base}/v5/services` | None | `200` with a list of services |
+  | Change | `PATCH {base}/v5/services/{id}` | `item` | `200` with the service |
+  | Discard | `DELETE {base}/v5/services/{id}` | None | `204` |
+  | Suspend | `POST {base}/v5/services/{id}/suspend` | None | `200` with the service |
+  | Resume | `POST {base}/v5/services/{id}/resume` | None | `200` with the service |
+  | Close | `POST {base}/v5/services/{id}/close` | None | `200` with the service |
 
   **Prepare.** The body names the catalogue item, and a `reference` the client chooses, which makes a retry safe:
 
@@ -688,7 +688,7 @@ sequenceDiagram
 
   A client ignores an event whose type it does not know ([VSP-API-1]).
 - [VSP-EVT-2] **Stream.** A provider MAY also offer the events as a stream of Server-Sent Events, at the same address: a client asks for it with `Accept: text/event-stream`, and the provider keeps the answer open and writes each event as it occurs. Each message carries the position of the event as its `id`, its type as its `event`, and the event, as the JSON object of [VSP-EVT-1], as its `data`. The stream carries the same events as [VSP-EVT-3], in the same order: a client that reconnects with the last position it received, as `after` or in the `Last-Event-ID` header, misses none. When that position is no longer kept, the provider first writes a message whose `event` is `reset`, and the client reads its objects again. The provider writes a comment line at intervals, so that an idle connection is not cut. A provider that offers the stream says so in its descriptor ([VSP-DISC-3]); a client that does not use it, or meets a provider without it, reads the events at intervals.
-- [VSP-EVT-3] **Reading.** `GET {base}/v1/events`, authenticated, for every admitted account, returns the events of the Corporation of the session, oldest first. OPTIONAL query parameters: `after`, a position, to receive only the events that follow it; `limit`, the number of events of one answer (1 to 200, 50 when absent).
+- [VSP-EVT-3] **Reading.** `GET {base}/v5/events`, authenticated, for every admitted account, returns the events of the Corporation of the session, oldest first. OPTIONAL query parameters: `after`, a position, to receive only the events that follow it; `limit`, the number of events of one answer (1 to 200, 50 when absent).
 
   ```json
   {
@@ -740,25 +740,25 @@ sequenceDiagram
 
   | Name | Call | Rule |
   |---|---|---|
-  | `getProvider` | `GET {base}/v1/provider` | [VSP-DISC-5] |
-  | `getCatalogue` | `GET {base}/v1/catalogue` | [VSP-CAT-3] |
-  | `getCatalogueItem` | `GET {base}/v1/catalogue/{id}` | [VSP-CAT-3] |
-  | `createChallenge` | `POST {base}/v1/auth/challenge` | [VSP-AUTH-8] |
-  | `createToken` | `POST {base}/v1/auth/token` | [VSP-AUTH-8] |
-  | `getSession` | `GET {base}/v1/auth/session` | [VSP-AUTH-8] |
-  | `deleteSession` | `DELETE {base}/v1/auth/session` | [VSP-AUTH-8] |
-  | `getCustomer` | `GET {base}/v1/customer` | [VSP-CUST-7] |
-  | `acceptTerms` | `PUT {base}/v1/customer/terms` | [VSP-CUST-7] |
-  | `closeCustomer` | `POST {base}/v1/customer/close` | [VSP-CUST-7] |
-  | `prepareService` | `POST {base}/v1/services` | [VSP-SVC-2] |
-  | `listServices` | `GET {base}/v1/services` | [VSP-SVC-2] |
-  | `getService` | `GET {base}/v1/services/{id}` | [VSP-SVC-2] |
-  | `changeService` | `PATCH {base}/v1/services/{id}` | [VSP-SVC-2] |
-  | `discardService` | `DELETE {base}/v1/services/{id}` | [VSP-SVC-2] |
-  | `suspendService` | `POST {base}/v1/services/{id}/suspend` | [VSP-SVC-2] |
-  | `resumeService` | `POST {base}/v1/services/{id}/resume` | [VSP-SVC-2] |
-  | `closeService` | `POST {base}/v1/services/{id}/close` | [VSP-SVC-2] |
-  | `listEvents` | `GET {base}/v1/events` | [VSP-EVT-3] |
+  | `getProvider` | `GET {base}/v5/provider` | [VSP-DISC-5] |
+  | `getCatalogue` | `GET {base}/v5/catalogue` | [VSP-CAT-3] |
+  | `getCatalogueItem` | `GET {base}/v5/catalogue/{id}` | [VSP-CAT-3] |
+  | `createChallenge` | `POST {base}/v5/auth/challenge` | [VSP-AUTH-8] |
+  | `createToken` | `POST {base}/v5/auth/token` | [VSP-AUTH-8] |
+  | `getSession` | `GET {base}/v5/auth/session` | [VSP-AUTH-8] |
+  | `deleteSession` | `DELETE {base}/v5/auth/session` | [VSP-AUTH-8] |
+  | `getCustomer` | `GET {base}/v5/customer` | [VSP-CUST-7] |
+  | `acceptTerms` | `PUT {base}/v5/customer/terms` | [VSP-CUST-7] |
+  | `closeCustomer` | `POST {base}/v5/customer/close` | [VSP-CUST-7] |
+  | `prepareService` | `POST {base}/v5/services` | [VSP-SVC-2] |
+  | `listServices` | `GET {base}/v5/services` | [VSP-SVC-2] |
+  | `getService` | `GET {base}/v5/services/{id}` | [VSP-SVC-2] |
+  | `changeService` | `PATCH {base}/v5/services/{id}` | [VSP-SVC-2] |
+  | `discardService` | `DELETE {base}/v5/services/{id}` | [VSP-SVC-2] |
+  | `suspendService` | `POST {base}/v5/services/{id}/suspend` | [VSP-SVC-2] |
+  | `resumeService` | `POST {base}/v5/services/{id}/resume` | [VSP-SVC-2] |
+  | `closeService` | `POST {base}/v5/services/{id}/close` | [VSP-SVC-2] |
+  | `listEvents` | `GET {base}/v5/events` | [VSP-EVT-3] |
 
 - [VSP-SCH-3] **OpenAPI.** [`openapi.json`](openapi.json) describes the calls in the OpenAPI 3.1 form: their paths, their parameters, their bodies and their answers, by reference to the schemas. It is built from them for the convenience of implementers, and adds no rule: this document and the schemas prevail over it.
 - [VSP-SCH-4] **Examples and test vectors.** These files are not normative.
