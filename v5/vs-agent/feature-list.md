@@ -26,6 +26,9 @@
 | A14 | The usual case: the Corporation that owns a service controls it, by wallet login, which is on when a tenant is created. OpenID sign-in (A12) is added per tenant to let other people in: staff of the Corporation, or a third party the Corporation holds the service for. In that last case the Corporation still has access, because it is the owner. Each way is switched on or off in the settings of the tenant, and the last way that is on cannot be switched off. | `ADMIN_API_AUTH_MODE`, one value for the agent | Decided (2026-12-06) |
 | A15 | The sign-in settings of a tenant (A12, A13) are set through the administration interface, by an account of the owning Corporation, after the tenant is created: by a system when there are many tenants. The settings can be read back, so that a system knows whether they still are what it wants. The interface of the hosting provider does not carry them. | Not provided | Decided (2026-12-06) |
 | A16 | What a system of the owning Corporation needs in order to configure many tenants: an account that is a member of the group, or a delegate whose authorization lists `RegisterVerifiableService`, the same right that lets it create services at a hosting provider. One login per agent serves all the tenants of its Corporation there (A8). The public descriptor (A3) lets a client know which services an agent serves, so that it reuses its session. | Not provided | Decided (2026-12-06) |
+| A17 | The public descriptor (A3) tells, for each tenant, which ways of signing in are on and, for OpenID sign-in, what a client needs to start it: the issuer of the identity provider and the audience a token must carry. It gives no value that a claim must have (A13). | Not provided | Proposed (2026-12-07) |
+| A18 | What a person signed in by OpenID reaches: the flows, the tasks, the documents, the credentials and the records of sections B, C and H, as an account of the Corporation does, for the one tenant whose settings accept the token. Not the settings of the tenant (G2), and nothing that needs a signature of an account of the registry. Such a person may act on every task that is bound to no message type (C3). | Not provided | Proposed (2026-12-07) |
+| A19 | The origins of the web applications allowed to call a tenant from a browser (A9) are part of its sign-in settings (A15): the application that the people of an organization use is chosen by the Corporation that owns the service, not by the operator of the agent. | Not specified | Proposed (2026-12-07) |
 
 ## B. Flows
 
@@ -100,3 +103,12 @@
 | G3 | The case of a service whose Service credential is issued by the service of its controller ([VS-REQ-4]): the claims are then set on the issuing service, and delivered by an issuance flow (B5). | `AGENT_MODE` `delegated`, with a parent service set in the configuration | Proposed |
 | G4 | The service reports, as a blocked state the frontend can act on (B7), why it cannot issue its Service credential: the governance framework of the ecosystem not accepted, the VS account not authorized to record issuances, the budget used up, no Organization or Persona credential to present with it ([VS-REQ-3]). | Not provided | Proposed |
 
+## H. Credentials and records
+
+*From the decision of 2026-12-07: a web application for people who sign in at an identity provider (A12) offers the same operations as the frontend, since both use the same interface of the tenant. What a person wants to see beyond flows and tasks is listed here, for both applications.*
+
+| # | Feature | v4 today | Status |
+|---|---|---|---|
+| H1 | The credentials a service holds: list and read, each with its schema, its issuer, its claims, its validity, its state (valid, expired, revoked), and whether the service publishes it in its DID Document or presents it on request. | Credential exchange records, in the internal Admin API | Proposed |
+| H2 | "Who checked my credentials": the presentations a service made, by credential, each with the service that asked and its identity as resolved at that moment, the date, the schemas and the claims disclosed. It is a view over the finished presentation flows in the holder role (B2, B4). | `listPresentations`, in the internal Admin API | Proposed |
+| H3 | The author of each act: the account, or for a person signed in by OpenID the value of the claim that identifies them (A13). It is returned with the flows and the tasks, and as a list of the acts made in a tenant. | Not provided | Proposed |
