@@ -44,6 +44,12 @@ The `playground/` directory is unversioned: it specifies the [Verana Playground]
 | Verana Frontend  | [`v4/verana-frontend/spec.md`](./v4/verana-frontend/spec.md)         | Draft  |
 | Verana Faucet    | [`v4/verana-faucet/spec.md`](./v4/verana-faucet/spec.md)             | Draft  |
 
+### v5
+
+| Component        | Spec                                                                | Status |
+| ---------------- | ------------------------------------------------------------------- | ------ |
+| Verana Indexer   | [`v5/verana-indexer/spec.md`](./v5/verana-indexer/spec.md)           | Draft  |
+
 ### Playground
 
 | Document | Purpose |

@@ -1,0 +1,566 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verana.io/schemas/v5/vt/response.schema.json",
+  "title": "ResolutionResponse",
+  "description": "Response of IDX-VT-QRY-1 Resolve. The core fields, `identifiers`, `verifiableService`, `credentials` and `ecsWhitelist` are always returned; `corporation`, `accreditations`, `issuerAuthorizations`, `ecosystems`, `presentations` and `services` only when selected in the request. Field names are camelCase; values follow the indexer encodings: 64-bit integers (ids, heights) as decimal strings, uint32 values and indexer counters as numbers, decimals as strings with 18 fractional digits, timestamps as RFC 3339 UTC with `Z` (fractional seconds only where the chain stores them), bytes as standard base64, enums as the node's REST names. `$defs/ListIndexedDidsResponse` is the response of IDX-VT-QRY-3; `$defs/TrustData` is the `trust_data` envelope of the IDX methods.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "did",
+    "vsId",
+    "corporationId",
+    "match",
+    "transitionUntil",
+    "trusted",
+    "evaluatedAtTime",
+    "evaluatedAtBlock",
+    "expiresAtTime",
+    "changedAtBlock",
+    "didDocumentFetchedAtBlock",
+    "identifiers",
+    "verifiableService",
+    "credentials",
+    "ecsWhitelist",
+    "historyComplete"
+  ],
+  "properties": {
+    "did": { "$ref": "#/$defs/Did", "description": "Echo of the resolved DID." },
+    "vsId": { "$ref": "#/$defs/Id", "description": "The entry the DID identifies: its CURRENT match, else its FORMER match; when it matches none at the evaluated time, the last entry that held it." },
+    "corporationId": { "$ref": "#/$defs/Id", "description": "`VerifiableService.corporation_id` of `vsId`." },
+    "match": { "oneOf": [{ "$ref": "#/$defs/MatchRole" }, { "type": "null" }], "description": "How the DID matches `vsId` at the evaluated time; `null` when its transition window has closed." },
+    "transitionUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }], "description": "End of the transition window when `match` is FORMER, else null." },
+    "trusted": { "type": "boolean", "description": "The DID qualifies as a Verifiable Service per VT [VS-REQ] at the evaluated time. Equal to `verifiableService.qualified`." },
+    "evaluatedAtTime": { "$ref": "#/$defs/Timestamp", "description": "Time of the response block." },
+    "evaluatedAtBlock": { "$ref": "#/$defs/Height", "description": "The response block." },
+    "expiresAtTime": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }], "description": "Earliest time after the evaluated time at which the result can change without an event: the earliest `boundaries[].at` over `credentials`; each `issuerAuthorizations` item carries its own `boundaries`. `null` when there is none. Not a TTL." },
+    "changedAtBlock": { "oneOf": [{ "$ref": "#/$defs/Height" }, { "type": "null" }], "description": "Block of the last re-evaluation at or before the response block that changed the persisted result; null for an evaluation made on request, which is not persisted." },
+    "didDocumentFetchedAtBlock": { "oneOf": [{ "$ref": "#/$defs/Height" }, { "type": "null" }], "description": "Block whose trigger caused the fetch of the DID Document and Linked VPs used; null when the DID Document could not be fetched." },
+    "historyComplete": { "type": "boolean", "description": "`history_complete` of Get Indexer Status. When false, a credential whose anchoring is not found has `trusted` and `failure` null instead of NOT_ANCHORED." },
+    "identifiers": { "type": "array", "items": { "$ref": "#/$defs/IdentifierMatch" }, "description": "Every entry the DID matches at the evaluated time." },
+    "verifiableService": { "$ref": "#/$defs/VerifiableServiceResult" },
+    "credentials": { "type": "array", "items": { "$ref": "#/$defs/CredentialResult" }, "description": "Every credential found in the Linked VPs of the DID Document, and of the issuer's DID Document when the Service credential is issued by another DID." },
+    "ecsWhitelist": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/Did" }, "description": "The Ecosystem DIDs of the resolver's WL-ECS whitelist that the evaluation applied." },
+    "corporation": { "oneOf": [{ "$ref": "#/$defs/Corporation" }, { "type": "null" }] },
+    "accreditations": { "type": "array", "items": { "$ref": "#/$defs/Accreditation" } },
+    "issuerAuthorizations": { "type": "array", "items": { "$ref": "#/$defs/IssuerAuthorization" } },
+    "ecosystems": { "type": "array", "items": { "$ref": "#/$defs/Ecosystem" } },
+    "presentations": { "type": "array", "items": { "$ref": "#/$defs/Presentation" } },
+    "services": { "type": "array", "items": { "$ref": "#/$defs/ServiceEndpoint" } }
+  },
+
+  "$defs": {
+    "Timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3}|\\.[0-9]{6}|\\.[0-9]{9})?Z$",
+      "description": "RFC 3339 UTC timestamp, trailing `Z`: whole seconds for values the chain stores in whole seconds; block times and values stored with a sub-second part keep it as the node renders it (3, 6 or 9 fractional digits)."
+    },
+    "Height": { "type": "string", "pattern": "^[0-9]+$", "description": "Block height, decimal string." },
+    "Id": { "type": "string", "pattern": "^[0-9]+$", "description": "uint64 id, decimal string." },
+    "Did": { "type": "string", "pattern": "^did:" },
+    "Decimal": { "type": "string", "pattern": "^[0-9]+\\.[0-9]{18}$", "description": "Decimal with 18 fractional digits." },
+    "Base64": { "type": "string", "pattern": "^[A-Za-z0-9+/]*={0,2}$", "description": "Standard base64." },
+    "TxHash": { "type": "string", "pattern": "^[0-9A-F]{64}$" },
+    "Bech32Address": { "type": "string", "pattern": "^verana1[02-9ac-hj-np-z]+$" },
+    "DigestSri": { "type": "string", "pattern": "^sha(256|384|512)-" },
+    "MatchRole": { "enum": ["CURRENT", "FORMER"] },
+    "AccreditationRole": { "enum": ["ISSUER", "VERIFIER", "ISSUER_GRANTOR", "VERIFIER_GRANTOR", "ECOSYSTEM", "HOLDER"] },
+    "AccreditationState": { "enum": ["PENDING", "FUTURE", "ACTIVE", "BARRED", "REVOKED", "SLASHED", "EXPIRED", "WITHDRAWN", "GENESIS_REMOVED"] },
+    "EndReason": { "enum": ["REVOKED", "SLASHED", "EXPIRED", "WITHDRAWN", "EMPTIED", "GENESIS_REMOVED"] },
+    "CredentialFormat": { "enum": ["CREDENTIAL_FORMAT_W3C_JSONLD", "CREDENTIAL_FORMAT_ANONCREDS", "CREDENTIAL_FORMAT_SD_JWT", "CREDENTIAL_FORMAT_MDOC"] },
+    "CredentialAnchoring": { "enum": ["CREDENTIAL_ANCHORING_NO_DIGEST", "CREDENTIAL_ANCHORING_DIGEST", "CREDENTIAL_ANCHORING_REVOCABLE_DIGEST"] },
+    "EcsKind": { "enum": ["SERVICE", "ORGANIZATION", "PERSONA", "USER_AGENT", "BADGE"] },
+
+    "IdentifierMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vid", "vsId", "corporationId", "currentVid", "match", "acquiredAt", "acquiredHeight", "replacedAt", "replacedHeight", "transitionUntil"],
+      "description": "A `VidMatch` of the DID lookup, in camelCase.",
+      "properties": {
+        "vid": { "$ref": "#/$defs/Did", "description": "The looked-up identifier." },
+        "vsId": { "$ref": "#/$defs/Id" },
+        "corporationId": { "$ref": "#/$defs/Id" },
+        "currentVid": { "type": "string", "description": "The entry's identifier at the evaluated time." },
+        "match": { "$ref": "#/$defs/MatchRole" },
+        "acquiredAt": { "$ref": "#/$defs/Timestamp" },
+        "acquiredHeight": { "$ref": "#/$defs/Height" },
+        "replacedAt": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "replacedHeight": { "oneOf": [{ "$ref": "#/$defs/Height" }, { "type": "null" }] },
+        "transitionUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] }
+      }
+    },
+
+    "DidMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["did", "vsId", "corporationId", "match", "transitionUntil"],
+      "description": "A DID carried by a credential, matched per TR-10 for that credential. `vsId`, `corporationId` and `match` are null when it matches no entry.",
+      "properties": {
+        "did": { "$ref": "#/$defs/Did" },
+        "vsId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
+        "corporationId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
+        "match": { "oneOf": [{ "$ref": "#/$defs/MatchRole" }, { "type": "null" }] },
+        "transitionUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "resolvesAsVs": { "type": ["boolean", "null"], "description": "Issuer only: the issuer DID qualifies as a Verifiable Service at the evaluated time (TR-6). A DID already under resolution in the run is treated as established (TR-1)." }
+      }
+    },
+
+    "Failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "code"],
+      "properties": {
+        "rule": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]*$", "description": "The VT rule that failed, e.g. `TR-4`." },
+        "code": {
+          "enum": [
+            "SUBJECT_MISMATCH",
+            "SIGNATURE_INVALID",
+            "SCHEMA_NOT_RESOLVED",
+            "VTJSC_ISSUER_MISMATCH",
+            "ECOSYSTEM_NOT_WHITELISTED",
+            "NOT_ANCHORED",
+            "DIGEST_REVOKED",
+            "DIGEST_EXPIRED",
+            "ISSUER_NOT_AUTHORIZED",
+            "GF_NOT_ACCEPTED",
+            "ISSUER_NOT_VS",
+            "HOLDER_NOT_RECOGNIZED",
+            "IDENTIFIER_NOT_MATCHED",
+            "STATUS_INVALID",
+            "STATUS_UNAVAILABLE",
+            "EXCLUDED",
+            "CREDENTIAL_NOT_YET_VALID",
+            "CREDENTIAL_EXPIRED"
+          ]
+        },
+        "message": { "type": "string" }
+      }
+    },
+
+    "Boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "kind", "ref"],
+      "description": "A time after the evaluated time at which the result can change without an event.",
+      "properties": {
+        "at": { "$ref": "#/$defs/Timestamp" },
+        "kind": {
+          "enum": [
+            "CREDENTIAL_VALID_FROM",
+            "CREDENTIAL_VALID_UNTIL",
+            "DIGEST_EXPIRES",
+            "HOLDER_EFFECTIVE_FROM",
+            "HOLDER_EFFECTIVE_UNTIL",
+            "ISSUER_EFFECTIVE_FROM",
+            "ISSUER_EFFECTIVE_UNTIL",
+            "TRANSITION_UNTIL",
+            "ECOSYSTEM_TRANSITION_UNTIL",
+            "ISSUER_EXPIRES",
+            "ACCEPTANCE_DEADLINE"
+          ]
+        },
+        "ref": { "type": "string", "description": "What the boundary belongs to: the accreditation id, the DID (the issuer DID for ISSUER_EXPIRES), the ecosystem id or the digest." }
+      }
+    },
+
+    "Anchoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["txHash", "height", "time", "msgIndex", "exchangeId", "vsId", "schemaId", "issuerAccreditationId", "issuerVsId", "credentialValidUntil", "duplicates", "validUntilMismatch"],
+      "description": "The earliest `credential_issuance` that carried the digest under the issuer's entry and the credential's schema.",
+      "properties": {
+        "txHash": { "$ref": "#/$defs/TxHash" },
+        "height": { "$ref": "#/$defs/Height" },
+        "time": { "$ref": "#/$defs/Timestamp" },
+        "msgIndex": { "type": "integer", "minimum": 0 },
+        "exchangeId": { "type": "string" },
+        "vsId": { "$ref": "#/$defs/Id", "description": "The payer entry the digest was anchored under." },
+        "schemaId": { "$ref": "#/$defs/Id" },
+        "issuerAccreditationId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
+        "issuerVsId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
+        "credentialValidUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "duplicates": { "type": "integer", "minimum": 0, "description": "Later anchorings of the digest under the same `vsId` and `schemaId`." },
+        "validUntilMismatch": { "type": ["boolean", "null"], "description": "REVOCABLE_DIGEST only: `credentialValidUntil` differs from the credential's `validUntil` (CIT-4 refuses it); null otherwise." }
+      }
+    },
+
+    "DigestState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "digest", "vsId", "schemaId", "created", "revoked", "expires", "deleted", "deletedAt", "endReason"],
+      "description": "The `Digest` row a REVOCABLE_DIGEST credential's kept anchoring relied on, as known at the evaluated time (live or tombstone); never a row created later.",
+      "properties": {
+        "id": { "$ref": "#/$defs/Id", "description": "Indexer row id of the Digest row." },
+        "digest": { "$ref": "#/$defs/Base64" },
+        "vsId": { "$ref": "#/$defs/Id" },
+        "schemaId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
+        "created": { "$ref": "#/$defs/Timestamp" },
+        "revoked": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "expires": { "$ref": "#/$defs/Timestamp" },
+        "deleted": { "type": "boolean" },
+        "deletedAt": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "endReason": { "oneOf": [{ "enum": ["EXPIRED", "GENESIS_REMOVED"] }, { "type": "null" }] }
+      }
+    },
+
+    "GfAcceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "ecosystemId", "corporationId", "versionInForce", "acceptedVersion", "accepted", "inGrace", "acceptanceDeadline", "isController"],
+      "description": "Point-in-time GF-CHECK-3 result for the issuer's corporation, as Check Acceptance serves it.",
+      "properties": {
+        "at": { "$ref": "#/$defs/Timestamp" },
+        "ecosystemId": { "$ref": "#/$defs/Id" },
+        "corporationId": { "$ref": "#/$defs/Id" },
+        "versionInForce": { "type": "integer", "minimum": 1 },
+        "acceptedVersion": { "type": ["integer", "null"], "minimum": 1 },
+        "accepted": { "type": "boolean" },
+        "inGrace": { "type": "boolean" },
+        "acceptanceDeadline": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "isController": { "type": "boolean" }
+      }
+    },
+
+    "Exclusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "kind", "corporationId", "vsId", "schemaId", "role", "accreditationId"],
+      "description": "An excluded participation or corporation found by TR-12.",
+      "properties": {
+        "position": { "enum": ["ISSUER", "HOLDER", "VALIDATOR"] },
+        "kind": { "enum": ["PARTICIPATION", "CORPORATION"] },
+        "corporationId": { "$ref": "#/$defs/Id" },
+        "vsId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
+        "schemaId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
+        "role": { "oneOf": [{ "$ref": "#/$defs/AccreditationRole" }, { "type": "null" }] },
+        "accreditationId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] }
+      }
+    },
+
+    "StatusCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference", "checkedAtTime", "valid"],
+      "description": "TR-11 status check, read when the response is served.",
+      "properties": {
+        "reference": { "type": "string" },
+        "checkedAtTime": { "type": "string", "format": "date-time" },
+        "valid": { "type": ["boolean", "null"], "description": "null when the artifact could not be fetched." }
+      }
+    },
+
+    "CredentialResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "presentedBy", "linkedVp", "format", "schemaId", "ecosystemId", "ecsKind", "credentialAnchoring",
+        "issuer", "subject", "digest", "issuedAtTime", "anchoring", "issuerAccreditationId", "holderAccreditationId",
+        "digestEntry", "gfAcceptance", "status", "exclusions", "validFrom", "validUntil",
+        "trusted", "failure", "reliedOn", "disregarded", "boundaries"
+      ],
+      "properties": {
+        "id": { "type": ["string", "null"], "description": "The credential's `id`." },
+        "presentedBy": { "$ref": "#/$defs/Did", "description": "DID whose DID Document presents the credential." },
+        "linkedVp": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["serviceId", "endpoint"],
+              "properties": {
+                "serviceId": { "type": "string" },
+                "endpoint": { "type": "string" }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
+        "format": { "$ref": "#/$defs/CredentialFormat" },
+        "schemaId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }], "description": "Null when the `vpr:` reference does not resolve." },
+        "ecosystemId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
+        "ecsKind": { "oneOf": [{ "$ref": "#/$defs/EcsKind" }, { "type": "null" }] },
+        "credentialAnchoring": { "oneOf": [{ "$ref": "#/$defs/CredentialAnchoring" }, { "type": "null" }] },
+        "issuer": { "$ref": "#/$defs/DidMatch" },
+        "subject": { "oneOf": [{ "$ref": "#/$defs/DidMatch" }, { "type": "null" }] },
+        "digest": { "oneOf": [{ "$ref": "#/$defs/Base64" }, { "type": "null" }], "description": "Recomputed digest, anchored schemas only." },
+        "issuedAtTime": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }], "description": "Effective issuance time (TR-4); null for NO_DIGEST or when not anchored." },
+        "anchoring": { "oneOf": [{ "$ref": "#/$defs/Anchoring" }, { "type": "null" }] },
+        "issuerAccreditationId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }], "description": "The matched ISSUER entry; null when the issuer is authorized without one (OPEN)." },
+        "holderAccreditationId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }], "description": "The matched HOLDER entry; null when the schema needs none." },
+        "digestEntry": { "oneOf": [{ "$ref": "#/$defs/DigestState" }, { "type": "null" }] },
+        "gfAcceptance": { "oneOf": [{ "$ref": "#/$defs/GfAcceptance" }, { "type": "null" }] },
+        "status": { "oneOf": [{ "$ref": "#/$defs/StatusCheck" }, { "type": "null" }] },
+        "exclusions": { "type": "array", "items": { "$ref": "#/$defs/Exclusion" } },
+        "validFrom": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "validUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "trusted": { "type": ["boolean", "null"], "description": "The credential passes TR at the evaluated time; null when this indexer does not evaluate it." },
+        "failure": { "oneOf": [{ "$ref": "#/$defs/Failure" }, { "type": "null" }] },
+        "reliedOn": { "type": "boolean", "description": "`trusted` of the response relies on this credential." },
+        "disregarded": { "type": "boolean", "description": "Failed, and not relied on (TR-8)." },
+        "boundaries": { "type": "array", "items": { "$ref": "#/$defs/Boundary" } },
+        "claims": { "type": "object", "description": "The `credentialSubject` claims, when `credentialClaims` is requested." }
+      }
+    },
+
+    "VerifiableServiceResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["qualified", "serviceCredentialId", "selfIssued", "anchorDid", "anchorVsId", "identityCredentialId", "sameCorporation", "failure"],
+      "description": "VS-REQ-2 to VS-REQ-4 for the DID.",
+      "properties": {
+        "qualified": { "type": "boolean" },
+        "serviceCredentialId": { "type": ["string", "null"] },
+        "selfIssued": { "type": ["boolean", "null"] },
+        "anchorDid": { "oneOf": [{ "$ref": "#/$defs/Did" }, { "type": "null" }], "description": "The DID presenting the Organization or Persona credential: the DID itself when self-issued, else the Service credential's issuer." },
+        "anchorVsId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
+        "identityCredentialId": { "type": ["string", "null"] },
+        "sameCorporation": { "type": ["boolean", "null"], "description": "VS-REQ-4 ownership check; null when self-issued." },
+        "failure": { "oneOf": [{ "$ref": "#/$defs/Failure" }, { "type": "null" }] }
+      }
+    },
+
+    "TrustDepositSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["corporationId", "tu", "fiatCost", "fiatValue", "tuPegValue", "unrepaidSlash", "unrepaidFiat", "slashCount", "excluded", "barred"],
+      "properties": {
+        "corporationId": { "$ref": "#/$defs/Id" },
+        "tu": { "$ref": "#/$defs/Decimal" },
+        "fiatCost": { "$ref": "#/$defs/Decimal" },
+        "fiatValue": { "$ref": "#/$defs/Decimal" },
+        "tuPegValue": { "$ref": "#/$defs/Decimal" },
+        "unrepaidSlash": { "$ref": "#/$defs/Decimal" },
+        "unrepaidFiat": { "$ref": "#/$defs/Decimal" },
+        "slashCount": { "type": "integer", "minimum": 0 },
+        "excluded": { "type": "boolean" },
+        "barred": { "type": "boolean" }
+      }
+    },
+
+    "ParticipationSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vsId", "schemaId", "role", "corporationId", "ecosystemId", "tu", "fiatCost", "fiatValue", "unrepaidSlash", "unrepaidFiat", "slashCount", "excluded", "barred", "accreditationIds", "deleted", "deletedAt", "deletedHeight", "sweptHeight", "endReason"],
+      "properties": {
+        "vsId": { "$ref": "#/$defs/Id" },
+        "schemaId": { "$ref": "#/$defs/Id" },
+        "role": { "$ref": "#/$defs/AccreditationRole" },
+        "corporationId": { "$ref": "#/$defs/Id" },
+        "ecosystemId": { "$ref": "#/$defs/Id" },
+        "tu": { "$ref": "#/$defs/Decimal" },
+        "fiatCost": { "$ref": "#/$defs/Decimal" },
+        "fiatValue": { "$ref": "#/$defs/Decimal" },
+        "unrepaidSlash": { "$ref": "#/$defs/Decimal" },
+        "unrepaidFiat": { "$ref": "#/$defs/Decimal" },
+        "slashCount": { "type": "integer", "minimum": 0 },
+        "excluded": { "type": "boolean" },
+        "barred": { "type": "boolean" },
+        "accreditationIds": { "type": "array", "items": { "$ref": "#/$defs/Id" } },
+        "deleted": { "type": "boolean" },
+        "deletedAt": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "deletedHeight": { "oneOf": [{ "$ref": "#/$defs/Height" }, { "type": "null" }] },
+        "sweptHeight": { "oneOf": [{ "$ref": "#/$defs/Height" }, { "type": "null" }] },
+        "endReason": { "oneOf": [{ "$ref": "#/$defs/EndReason" }, { "type": "null" }] }
+      }
+    },
+
+    "GovernanceFramework": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "activeSince", "documents"],
+      "description": "The active governance framework version and its documents.",
+      "properties": {
+        "version": { "type": "integer", "minimum": 1 },
+        "activeSince": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["language", "url", "digestSri"],
+            "properties": {
+              "language": { "type": "string" },
+              "url": { "type": "string" },
+              "digestSri": { "$ref": "#/$defs/DigestSri" }
+            }
+          }
+        }
+      }
+    },
+
+    "Corporation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "policyAddress", "vsId", "vid", "created", "language", "activeVersion", "acceptedNgfVersion", "sponsorCorporationId", "trustDeposit"],
+      "description": "The owner of `vsId`.",
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "policyAddress": { "$ref": "#/$defs/Bech32Address" },
+        "vsId": { "$ref": "#/$defs/Id", "description": "`Corporation.vs_id`, the corporation's own entry." },
+        "vid": { "type": "string", "description": "Identifier of `vsId` at the response block." },
+        "created": { "$ref": "#/$defs/Timestamp" },
+        "language": { "type": "string" },
+        "activeVersion": { "type": "integer", "minimum": 1 },
+        "acceptedNgfVersion": { "type": "integer", "minimum": 0 },
+        "sponsorCorporationId": { "$ref": "#/$defs/Id" },
+        "trustDeposit": { "oneOf": [{ "$ref": "#/$defs/TrustDepositSummary" }, { "type": "null" }] },
+        "governanceFramework": { "$ref": "#/$defs/GovernanceFramework" }
+      }
+    },
+
+    "Accreditation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "schemaId", "ecosystemId", "role", "vsId", "validatorAccreditationId", "onboardingState",
+        "effectiveFrom", "effectiveUntil", "accreditationState", "active", "recognized", "excludedAbove", "renewalPending",
+        "participation", "deleted", "deletedAt", "deletedHeight", "sweptHeight", "endReason"
+      ],
+      "description": "An Accreditation entry of `vsId`, with the derived state of the indexer.",
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "schemaId": { "$ref": "#/$defs/Id" },
+        "ecosystemId": { "$ref": "#/$defs/Id" },
+        "role": { "$ref": "#/$defs/AccreditationRole" },
+        "vsId": { "$ref": "#/$defs/Id" },
+        "validatorAccreditationId": { "$ref": "#/$defs/Id", "description": "`\"0\"` for a root entry, as the node renders it." },
+        "onboardingState": { "enum": ["PENDING", "VALIDATED"] },
+        "effectiveFrom": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "effectiveUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "accreditationState": { "$ref": "#/$defs/AccreditationState" },
+        "active": { "type": "boolean" },
+        "recognized": { "type": "boolean" },
+        "excludedAbove": { "type": "boolean" },
+        "renewalPending": { "type": "boolean" },
+        "participation": { "oneOf": [{ "$ref": "#/$defs/ParticipationSummary" }, { "type": "null" }] },
+        "deleted": { "type": "boolean" },
+        "deletedAt": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "deletedHeight": { "oneOf": [{ "$ref": "#/$defs/Height" }, { "type": "null" }] },
+        "sweptHeight": { "oneOf": [{ "$ref": "#/$defs/Height" }, { "type": "null" }] },
+        "endReason": { "oneOf": [{ "$ref": "#/$defs/EndReason" }, { "type": "null" }] }
+      }
+    },
+
+    "IssuerAuthorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaId", "ecosystemId", "credentialAnchoring", "authorized", "issuerAccreditationId", "gfAcceptance", "exclusions", "boundaries", "failure"],
+      "description": "TR-5 at the evaluated time for the DID as issuer of one schema: the test for credentials already issued under NO_DIGEST, not the CIT-3 reception test (which also refuses a slash debt and an EcosystemBar).",
+      "properties": {
+        "schemaId": { "$ref": "#/$defs/Id" },
+        "ecosystemId": { "$ref": "#/$defs/Id" },
+        "credentialAnchoring": { "$ref": "#/$defs/CredentialAnchoring" },
+        "authorized": { "type": "boolean" },
+        "issuerAccreditationId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
+        "gfAcceptance": { "oneOf": [{ "$ref": "#/$defs/GfAcceptance" }, { "type": "null" }] },
+        "exclusions": { "type": "array", "items": { "$ref": "#/$defs/Exclusion" } },
+        "boundaries": { "type": "array", "items": { "$ref": "#/$defs/Boundary" } },
+        "failure": { "oneOf": [{ "$ref": "#/$defs/Failure" }, { "type": "null" }] }
+      }
+    },
+
+    "EcosystemSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "archived", "ecsKind", "credentialFormat", "credentialAnchoring", "issuerOnboardingMode", "verifierOnboardingMode", "holderOnboardingMode"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "archived": { "type": "boolean" },
+        "ecsKind": { "oneOf": [{ "$ref": "#/$defs/EcsKind" }, { "type": "null" }] },
+        "credentialFormat": { "$ref": "#/$defs/CredentialFormat" },
+        "credentialAnchoring": { "$ref": "#/$defs/CredentialAnchoring" },
+        "issuerOnboardingMode": { "type": "string", "pattern": "^ISSUER_ONBOARDING_MODE_" },
+        "verifierOnboardingMode": { "type": "string", "pattern": "^VERIFIER_ONBOARDING_MODE_" },
+        "holderOnboardingMode": { "type": "string", "pattern": "^HOLDER_ONBOARDING_MODE_" }
+      }
+    },
+
+    "Ecosystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "vsId", "corporationId", "match", "transitionUntil", "archived", "activeVersion"],
+      "description": "An ecosystem the DID identifies.",
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "vsId": { "$ref": "#/$defs/Id", "description": "`Ecosystem.vs_id` at the response block." },
+        "corporationId": { "$ref": "#/$defs/Id", "description": "The controller: owner of `vsId`." },
+        "match": { "$ref": "#/$defs/MatchRole", "description": "FORMER when the DID identified the ecosystem before a move and the window is open." },
+        "transitionUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "archived": { "type": "boolean" },
+        "activeVersion": { "type": "integer", "minimum": 1 },
+        "governanceFramework": { "$ref": "#/$defs/GovernanceFramework" },
+        "credentialSchemas": { "type": "array", "items": { "$ref": "#/$defs/EcosystemSchema" } }
+      }
+    },
+
+    "Presentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["presentedBy", "serviceId", "endpoint", "fetched", "signatureValid", "credentialIds", "error"],
+      "description": "One LinkedVerifiablePresentation service entry of a DID Document read by the evaluation.",
+      "properties": {
+        "presentedBy": { "$ref": "#/$defs/Did" },
+        "serviceId": { "type": "string" },
+        "endpoint": { "type": "string" },
+        "fetched": { "type": "boolean" },
+        "signatureValid": { "type": ["boolean", "null"] },
+        "credentialIds": { "type": "array", "items": { "type": ["string", "null"] } },
+        "error": { "type": ["string", "null"] }
+      }
+    },
+
+    "ServiceEndpoint": {
+      "type": "object",
+      "required": ["id", "type", "serviceEndpoint"],
+      "description": "A service entry of the DID Document that is not a LinkedVerifiablePresentation, verbatim.",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+        "serviceEndpoint": { "anyOf": [{ "type": "string" }, { "type": "array" }, { "type": "object" }] }
+      }
+    },
+
+    "TrustData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["did", "vsId", "corporationId", "match", "transitionUntil", "trusted", "evaluatedAtTime", "evaluatedAtBlock", "expiresAtTime"],
+      "description": "The `trust_data` envelope that IDX methods add to an object carrying a `vs_id`: the core fields of this response for the entry's current identifier. `trust_data=summary` omits `credentials`; `trust_data=full` includes it.",
+      "properties": {
+        "did": { "$ref": "#/$defs/Did", "description": "The entry's identifier at the response block." },
+        "vsId": { "$ref": "#/$defs/Id" },
+        "corporationId": { "$ref": "#/$defs/Id" },
+        "match": { "oneOf": [{ "$ref": "#/$defs/MatchRole" }, { "type": "null" }], "description": "As in the Resolve response; always CURRENT in `trust_data`." },
+        "transitionUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "trusted": { "type": "boolean" },
+        "evaluatedAtTime": { "$ref": "#/$defs/Timestamp" },
+        "evaluatedAtBlock": { "$ref": "#/$defs/Height" },
+        "expiresAtTime": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "credentials": { "type": "array", "items": { "$ref": "#/$defs/CredentialResult" } }
+      }
+    },
+
+    "IndexedDid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["did", "vsId", "corporationId", "match", "transitionUntil"],
+      "properties": {
+        "did": { "$ref": "#/$defs/Did" },
+        "vsId": { "$ref": "#/$defs/Id" },
+        "corporationId": { "$ref": "#/$defs/Id" },
+        "match": { "$ref": "#/$defs/MatchRole" },
+        "transitionUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] }
+      }
+    },
+
+    "ListIndexedDidsResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atBlock", "dids", "nextCursor"],
+      "description": "Response of IDX-VT-QRY-3 List Indexed DIDs.",
+      "properties": {
+        "atBlock": { "$ref": "#/$defs/Height" },
+        "dids": { "type": "array", "items": { "$ref": "#/$defs/IndexedDid" } },
+        "nextCursor": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
