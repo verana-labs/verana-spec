@@ -166,96 +166,96 @@ The value encodings of this section apply to all three: a camelCase id is still 
 
 ### Method List
 
-The table lists every method of this specification. The `Tier` column says when a method is required: `v5.0` methods are required for the first v5 release of an indexer; `later` methods are specified now and required in a later release. Every method is public: no method requires authentication.
+The table lists every method of this specification. Every method is public: no method requires authentication.
 
-| Module | Method Name | Relative API path | Type | Requirements | Tier | Authz |
-| --- | --- | --- | --- | --- | --- | --- |
-| Verifiable Service | Get Verifiable Service | `/v5/verifiable-service/get/{id}`, `/v5/verifiable-service/get?vid=` | Query | [`IDX-VS-QRY-1`](#idx-vs-qry-1-get-verifiable-service) | v5.0 | PUBLIC |
-| Verifiable Service | List Verifiable Services | `/v5/verifiable-service/list` | Query | [`IDX-VS-QRY-2`](#idx-vs-qry-2-list-verifiable-services) | v5.0 | PUBLIC |
-| Verifiable Service | Get Verifiable Service History | `/v5/verifiable-service/history/{id}` | Query | [`IDX-VS-QRY-3`](#idx-vs-qry-3-get-verifiable-service-history) | v5.0 | PUBLIC |
-| Verifiable Service | Get Verifiable Service Params | `/v5/verifiable-service/params` | Query | [`IDX-VS-QRY-4`](#idx-vs-qry-4-get-verifiable-service-params) | v5.0 | PUBLIC |
-| Verifiable Service | Get Identifier History | `/v5/verifiable-service/identifier-history` | Query | [`IDX-VS-QRY-5`](#idx-vs-qry-5-get-identifier-history) | v5.0 | PUBLIC |
-| Corporation | Get Corporation | `/v5/corporation/get/{id}` | Query | [`IDX-CO-QRY-1`](#idx-co-qry-1-get-corporation) | v5.0 | PUBLIC |
-| Corporation | List Corporations | `/v5/corporation/list` | Query | [`IDX-CO-QRY-2`](#idx-co-qry-2-list-corporations) | v5.0 | PUBLIC |
-| Corporation | Get Corporation History | `/v5/corporation/history/{id}` | Query | [`IDX-CO-QRY-3`](#idx-co-qry-3-get-corporation-history) | v5.0 | PUBLIC |
-| Ecosystem | Get Ecosystem | `/v5/ecosystem/get/{id}` | Query | [`IDX-ES-QRY-1`](#idx-es-qry-1-get-ecosystem) | v5.0 | PUBLIC |
-| Ecosystem | List Ecosystems | `/v5/ecosystem/list` | Query | [`IDX-ES-QRY-2`](#idx-es-qry-2-list-ecosystems) | v5.0 | PUBLIC |
-| Ecosystem | Get Ecosystem History | `/v5/ecosystem/history/{id}` | Query | [`IDX-ES-QRY-3`](#idx-es-qry-3-get-ecosystem-history) | v5.0 | PUBLIC |
-| Governance Framework | Get Governance Framework Version | `/v5/governance-framework/get/{id}` | Query | [`IDX-GF-QRY-1`](#idx-gf-qry-1-get-governance-framework-version) | v5.0 | PUBLIC |
-| Governance Framework | List Governance Framework Versions | `/v5/governance-framework/list` | Query | [`IDX-GF-QRY-2`](#idx-gf-qry-2-list-governance-framework-versions) | v5.0 | PUBLIC |
-| Governance Framework | Get Ecosystem Acceptance | `/v5/governance-framework/acceptance` | Query | [`IDX-GF-QRY-3`](#idx-gf-qry-3-get-ecosystem-acceptance) | v5.0 | PUBLIC |
-| Governance Framework | List Acceptances | `/v5/governance-framework/acceptances` | Query | [`IDX-GF-QRY-4`](#idx-gf-qry-4-list-acceptances) | v5.0 | PUBLIC |
-| Governance Framework | Get Governance Framework Params | `/v5/governance-framework/params` | Query | [`IDX-GF-QRY-5`](#idx-gf-qry-5-get-governance-framework-params) | v5.0 | PUBLIC |
-| Governance Framework | Check Acceptance | `/v5/governance-framework/check-acceptance` | Query | [`IDX-GF-QRY-6`](#idx-gf-qry-6-check-acceptance) | v5.0 | PUBLIC |
-| Credential Schema | Get Credential Schema | `/v5/credential-schema/get/{id}` | Query | [`IDX-CS-QRY-1`](#idx-cs-qry-1-get-credential-schema) | v5.0 | PUBLIC |
-| Credential Schema | List Credential Schemas | `/v5/credential-schema/list` | Query | [`IDX-CS-QRY-2`](#idx-cs-qry-2-list-credential-schemas) | v5.0 | PUBLIC |
-| Credential Schema | Get JSON Schema | `/v5/credential-schema/js/{id}` | Query | [`IDX-CS-QRY-3`](#idx-cs-qry-3-get-json-schema) | v5.0 | PUBLIC |
-| Credential Schema | Get Credential Schema Params | `/v5/credential-schema/params` | Query | [`IDX-CS-QRY-4`](#idx-cs-qry-4-get-credential-schema-params) | v5.0 | PUBLIC |
-| Credential Schema | Get Credential Schema History | `/v5/credential-schema/history/{id}` | Query | [`IDX-CS-QRY-5`](#idx-cs-qry-5-get-credential-schema-history) | v5.0 | PUBLIC |
-| Accreditation | Get Accreditation | `/v5/accreditation/get/{id}` | Query | [`IDX-AC-QRY-1`](#idx-ac-qry-1-get-accreditation) | v5.0 | PUBLIC |
-| Accreditation | List Accreditations | `/v5/accreditation/list` | Query | [`IDX-AC-QRY-2`](#idx-ac-qry-2-list-accreditations) | v5.0 | PUBLIC |
-| Accreditation | Get Accreditation History | `/v5/accreditation/history/{id}` | Query | [`IDX-AC-QRY-3`](#idx-ac-qry-3-get-accreditation-history) | v5.0 | PUBLIC |
-| Accreditation | Find Beneficiaries | `/v5/accreditation/beneficiaries` | Query | [`IDX-AC-QRY-4`](#idx-ac-qry-4-find-beneficiaries) | v5.0 | PUBLIC |
-| Accreditation | Pending Flat | `/v5/accreditation/pending/flat` | Query | [`IDX-AC-QRY-5`](#idx-ac-qry-5-pending-flat) | v5.0 | PUBLIC |
-| Accreditation | Get Accreditation Params | `/v5/accreditation/params` | Query | [`IDX-AC-QRY-6`](#idx-ac-qry-6-get-accreditation-params) | v5.0 | PUBLIC |
-| Trust Deposit | Get Trust Deposit | `/v5/trust-deposit/get/{corporation_id}` | Query | [`IDX-TD-QRY-1`](#idx-td-qry-1-get-trust-deposit) | v5.0 | PUBLIC |
-| Trust Deposit | Get Trust Deposit Params | `/v5/trust-deposit/params` | Query | [`IDX-TD-QRY-2`](#idx-td-qry-2-get-trust-deposit-params) | v5.0 | PUBLIC |
-| Trust Deposit | Get Trust Deposit History | `/v5/trust-deposit/history/{corporation_id}` | Query | [`IDX-TD-QRY-3`](#idx-td-qry-3-get-trust-deposit-history) | v5.0 | PUBLIC |
-| Trust Deposit | Get Participation Trust Deposit | `/v5/trust-deposit/participation` | Query | [`IDX-TD-QRY-4`](#idx-td-qry-4-get-participation-trust-deposit) | v5.0 | PUBLIC |
-| Trust Deposit | List Participation Trust Deposits | `/v5/trust-deposit/participations` | Query | [`IDX-TD-QRY-5`](#idx-td-qry-5-list-participation-trust-deposits) | v5.0 | PUBLIC |
-| Trust Deposit | Get Participation Trust Deposit History | `/v5/trust-deposit/participation-history` | Query | [`IDX-TD-QRY-6`](#idx-td-qry-6-get-participation-trust-deposit-history) | v5.0 | PUBLIC |
-| Trust Deposit | Get Ecosystem Bar | `/v5/trust-deposit/bar` | Query | [`IDX-TD-QRY-7`](#idx-td-qry-7-get-ecosystem-bar) | v5.0 | PUBLIC |
-| Trust Deposit | List Ecosystem Bars | `/v5/trust-deposit/bars` | Query | [`IDX-TD-QRY-8`](#idx-td-qry-8-list-ecosystem-bars) | later | PUBLIC |
-| Trust Deposit | Get Network Gas Price | `/v5/trust-deposit/gas-price` | Query | [`IDX-TD-QRY-9`](#idx-td-qry-9-get-network-gas-price) | v5.0 | PUBLIC |
-| Trust Deposit | List Epochs | `/v5/trust-deposit/epochs` | Query | [`IDX-TD-QRY-10`](#idx-td-qry-10-list-epochs) | v5.0 | PUBLIC |
-| Trust Deposit | Get TU Peg Value | `/v5/trust-deposit/tu-peg-value` | Query | [`IDX-TD-QRY-11`](#idx-td-qry-11-get-tu-peg-value) | v5.0 | PUBLIC |
-| Trust Deposit | List Mints | `/v5/trust-deposit/mints` | Query | [`IDX-TD-QRY-12`](#idx-td-qry-12-list-mints) | later | PUBLIC |
-| Distribution | Get Distribution Params | `/v5/distribution/params` | Query | [`IDX-DS-QRY-1`](#idx-ds-qry-1-get-distribution-params) | later | PUBLIC |
-| Distribution | List Epoch Payouts | `/v5/distribution/epochs` | Query | [`IDX-DS-QRY-2`](#idx-ds-qry-2-list-epoch-payouts) | later | PUBLIC |
-| Distribution | List Validator Payouts | `/v5/distribution/validator-payouts` | Query | [`IDX-DS-QRY-3`](#idx-ds-qry-3-list-validator-payouts) | later | PUBLIC |
-| Delegation | List Delegate Authorizations | `/v5/delegation/delegate-authorizations` | Query | [`IDX-DE-QRY-1`](#idx-de-qry-1-list-delegate-authorizations) | later | PUBLIC |
-| Delegation | Get Delegate Authorization | `/v5/delegation/delegate-authorization` | Query | [`IDX-DE-QRY-2`](#idx-de-qry-2-get-delegate-authorization) | later | PUBLIC |
-| Delegation | List Fee Grants | `/v5/delegation/fee-grants` | Query | [`IDX-DE-QRY-3`](#idx-de-qry-3-list-fee-grants) | later | PUBLIC |
-| Delegation | Get Sponsorship | `/v5/delegation/sponsorship` | Query | [`IDX-DE-QRY-4`](#idx-de-qry-4-get-sponsorship) | later | PUBLIC |
-| Delegation | List Sponsorships | `/v5/delegation/sponsorships` | Query | [`IDX-DE-QRY-5`](#idx-de-qry-5-list-sponsorships) | later | PUBLIC |
-| Delegation | List Sponsor Failures | `/v5/delegation/sponsor-failures` | Query | [`IDX-DE-QRY-6`](#idx-de-qry-6-list-sponsor-failures) | later | PUBLIC |
-| Digest | Get Digest | `/v5/digest/get` | Query | [`IDX-DI-QRY-1`](#idx-di-qry-1-get-digest) | v5.0 | PUBLIC |
-| Digest | List Digests | `/v5/digest/list` | Query | [`IDX-DI-QRY-2`](#idx-di-qry-2-list-digests) | v5.0 | PUBLIC |
-| Digest | List Digest Anchorings | `/v5/digest/anchorings` | Query | [`IDX-DI-QRY-3`](#idx-di-qry-3-list-digest-anchorings) | v5.0 | PUBLIC |
-| Exchange Record | Get Exchange Record | `/v5/exchange-record/get/{exchange_id}` | Query | [`IDX-EX-QRY-1`](#idx-ex-qry-1-get-exchange-record) | v5.0 | PUBLIC |
-| Exchange Record | List Exchange Records | `/v5/exchange-record/list` | Query | [`IDX-EX-QRY-2`](#idx-ex-qry-2-list-exchange-records) | v5.0 | PUBLIC |
-| Exchange Record | Get Exchange References | `/v5/exchange-record/references` | Query | [`IDX-EX-QRY-3`](#idx-ex-qry-3-get-exchange-references) | v5.0 | PUBLIC |
-| Group | Get Corporation Group | `/v5/group/get/{corporation_id}` | Query | [`IDX-GR-QRY-1`](#idx-gr-qry-1-get-corporation-group) | v5.0 | PUBLIC |
-| Group | List Corporations By Member | `/v5/group/corporations-by-member` | Query | [`IDX-GR-QRY-2`](#idx-gr-qry-2-list-corporations-by-member) | v5.0 | PUBLIC |
-| Group | List Proposals | `/v5/group/proposals` | Query | [`IDX-GR-QRY-3`](#idx-gr-qry-3-list-proposals) | v5.0 | PUBLIC |
-| Group | Get Proposal | `/v5/group/proposal/{id}` | Query | [`IDX-GR-QRY-4`](#idx-gr-qry-4-get-proposal) | v5.0 | PUBLIC |
-| Group | List Votes | `/v5/group/votes` | Query | [`IDX-GR-QRY-5`](#idx-gr-qry-5-list-votes) | v5.0 | PUBLIC |
-| Council | Get Council | `/v5/council/get` | Query | [`IDX-COUNCIL-QRY-1`](#idx-council-qry-1-get-council) | v5.0 | PUBLIC |
-| Council | List Validators | `/v5/council/validators` | Query | [`IDX-COUNCIL-QRY-2`](#idx-council-qry-2-list-validators) | later | PUBLIC |
-| Exchange Rate | Get Exchange Rate | `/v5/exchange-rate/get` | Query | [`IDX-XR-QRY-1`](#idx-xr-qry-1-get-exchange-rate) | v5.0 | PUBLIC |
-| Exchange Rate | List Exchange Rates | `/v5/exchange-rate/list` | Query | [`IDX-XR-QRY-2`](#idx-xr-qry-2-list-exchange-rates) | v5.0 | PUBLIC |
-| Exchange Rate | Get Price | `/v5/exchange-rate/price` | Query | [`IDX-XR-QRY-3`](#idx-xr-qry-3-get-price) | v5.0 | PUBLIC |
-| Exchange Rate | List Exchange Rate Authorizations | `/v5/exchange-rate/authorizations` | Query | [`IDX-XR-QRY-4`](#idx-xr-qry-4-list-exchange-rate-authorizations) | v5.0 | PUBLIC |
-| Exchange Rate | Get Exchange Rate History | `/v5/exchange-rate/history/{id}` | Query | [`IDX-XR-QRY-5`](#idx-xr-qry-5-get-exchange-rate-history) | v5.0 | PUBLIC |
-| Exchange Rate | Get Exchange Rate Params | `/v5/exchange-rate/params` | Query | [`IDX-XR-QRY-6`](#idx-xr-qry-6-get-exchange-rate-params) | v5.0 | PUBLIC |
-| Statistics | Get Stats | `/v5/stats/get` | Query | [`IDX-STATS-QRY-1`](#idx-stats-qry-1-get-stats) | later | PUBLIC |
-| Statistics | Get Stats Range | `/v5/stats/stats` | Query | [`IDX-STATS-QRY-2`](#idx-stats-qry-2-get-stats-range) | later | PUBLIC |
-| Statistics | Count Accreditations | `/v5/stats/count-accreditations` | Query | [`IDX-STATS-QRY-3`](#idx-stats-qry-3-count-accreditations) | later | PUBLIC |
-| Statistics | Get Stats Snapshot | `/v5/stats/snapshot` | Query | [`IDX-STATS-QRY-4`](#idx-stats-qry-4-get-stats-snapshot) | later | PUBLIC |
-| Indexer | Get Block Height | `/v5/indexer/block-height` | Query | [`IDX-INDEXER-QRY-1`](#idx-indexer-qry-1-get-block-height) | v5.0 | PUBLIC |
-| Indexer | Get Indexer Status | `/v5/indexer/status` | Query | [`IDX-INDEXER-QRY-2`](#idx-indexer-qry-2-get-indexer-status) | v5.0 | PUBLIC |
-| Indexer | Get Version | `/v5/indexer/version` | Query | [`IDX-INDEXER-QRY-3`](#idx-indexer-qry-3-get-version) | v5.0 | PUBLIC |
-| Indexer | Get Indexer Snapshot | `/v5/indexer/snapshot` | Query | [`IDX-INDEXER-QRY-4`](#idx-indexer-qry-4-get-indexer-snapshot) | later | PUBLIC |
-| Indexer | List Changes | `/v5/indexer/changes` | Query | [`IDX-INDEXER-QRY-5`](#idx-indexer-qry-5-list-changes) | v5.0 | PUBLIC |
-| Indexer | List Indexer Events | `/v5/indexer/events` | Query | [`IDX-INDEXER-QRY-6`](#idx-indexer-qry-6-list-indexer-events) | v5.0 | PUBLIC |
-| Indexer | Subscribe Indexer Events | `/v5/indexer/subscribe` | Subscription (WebSocket) | [`IDX-INDEXER-SUB-1`](#idx-indexer-sub-1-subscribe-indexer-events) | v5.0 | PUBLIC |
-| Verifiable Trust Resolver | Resolve | `/v5/verifiable-trust/resolve` | Query (POST) | [`IDX-VT-QRY-1`](#idx-vt-qry-1-resolve) | v5.0 | PUBLIC |
-| Verifiable Trust Resolver | Subscribe Changes | `/v5/verifiable-trust/subscribe` | Subscription (WebSocket) | [`IDX-VT-SUB-1`](#idx-vt-sub-1-subscribe-changes) | later | PUBLIC |
-| Verifiable Trust Resolver | List Changes | `/v5/verifiable-trust/changes` | Query | [`IDX-VT-QRY-2`](#idx-vt-qry-2-list-changes) | later | PUBLIC |
-| Verifiable Trust Resolver | List Indexed DIDs | `/v5/verifiable-trust/dids` | Query | [`IDX-VT-QRY-3`](#idx-vt-qry-3-list-indexed-dids) | v5.0 | PUBLIC |
-| TRQP | TRQP Authorize | `/v5/trqp/v2/authorization` | Query (POST) | [`IDX-TRQP-QRY-1`](#idx-trqp-qry-1-trqp-authorize) | later | PUBLIC |
-| TRQP | TRQP Recognize | `/v5/trqp/v2/recognition` | Query (POST) | [`IDX-TRQP-QRY-2`](#idx-trqp-qry-2-trqp-recognize) | later | PUBLIC |
-| TRQP | Get TRQP Profile | `/v5/trqp/v2/profile` | Query | [`IDX-TRQP-QRY-3`](#idx-trqp-qry-3-get-trqp-profile) | later | PUBLIC |
+| Module | Method Name | Relative API path | Type | Requirements | Authz |
+| --- | --- | --- | --- | --- | --- |
+| Verifiable Service | Get Verifiable Service | `/v5/verifiable-service/get/{id}`, `/v5/verifiable-service/get?vid=` | Query | [`IDX-VS-QRY-1`](#idx-vs-qry-1-get-verifiable-service) | PUBLIC |
+| Verifiable Service | List Verifiable Services | `/v5/verifiable-service/list` | Query | [`IDX-VS-QRY-2`](#idx-vs-qry-2-list-verifiable-services) | PUBLIC |
+| Verifiable Service | Get Verifiable Service History | `/v5/verifiable-service/history/{id}` | Query | [`IDX-VS-QRY-3`](#idx-vs-qry-3-get-verifiable-service-history) | PUBLIC |
+| Verifiable Service | Get Verifiable Service Params | `/v5/verifiable-service/params` | Query | [`IDX-VS-QRY-4`](#idx-vs-qry-4-get-verifiable-service-params) | PUBLIC |
+| Verifiable Service | Get Identifier History | `/v5/verifiable-service/identifier-history` | Query | [`IDX-VS-QRY-5`](#idx-vs-qry-5-get-identifier-history) | PUBLIC |
+| Corporation | Get Corporation | `/v5/corporation/get/{id}` | Query | [`IDX-CO-QRY-1`](#idx-co-qry-1-get-corporation) | PUBLIC |
+| Corporation | List Corporations | `/v5/corporation/list` | Query | [`IDX-CO-QRY-2`](#idx-co-qry-2-list-corporations) | PUBLIC |
+| Corporation | Get Corporation History | `/v5/corporation/history/{id}` | Query | [`IDX-CO-QRY-3`](#idx-co-qry-3-get-corporation-history) | PUBLIC |
+| Ecosystem | Get Ecosystem | `/v5/ecosystem/get/{id}` | Query | [`IDX-ES-QRY-1`](#idx-es-qry-1-get-ecosystem) | PUBLIC |
+| Ecosystem | List Ecosystems | `/v5/ecosystem/list` | Query | [`IDX-ES-QRY-2`](#idx-es-qry-2-list-ecosystems) | PUBLIC |
+| Ecosystem | Get Ecosystem History | `/v5/ecosystem/history/{id}` | Query | [`IDX-ES-QRY-3`](#idx-es-qry-3-get-ecosystem-history) | PUBLIC |
+| Governance Framework | Get Governance Framework Version | `/v5/governance-framework/get/{id}` | Query | [`IDX-GF-QRY-1`](#idx-gf-qry-1-get-governance-framework-version) | PUBLIC |
+| Governance Framework | List Governance Framework Versions | `/v5/governance-framework/list` | Query | [`IDX-GF-QRY-2`](#idx-gf-qry-2-list-governance-framework-versions) | PUBLIC |
+| Governance Framework | Get Ecosystem Acceptance | `/v5/governance-framework/acceptance` | Query | [`IDX-GF-QRY-3`](#idx-gf-qry-3-get-ecosystem-acceptance) | PUBLIC |
+| Governance Framework | List Acceptances | `/v5/governance-framework/acceptances` | Query | [`IDX-GF-QRY-4`](#idx-gf-qry-4-list-acceptances) | PUBLIC |
+| Governance Framework | Get Governance Framework Params | `/v5/governance-framework/params` | Query | [`IDX-GF-QRY-5`](#idx-gf-qry-5-get-governance-framework-params) | PUBLIC |
+| Governance Framework | Check Acceptance | `/v5/governance-framework/check-acceptance` | Query | [`IDX-GF-QRY-6`](#idx-gf-qry-6-check-acceptance) | PUBLIC |
+| Credential Schema | Get Credential Schema | `/v5/credential-schema/get/{id}` | Query | [`IDX-CS-QRY-1`](#idx-cs-qry-1-get-credential-schema) | PUBLIC |
+| Credential Schema | List Credential Schemas | `/v5/credential-schema/list` | Query | [`IDX-CS-QRY-2`](#idx-cs-qry-2-list-credential-schemas) | PUBLIC |
+| Credential Schema | Get JSON Schema | `/v5/credential-schema/js/{id}` | Query | [`IDX-CS-QRY-3`](#idx-cs-qry-3-get-json-schema) | PUBLIC |
+| Credential Schema | Get Credential Schema Params | `/v5/credential-schema/params` | Query | [`IDX-CS-QRY-4`](#idx-cs-qry-4-get-credential-schema-params) | PUBLIC |
+| Credential Schema | Get Credential Schema History | `/v5/credential-schema/history/{id}` | Query | [`IDX-CS-QRY-5`](#idx-cs-qry-5-get-credential-schema-history) | PUBLIC |
+| Accreditation | Get Accreditation | `/v5/accreditation/get/{id}` | Query | [`IDX-AC-QRY-1`](#idx-ac-qry-1-get-accreditation) | PUBLIC |
+| Accreditation | List Accreditations | `/v5/accreditation/list` | Query | [`IDX-AC-QRY-2`](#idx-ac-qry-2-list-accreditations) | PUBLIC |
+| Accreditation | Get Accreditation History | `/v5/accreditation/history/{id}` | Query | [`IDX-AC-QRY-3`](#idx-ac-qry-3-get-accreditation-history) | PUBLIC |
+| Accreditation | Find Beneficiaries | `/v5/accreditation/beneficiaries` | Query | [`IDX-AC-QRY-4`](#idx-ac-qry-4-find-beneficiaries) | PUBLIC |
+| Accreditation | Pending Flat | `/v5/accreditation/pending/flat` | Query | [`IDX-AC-QRY-5`](#idx-ac-qry-5-pending-flat) | PUBLIC |
+| Accreditation | Get Accreditation Params | `/v5/accreditation/params` | Query | [`IDX-AC-QRY-6`](#idx-ac-qry-6-get-accreditation-params) | PUBLIC |
+| Trust Deposit | Get Trust Deposit | `/v5/trust-deposit/get/{corporation_id}` | Query | [`IDX-TD-QRY-1`](#idx-td-qry-1-get-trust-deposit) | PUBLIC |
+| Trust Deposit | Get Trust Deposit Params | `/v5/trust-deposit/params` | Query | [`IDX-TD-QRY-2`](#idx-td-qry-2-get-trust-deposit-params) | PUBLIC |
+| Trust Deposit | Get Trust Deposit History | `/v5/trust-deposit/history/{corporation_id}` | Query | [`IDX-TD-QRY-3`](#idx-td-qry-3-get-trust-deposit-history) | PUBLIC |
+| Trust Deposit | Get Participation Trust Deposit | `/v5/trust-deposit/participation` | Query | [`IDX-TD-QRY-4`](#idx-td-qry-4-get-participation-trust-deposit) | PUBLIC |
+| Trust Deposit | List Participation Trust Deposits | `/v5/trust-deposit/participations` | Query | [`IDX-TD-QRY-5`](#idx-td-qry-5-list-participation-trust-deposits) | PUBLIC |
+| Trust Deposit | Get Participation Trust Deposit History | `/v5/trust-deposit/participation-history` | Query | [`IDX-TD-QRY-6`](#idx-td-qry-6-get-participation-trust-deposit-history) | PUBLIC |
+| Trust Deposit | Get Ecosystem Bar | `/v5/trust-deposit/bar` | Query | [`IDX-TD-QRY-7`](#idx-td-qry-7-get-ecosystem-bar) | PUBLIC |
+| Trust Deposit | List Ecosystem Bars | `/v5/trust-deposit/bars` | Query | [`IDX-TD-QRY-8`](#idx-td-qry-8-list-ecosystem-bars) | PUBLIC |
+| Trust Deposit | Get Network Gas Price | `/v5/trust-deposit/gas-price` | Query | [`IDX-TD-QRY-9`](#idx-td-qry-9-get-network-gas-price) | PUBLIC |
+| Trust Deposit | List Epochs | `/v5/trust-deposit/epochs` | Query | [`IDX-TD-QRY-10`](#idx-td-qry-10-list-epochs) | PUBLIC |
+| Trust Deposit | Get TU Peg Value | `/v5/trust-deposit/tu-peg-value` | Query | [`IDX-TD-QRY-11`](#idx-td-qry-11-get-tu-peg-value) | PUBLIC |
+| Trust Deposit | List Mints | `/v5/trust-deposit/mints` | Query | [`IDX-TD-QRY-12`](#idx-td-qry-12-list-mints) | PUBLIC |
+| Distribution | Get Distribution Params | `/v5/distribution/params` | Query | [`IDX-DS-QRY-1`](#idx-ds-qry-1-get-distribution-params) | PUBLIC |
+| Distribution | List Epoch Payouts | `/v5/distribution/epochs` | Query | [`IDX-DS-QRY-2`](#idx-ds-qry-2-list-epoch-payouts) | PUBLIC |
+| Distribution | List Validator Payouts | `/v5/distribution/validator-payouts` | Query | [`IDX-DS-QRY-3`](#idx-ds-qry-3-list-validator-payouts) | PUBLIC |
+| Delegation | List Delegate Authorizations | `/v5/delegation/delegate-authorizations` | Query | [`IDX-DE-QRY-1`](#idx-de-qry-1-list-delegate-authorizations) | PUBLIC |
+| Delegation | Get Delegate Authorization | `/v5/delegation/delegate-authorization` | Query | [`IDX-DE-QRY-2`](#idx-de-qry-2-get-delegate-authorization) | PUBLIC |
+| Delegation | List Fee Grants | `/v5/delegation/fee-grants` | Query | [`IDX-DE-QRY-3`](#idx-de-qry-3-list-fee-grants) | PUBLIC |
+| Delegation | Get Sponsorship | `/v5/delegation/sponsorship` | Query | [`IDX-DE-QRY-4`](#idx-de-qry-4-get-sponsorship) | PUBLIC |
+| Delegation | List Sponsorships | `/v5/delegation/sponsorships` | Query | [`IDX-DE-QRY-5`](#idx-de-qry-5-list-sponsorships) | PUBLIC |
+| Delegation | List Sponsor Failures | `/v5/delegation/sponsor-failures` | Query | [`IDX-DE-QRY-6`](#idx-de-qry-6-list-sponsor-failures) | PUBLIC |
+| Digest | Get Digest | `/v5/digest/get` | Query | [`IDX-DI-QRY-1`](#idx-di-qry-1-get-digest) | PUBLIC |
+| Digest | List Digests | `/v5/digest/list` | Query | [`IDX-DI-QRY-2`](#idx-di-qry-2-list-digests) | PUBLIC |
+| Digest | List Digest Anchorings | `/v5/digest/anchorings` | Query | [`IDX-DI-QRY-3`](#idx-di-qry-3-list-digest-anchorings) | PUBLIC |
+| Exchange Record | Get Exchange Record | `/v5/exchange-record/get/{exchange_id}` | Query | [`IDX-EX-QRY-1`](#idx-ex-qry-1-get-exchange-record) | PUBLIC |
+| Exchange Record | List Exchange Records | `/v5/exchange-record/list` | Query | [`IDX-EX-QRY-2`](#idx-ex-qry-2-list-exchange-records) | PUBLIC |
+| Exchange Record | Get Exchange References | `/v5/exchange-record/references` | Query | [`IDX-EX-QRY-3`](#idx-ex-qry-3-get-exchange-references) | PUBLIC |
+| Group | Get Corporation Group | `/v5/group/get/{corporation_id}` | Query | [`IDX-GR-QRY-1`](#idx-gr-qry-1-get-corporation-group) | PUBLIC |
+| Group | List Corporations By Member | `/v5/group/corporations-by-member` | Query | [`IDX-GR-QRY-2`](#idx-gr-qry-2-list-corporations-by-member) | PUBLIC |
+| Group | List Proposals | `/v5/group/proposals` | Query | [`IDX-GR-QRY-3`](#idx-gr-qry-3-list-proposals) | PUBLIC |
+| Group | Get Proposal | `/v5/group/proposal/{id}` | Query | [`IDX-GR-QRY-4`](#idx-gr-qry-4-get-proposal) | PUBLIC |
+| Group | List Votes | `/v5/group/votes` | Query | [`IDX-GR-QRY-5`](#idx-gr-qry-5-list-votes) | PUBLIC |
+| Council | Get Council | `/v5/council/get` | Query | [`IDX-COUNCIL-QRY-1`](#idx-council-qry-1-get-council) | PUBLIC |
+| Council | List Validators | `/v5/council/validators` | Query | [`IDX-COUNCIL-QRY-2`](#idx-council-qry-2-list-validators) | PUBLIC |
+| Exchange Rate | Get Exchange Rate | `/v5/exchange-rate/get` | Query | [`IDX-XR-QRY-1`](#idx-xr-qry-1-get-exchange-rate) | PUBLIC |
+| Exchange Rate | List Exchange Rates | `/v5/exchange-rate/list` | Query | [`IDX-XR-QRY-2`](#idx-xr-qry-2-list-exchange-rates) | PUBLIC |
+| Exchange Rate | Get Price | `/v5/exchange-rate/price` | Query | [`IDX-XR-QRY-3`](#idx-xr-qry-3-get-price) | PUBLIC |
+| Exchange Rate | List Exchange Rate Authorizations | `/v5/exchange-rate/authorizations` | Query | [`IDX-XR-QRY-4`](#idx-xr-qry-4-list-exchange-rate-authorizations) | PUBLIC |
+| Exchange Rate | Get Exchange Rate History | `/v5/exchange-rate/history/{id}` | Query | [`IDX-XR-QRY-5`](#idx-xr-qry-5-get-exchange-rate-history) | PUBLIC |
+| Exchange Rate | Get Exchange Rate Params | `/v5/exchange-rate/params` | Query | [`IDX-XR-QRY-6`](#idx-xr-qry-6-get-exchange-rate-params) | PUBLIC |
+| Statistics | Get Stats | `/v5/stats/get` | Query | [`IDX-STATS-QRY-1`](#idx-stats-qry-1-get-stats) | PUBLIC |
+| Statistics | Get Stats Range | `/v5/stats/stats` | Query | [`IDX-STATS-QRY-2`](#idx-stats-qry-2-get-stats-range) | PUBLIC |
+| Statistics | Count Accreditations | `/v5/stats/count-accreditations` | Query | [`IDX-STATS-QRY-3`](#idx-stats-qry-3-count-accreditations) | PUBLIC |
+| Statistics | Get Stats Snapshot | `/v5/stats/snapshot` | Query | [`IDX-STATS-QRY-4`](#idx-stats-qry-4-get-stats-snapshot) | PUBLIC |
+| Indexer | Get Block Height | `/v5/indexer/block-height` | Query | [`IDX-INDEXER-QRY-1`](#idx-indexer-qry-1-get-block-height) | PUBLIC |
+| Indexer | Get Indexer Status | `/v5/indexer/status` | Query | [`IDX-INDEXER-QRY-2`](#idx-indexer-qry-2-get-indexer-status) | PUBLIC |
+| Indexer | Get Version | `/v5/indexer/version` | Query | [`IDX-INDEXER-QRY-3`](#idx-indexer-qry-3-get-version) | PUBLIC |
+| Indexer | Get Indexer Snapshot | `/v5/indexer/snapshot` | Query | [`IDX-INDEXER-QRY-4`](#idx-indexer-qry-4-get-indexer-snapshot) | PUBLIC |
+| Indexer | List Changes | `/v5/indexer/changes` | Query | [`IDX-INDEXER-QRY-5`](#idx-indexer-qry-5-list-changes) | PUBLIC |
+| Indexer | List Indexer Events | `/v5/indexer/events` | Query | [`IDX-INDEXER-QRY-6`](#idx-indexer-qry-6-list-indexer-events) | PUBLIC |
+| Indexer | Subscribe Indexer Events | `/v5/indexer/subscribe` | Subscription (WebSocket) | [`IDX-INDEXER-SUB-1`](#idx-indexer-sub-1-subscribe-indexer-events) | PUBLIC |
+| Verifiable Trust Resolver | Resolve | `/v5/verifiable-trust/resolve` | Query (POST) | [`IDX-VT-QRY-1`](#idx-vt-qry-1-resolve) | PUBLIC |
+| Verifiable Trust Resolver | Subscribe Changes | `/v5/verifiable-trust/subscribe` | Subscription (WebSocket) | [`IDX-VT-SUB-1`](#idx-vt-sub-1-subscribe-changes) | PUBLIC |
+| Verifiable Trust Resolver | List Changes | `/v5/verifiable-trust/changes` | Query | [`IDX-VT-QRY-2`](#idx-vt-qry-2-list-changes) | PUBLIC |
+| Verifiable Trust Resolver | List Indexed DIDs | `/v5/verifiable-trust/dids` | Query | [`IDX-VT-QRY-3`](#idx-vt-qry-3-list-indexed-dids) | PUBLIC |
+| TRQP | TRQP Authorize | `/v5/trqp/v2/authorization` | Query (POST) | [`IDX-TRQP-QRY-1`](#idx-trqp-qry-1-trqp-authorize) | PUBLIC |
+| TRQP | TRQP Recognize | `/v5/trqp/v2/recognition` | Query (POST) | [`IDX-TRQP-QRY-2`](#idx-trqp-qry-2-trqp-recognize) | PUBLIC |
+| TRQP | Get TRQP Profile | `/v5/trqp/v2/profile` | Query | [`IDX-TRQP-QRY-3`](#idx-trqp-qry-3-get-trqp-profile) | PUBLIC |
 
 All methods are specified in [Method Specification](#method-specification) below, grouped by module.
 
@@ -264,7 +264,7 @@ All methods are specified in [Method Specification](#method-specification) below
 
 This section specifies the methods that expose the VPR entities (verifiable service entries, corporations, ecosystems, governance framework versions and acceptances, credential schemas, accreditations, trust deposits and participation deposits, ecosystem bars, epochs and distribution payouts, delegate authorizations, fee grants and sponsorships, digests, exchange records, exchange rates), the Cosmos SDK `x/group` state of corporation groups and of the council, the validator set, the statistics and operational state derived from them, the Verifiable Trust resolver and TRQP. They are pure query views; none of them changes chain state.
 
-Each method section gives its purpose, its tier (`Tier: v5.0` or `Tier: later`), its request parameters, its response fields and its errors. Response fields are the node's field names for on-chain data; fields that the indexer derives are marked *(indexer-computed)* with their derivation. The request and response JSON Schemas of the resolver and of TRQP are published alongside this document under [`schemas/v5/vt/`](./schemas/v5/vt/) and [`schemas/v5/trqp/`](./schemas/v5/trqp/).
+Each method section gives its purpose, its request parameters, its response fields and its errors. Response fields are the node's field names for on-chain data; fields that the indexer derives are marked *(indexer-computed)* with their derivation. The request and response JSON Schemas of the resolver and of TRQP are published alongside this document under [`schemas/v5/vt/`](./schemas/v5/vt/) and [`schemas/v5/trqp/`](./schemas/v5/trqp/).
 
 #### Conventions
 
@@ -1285,8 +1285,6 @@ The `remaining_spend` that `set_vs_account_authorization` carries is not served 
 
 Retrieve one verifiable service entry by its id, or by an identifier string. By identifier, the method returns the entry whose current `vid` is the string and every entry for which the string is a former identifier still inside its transition window: during a window, one string can identify two entries. *Aligned with VPR [[MOD-VS-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-vs-qry-1-get-verifiable-service).*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` (path) | uint64 | conditional | The entry id. Exactly one of `id` and `vid` |
@@ -1373,8 +1371,6 @@ Note: open point, verifiable-trust-vpr-spec#200 item 24.
 
 Retrieve a paginated, filtered list of verifiable service entries. The chain lists entries by `vs_account` only; every other listing is served by the indexer. *Aligned with VPR [[MOD-VS-QRY-2]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-vs-qry-2-list-verifiable-services).*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `corporation_id` | uint64 | no | Owner |
@@ -1400,8 +1396,6 @@ Supports pagination through `max_id`, `min_id`, `limit` and `sort`, as explained
 `GET /v5/verifiable-service/history/{id}`
 
 Retrieve the activity timeline of a verifiable service entry, newest first. Budget cycle resets and debits emit no event and are not part of the history. *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -1481,8 +1475,6 @@ A `trigger_resolver` item has `changes` `{}`: it signals that the DID material o
 
 Retrieve the vs module parameters in force at the response block. *Aligned with VPR [[MOD-VS-QRY-3]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-vs-qry-3-list-module-parameters).*
 
-Tier: v5.0
-
 (No method-specific parameters.)
 
 **Response:** `{ params: { vs_registration_deposit, ecosystem_creation_deposit, vid_rotation_max_transition, vs_account_fee_period }, block_height }`. `vs_registration_deposit` and `ecosystem_creation_deposit` are decimal strings in minor units of `main_fiat_currency`; the two durations are `"<seconds>s"`. Source: genesis, then the `params` of the decoded message of each (`vs`, `update_module_parameters`) event, which replace the whole set.
@@ -1492,8 +1484,6 @@ Tier: v5.0
 `GET /v5/verifiable-service/identifier-history`
 
 Retrieve the `vid_history` rows of one identifier string (every entry that has held it) or of one entry (every string it has held), with acquisition, replacement and transition windows, closed windows included. This is the record trust resolution matches credentials against ([Matching per credential](#matching-per-credential)). *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -1594,8 +1584,6 @@ Sources of the on-chain fields:
 
 Retrieve one corporation. *Aligned with VPR [[MOD-CO-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-co-qry-1-get-corporation).*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` (path) | uint64 | yes | The corporation id |
@@ -1669,8 +1657,6 @@ Note: open point, verifiable-trust-vpr-spec#204 item 2.
 
 Retrieve a paginated, filtered list of corporations. The chain has no list query for corporations. *Indexer-specific ([[MOD-CO-QRY-2]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-co-qry-2-void) is void: listing is an indexer function).*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `gf_data` | enum | no | As in [Get Corporation](#idx-co-qry-1-get-corporation). Default `NONE` |
@@ -1703,8 +1689,6 @@ Note: open point, verifiable-trust-vpr-spec#204 item 18.
 `GET /v5/corporation/history/{id}`
 
 Retrieve the activity timeline of a corporation, newest first: the corporation itself, its CGF versions and documents, the ecosystem acceptances it records, and its group. Changes of its trust deposit are served by [Get Trust Deposit History](#idx-td-qry-3-get-trust-deposit-history). *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -1777,8 +1761,6 @@ Sources of the on-chain fields:
 
 Retrieve one ecosystem. *Aligned with VPR [[MOD-ES-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-es-qry-1-get-ecosystem).*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` (path) | uint64 | yes | The ecosystem id |
@@ -1797,8 +1779,6 @@ Note: open point, verifiable-trust-vpr-spec#204 item 2.
 `GET /v5/ecosystem/list`
 
 Retrieve a paginated, filtered list of ecosystems. *Indexer-specific ([[MOD-ES-QRY-2]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-es-qry-2-void) is void: listing is an indexer function).*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -1826,8 +1806,6 @@ Note: open point, verifiable-trust-vpr-spec#204 items 15 and 16.
 `GET /v5/ecosystem/history/{id}`
 
 Retrieve the activity timeline of an ecosystem, newest first: the ecosystem itself and its EGF versions and documents. Acceptances of the EGF are served by [List Acceptances](#idx-gf-qry-4-list-acceptances). *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -1892,8 +1870,6 @@ Sources of versions and documents:
 
 Retrieve one governance framework version with its documents. *Aligned with VPR [[MOD-GF-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-gf-qry-1-get-governance-framework-version).*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` (path) | uint64 | yes | The version id (`gfv_id`) |
@@ -1910,8 +1886,6 @@ Languages are compared case-insensitively, as the node does; the earliest docume
 `GET /v5/governance-framework/list`
 
 Retrieve the versions of one subject: an ecosystem, a corporation, or the network. *Indexer-specific (the chain returns versions only nested in their owner).*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -1934,8 +1908,6 @@ Supports pagination through `max_id`, `min_id`, `limit` and `sort`, as explained
 `GET /v5/governance-framework/acceptance`
 
 Retrieve the [EcosystemAcceptance](https://verana-labs.github.io/verifiable-trust-vpr-spec/#ecosystemacceptance) of a corporation for an ecosystem: the last EGF version it accepted. *Aligned with VPR [[MOD-GF-QRY-2]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-gf-qry-2-get-ecosystem-acceptance).*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -1962,8 +1934,6 @@ Source: `accept_governance_framework_version` with `ecosystem_id` (`corporation_
 `GET /v5/governance-framework/acceptances`
 
 List governance framework acceptances of one kind, as current state or as history, or list the parties that have not accepted the version in force. The VPR leaves the history of acceptances, and the list of parties that have not yet accepted, to indexers ([[MOD-GF-MSG-2]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-gf-msg-2-increase-active-governance-framework-version), [[MOD-GF-MSG-3]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-gf-msg-3-accept-governance-framework-version)). *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -2013,8 +1983,6 @@ Every mode supports pagination on `id` through `max_id`, `min_id`, `limit` and `
 
 Retrieve the gf module parameters and the network governance variables in force at the response block. *Aligned with VPR [[MOD-GF-QRY-3]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-gf-qry-3-list-module-parameters).*
 
-Tier: v5.0
-
 (No method-specific parameters.)
 
 **Response**, as the node:
@@ -2035,8 +2003,6 @@ Note: open point, verifiable-trust-vpr-spec#200 item 13.
 `GET /v5/governance-framework/check-acceptance`
 
 Answer, for a corporation, an ecosystem and a time t, whether the corporation could act in the ecosystem at t: whether it had accepted the EGF version in force, or a former one inside the grace period of the activation, and whether it was barred there. The VPR runs these checks on transactions only ([GF-CHECK-3](https://verana-labs.github.io/verifiable-trust-vpr-spec/#gf-check-3-ecosystem-governance-framework-acceptance), [BAR-CHECK-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#bar-check-1-ecosystem-bar)); for acts that reach no transaction, the counterparty enforces them through its indexer ([CIT-3](https://verana-labs.github.io/verifiable-trust-spec/#cit-credential-issued-to), [PRT-3](https://verana-labs.github.io/verifiable-trust-spec/#prt-presentation-requested-to), [TR-5](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)). The resolver and the TRQP methods use the same evaluation. *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -2158,8 +2124,6 @@ Note: open point, verifiable-trust-vpr-spec#202 items 9 and 10.
 
 Retrieve one credential schema. *Aligned with VPR [[MOD-CS-QRY-2]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-cs-qry-2-get-credential-schema).*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` (path) | uint64 | yes | The schema id |
@@ -2175,8 +2139,6 @@ Note: open point, verifiable-trust-vpr-spec#204 item 2.
 `GET /v5/credential-schema/list`
 
 Retrieve a paginated, filtered list of credential schemas. The chain lists schemas by ecosystem and archive flag only; filtering by declarations, participants or time is served by the indexer. *Aligned with VPR [[MOD-CS-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-cs-qry-1-list-credential-schemas).*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -2206,8 +2168,6 @@ Supports pagination through `max_id`, `min_id`, `limit` and `sort`, as explained
 
 Retrieve the JSON Schema document of a credential schema: the stored canonical string, whose `$id` the chain set to `vpr:verana:<chain-id>:cs:<id>`. Clients dereferencing a `vpr:verana:…:cs:<id>` reference SHOULD use this method. *Aligned with VPR [[MOD-CS-QRY-3]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-cs-qry-3-render-json-schema).*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` (path) | uint64 | yes | The schema id |
@@ -2225,8 +2185,6 @@ Note: open point, verifiable-trust-vpr-spec#204 item 2.
 
 Retrieve the cs module parameters in force at the response block. *Aligned with VPR [[MOD-CS-QRY-4]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-cs-qry-4-list-module-parameters).*
 
-Tier: v5.0
-
 (No method-specific parameters.)
 
 **Response:** `{ params: { credential_schema_schema_max_size, credential_schema_issuer_grantor_accreditation_validity_period_max_days, credential_schema_verifier_grantor_accreditation_validity_period_max_days, credential_schema_issuer_accreditation_validity_period_max_days, credential_schema_verifier_accreditation_validity_period_max_days, credential_schema_holder_accreditation_validity_period_max_days, credential_schema_presentation_validity_period_max_days }, block_height }`. `credential_schema_schema_max_size` (bytes) is a decimal string; the six maximums (days) are numbers. Source: genesis, then the `params` of the decoded message of each (`cs`, `update_module_parameters`) event, which replace the whole set.
@@ -2236,8 +2194,6 @@ Tier: v5.0
 `GET /v5/credential-schema/history/{id}`
 
 Retrieve the activity timeline of a credential schema, newest first: creation, updates of its validity periods, presentation validity period and verifier schema list, archiving, and changes of its root entries. *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -2272,8 +2228,6 @@ The response object of every method in this section except [Find Beneficiaries](
 `GET /v5/accreditation/get/{id}`
 
 Retrieve one `Accreditation` entry by id, live or deleted, with its derived state, its participation deposit and the actions its owner, its validator and the ecosystem controller can take next. *Aligned with VPR [[MOD-AC-QRY-2]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-qry-2-get-accreditation)*, except that the node answers NotFound for a deleted or due entry and the indexer returns it with its [DeletedMarker](#deletedmarker).
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -2408,8 +2362,6 @@ Example (entry `"6"`, Helvetia Trust, at block 12001; `trust_data` omitted). Cor
 
 Retrieve a paginated, filtered list of `Accreditation` entries across the network. The chain lists the entries of one `vs_id` only; every other listing is served here. *Aligned with VPR [[MOD-AC-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-qry-1-list-accreditations)*, without its required `vs_id` and its 1,024 cap.
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `corporation_id` | uint64 | no | Entries whose `vs_id` the corporation owns |
@@ -2441,8 +2393,6 @@ Errors: 400 for a malformed or unknown filter value.
 `GET /v5/accreditation/history/{id}`
 
 Retrieve the activity timeline of one `Accreditation` entry. The history survives the deletion of the entry: it is the only record of a revoked, slashed, withdrawn or expired entry. *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -2538,8 +2488,6 @@ Return the entries that an exchange pays: the issuer branch and, for a presentat
 
 The indexer MUST NOT compute the set itself. It proxies the node's `GET /ac/v1/beneficiaries` at the response block ([Chain-Proxied Fields](#chain-proxied-fields)), passing the request parameters unchanged and the height in the `x-cosmos-block-height` header.
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `schema_id` | uint64 | yes | The schema of the exchange |
@@ -2565,8 +2513,6 @@ Return the open validation tasks of a corporation: every live `Accreditation` en
 
 Scoping is by corporation. Which accounts may act on a task is not part of the answer: a delegate holding `MSG_TYPE_VALIDATE_ONBOARDING` for the corporation ([List Delegate Authorizations](#idx-de-qry-1-list-delegate-authorizations)), the VS account of the validator entry's service when its `msg_types` include it ([Get Verifiable Service](#idx-vs-qry-1-get-verifiable-service)), or the corporation's group.
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `corporation_id` | uint64 | yes | The corporation that owns the validator entries |
@@ -2590,8 +2536,6 @@ Errors: 400 when `corporation_id` is missing or malformed, or `limit` is out of 
 `GET /v5/accreditation/params`
 
 Retrieve the accreditation module parameters. *Aligned with VPR [[MOD-AC-QRY-6]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-qry-6-list-accreditation-module-parameters).*
-
-Tier: v5.0
 
 No method-specific parameters.
 
@@ -2625,8 +2569,6 @@ The indexer maintains the ledger from these events (no event of the trust deposi
 `GET /v5/trust-deposit/get/{corporation_id}`
 
 Retrieve the trust deposit of a corporation, with its last network slash and repayment and a count of its participations. *Aligned with VPR [[MOD-TD-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-td-qry-1-get-trust-deposit).*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -2677,8 +2619,6 @@ Example (corporation `"3"`, Helvetia Trust, at block 12001):
 
 Retrieve the trust deposit module parameters and the pending decay rate. *Aligned with VPR [[MOD-TD-QRY-2]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-td-qry-2-list-module-parameters).*
 
-Tier: v5.0
-
 No method-specific parameters.
 
 **Response:** `{ "block_height": string, "params": Params, "pending_tu_decay_rate": string | null }`, as the node's `/td/v1/params`. `Params` carries `trust_deposit_rate`, `main_fiat_currency`, `tu_peg_value_genesis`, `tu_decay_rate`, `epoch_length` (`"<seconds>s"`), `vua_reward_rate`, `vna_total_supply` (integer string), `network_gas_price` (minor fiat units per gas) and `max_gas_per_msg_type[]` (`{ "msg_type_url": string, "max_gas": string }`).
@@ -2700,8 +2640,6 @@ Note: open point, verifiable-trust-vpr-spec#199 item 26.
 `GET /v5/trust-deposit/history/{corporation_id}`
 
 Retrieve the activity timeline of a corporation's `TrustDeposit`. *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -2731,8 +2669,6 @@ Errors: 400 for a malformed `corporation_id`; 404 when the corporation has no `T
 `GET /v5/trust-deposit/participation`
 
 Retrieve the deposit of one participation, live or deleted. A party acting under an `OPEN` or `CREDENTIAL` mode without an entry has one from its first paid exchange: this method serves it all the same. *Aligned with VPR [[MOD-TD-QRY-4]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-td-qry-4-get-participation-trust-deposit).*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -2803,8 +2739,6 @@ Example (the deposit of entry `"8"`, emptied when the entry was revoked; `At-Blo
 
 Retrieve participation deposits across the network. The chain reads them by full key only. Participations are their own resource: an entry-less participation is listed here and is not an accreditation. *Indexer-specific.*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `corporation_id` | uint64 | no | Deposits of the corporation's service entries |
@@ -2830,8 +2764,6 @@ Errors: 400 for a malformed filter value.
 `GET /v5/trust-deposit/participation-history`
 
 Retrieve the activity timeline of one participation deposit, across every deposit row the key has had. *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -2867,8 +2799,6 @@ Errors: 400 when a key parameter is missing or malformed; 404 when the participa
 
 Retrieve the `EcosystemBar` of a corporation in an ecosystem: the barred participations that refuse the corporation's acts in that ecosystem ([BAR-CHECK-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#bar-check-1-ecosystem-bar)). *Aligned with VPR [[MOD-TD-QRY-5]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-td-qry-5-get-ecosystem-bar).*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `ecosystem_id` | uint64 | yes | The ecosystem |
@@ -2885,8 +2815,6 @@ Errors: 400 when a parameter is missing or malformed; 404 when the corporation w
 `GET /v5/trust-deposit/bars`
 
 List the bars of an ecosystem or of a corporation. The chain reads them by full key only. *Indexer-specific.*
-
-Tier: later
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -2907,8 +2835,6 @@ Errors: 400 when neither filter is given or a value is malformed.
 `GET /v5/trust-deposit/gas-price`
 
 Return the price of gas for the current epoch, the end of that epoch and the gas caps of fee-granted transactions. Clients use it to sign a fee ([NET-FEE-2](https://verana-labs.github.io/verifiable-trust-vpr-spec/#net-fee-2-required-fee)). *Aligned with VPR [[MOD-TD-QRY-3]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-td-qry-3-get-network-gas-price).*
-
-Tier: v5.0
 
 No method-specific parameters.
 
@@ -2949,8 +2875,6 @@ Example (block 86401, after epoch 4 closed; list truncated):
 List the closed [epochs](https://verana-labs.github.io/verifiable-trust-vpr-spec/#term:epoch), one row per `td` `close_epoch` event: the peg value after the close, the decay rates, the gas price set for the next epoch and the payout status. *Indexer-specific.*
 
 Epochs are keyed by `epoch`, not by block. A block that follows missed boundaries closes several epochs in sequence: it carries one `td` `close_epoch` per epoch, in order, and each gives its own row with the same `closed_height`. Every value is taken from the events, never recomputed.
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -3006,8 +2930,6 @@ Example row (epoch 0):
 
 Return the [trust unit peg value](https://verana-labs.github.io/verifiable-trust-vpr-spec/#term:trust-unit-peg-value) in force at a time or a block, so that a client can compute the fiat value of any `tu` at that time. *Indexer-specific.*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `at` | timestamp | no | The time. Default: the time of the response block. MUST be at or after the genesis time and at or before the time of the response block |
@@ -3031,8 +2953,6 @@ Errors: 400 when `at` is malformed, before the genesis time, or after the time o
 `GET /v5/trust-deposit/mints`
 
 List the trust unit mints ([MOD-TD-MSG-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-td-msg-1-mint-trust-units)), one row per `td` `mint_trust_units` event. A mint is a module call: no message carries its values. *Indexer-specific.*
-
-Tier: later
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -3100,8 +3020,6 @@ At each epoch boundary the [distribution pool](https://verana-labs.github.io/ver
 
 Retrieve the distribution module parameters. *Indexer-specific*: VPR [[MOD-DS-MSG-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ds-msg-1-update-module-parameters) defines them and no query returns them.
 
-Tier: later
-
 No method-specific parameters.
 
 **Response:** `{ "block_height": string, "params": Params }`. `Params` carries the node's `verana.ds.v1.Params` fields: `validator_node_budget`, `council_budget`, `foundation_budget` (decimals, minor fiat units per epoch), `validator_target_uptime`, `validator_min_uptime` (decimals), `foundation_account` (bech32), `vna_holder_max_yield_rate` (decimal, yearly), `unbonding_period` (`"<seconds>s"`), `bonding_enabled` (boolean).
@@ -3115,8 +3033,6 @@ Note: open point, verifiable-trust-vpr-spec#204 item 6.
 `GET /v5/distribution/epochs`
 
 List the payout of each closed epoch: blocks counted, council and foundation payouts, burn, and errors. One row per epoch closed by `td` `close_epoch`, completed from the `ds` events of the same epoch. *Indexer-specific.*
-
-Tier: later
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -3151,8 +3067,6 @@ Errors: 400 for a malformed bound or an unknown `payout_status`.
 `GET /v5/distribution/validator-payouts`
 
 List the per-validator payouts, one row per `ds` `pay_validator` event: the blocks the validator signed and was a member for during the epoch, and what it was paid. *Indexer-specific.*
-
-Tier: later
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -3192,8 +3106,6 @@ Accounts (`delegate`, `grantee`) are stored and returned as lower-case bech32. F
 
 Retrieve a filtered list of `DelegateAuthorization` entries, by granting corporation or by delegate. Listing by delegate answers which corporations an account may act for. *Extends VPR [[MOD-DE-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-de-qry-1-list-delegate-authorizations), which requires `corporation_id`.*
 
-Tier: later
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `corporation_id` | uint64 | no | Granting corporation |
@@ -3215,8 +3127,6 @@ Supports [Pagination](#pagination) on the row `id`.
 `GET /v5/delegation/delegate-authorization`
 
 Retrieve the `DelegateAuthorization` of (`corporation_id`, `delegate`), live or deleted, with its running balance read from the node. *Aligned with VPR [[MOD-DE-QRY-3]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-de-qry-3-get-delegate-authorization).*
-
-Tier: later
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -3284,8 +3194,6 @@ Sources: genesis `de.delegate_authorizations[]`; `grant_delegate_authorization` 
 `GET /v5/delegation/fee-grants`
 
 Retrieve the fee grants through which a corporation pays the network fees of an account, of three kinds, each built from its own source. The main use is a client deciding, before broadcasting, whether the signing account can set the transaction's fee `granter` to the corporation's `policy_address`: `grantor_corporation_id=<corporation>&grantee=<signer>&msg_type=<type>&only_active=true` answers it, since (`grantor_corporation_id`, `grantee`) is a key. *Indexer-specific: the VPR `FeeGrant` has no query; its on-chain realization is the x/feegrant allowance ([[MOD-DE-MSG-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-de-msg-1-grant-fee-allowance)).*
-
-Tier: later
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -3355,8 +3263,6 @@ The flag reports whether the slot holds an allowance, not who created it: the no
 
 Retrieve the `Sponsorship` of (`sponsor_corporation_id`, `sponsored_corporation_id`), live or revoked, with its derived `active` and its running balance read from the node. *Aligned with VPR [[MOD-DE-QRY-5]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-de-qry-5-get-sponsorship).*
 
-Tier: later
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `sponsor_corporation_id` | uint64 | yes | Sponsor |
@@ -3398,8 +3304,6 @@ An expired sponsorship without a `period` stays stored on chain: it is live, not
 
 Retrieve sponsorships by sponsor or by sponsored corporation. Listing by sponsored corporation, including sponsorships it has not elected, is an indexer function. *Extends VPR [[MOD-DE-QRY-6]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-de-qry-6-list-sponsorships).*
 
-Tier: later
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `sponsor_corporation_id` | uint64 | no | Sponsor |
@@ -3419,8 +3323,6 @@ Supports [Pagination](#pagination) on the row `id`.
 `GET /v5/delegation/sponsor-failures`
 
 Retrieve the `sponsor_could_not_pay` records: a message of a sponsored corporation whose active sponsor did not cover it ([[FUND-CHECK-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#fund-check-1-debit)), so that the corporation paid itself. *Indexer-specific.*
-
-Tier: later
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -3458,8 +3360,6 @@ Digests are standard base64 in responses and in `digest` parameters, URL-encoded
 `GET /v5/digest/get?digest=`
 
 Retrieve the `Digest` entry of a digest, live or ended. *Aligned with VPR [[MOD-DI-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-di-qry-1-get-digest).*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -3534,8 +3434,6 @@ Sources: genesis `di.digests[]`; `store_digest` (`digest`, `vs_id`, `expires`, `
 
 Retrieve a filtered list of `Digest` entries. Listing digests is an indexer function. *Indexer-specific.*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `vs_id` | uint64 | no | Anchoring entry |
@@ -3556,8 +3454,6 @@ Supports [Pagination](#pagination) on the row `id`.
 `GET /v5/digest/anchorings?digest=`
 
 Retrieve every `credential_issuance` that carried a digest, earliest first, with the state of the digest's `Digest` entry. The earliest anchoring under an issuer's entry and schema gives the credential's effective issuance time ([TR-4](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)); a holder checks it at reception ([CIT-4](https://verana-labs.github.io/verifiable-trust-spec/#cit-credential-issued-to)). This is the only source for credentials of `CREDENTIAL_ANCHORING_DIGEST` schemas. *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -3656,8 +3552,6 @@ The `exchange_id` is chosen by the holder. It is a UUID in canonical lower-case 
 `GET /v5/exchange-record/get/{exchange_id}`
 
 Retrieve every exchange record carrying an `exchange_id`, oldest first. Parties check through it that the issuer or verifier recorded the required exchange ([VT-PROTO-3](https://verana-labs.github.io/verifiable-trust-spec/#vt-proto-verifiable-trust-protocol)), signed for the right entry and identifier ([VT-PRES-VS-6](https://verana-labs.github.io/verifiable-trust-spec/#vt-pres-vs-credential-presentation)). *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -3803,8 +3697,6 @@ A transfer to a corporation's `policy_address` pays a beneficiary corporation, o
 
 Retrieve a filtered list of exchange records. *Indexer-specific.*
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `kind` | enum | no | `ISSUANCE` or `PRESENTATION` |
@@ -3835,8 +3727,6 @@ Supports [Pagination](#pagination) on `id`.
 `GET /v5/exchange-record/references`
 
 Derive the issuer reference and the verifier reference that the parties of an exchange put in [[MOD-AC-MSG-10]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-10-record-credential-issuance), [[MOD-AC-MSG-16]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-16-record-credential-presentation) and [[MOD-AC-QRY-4]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-qry-4-find-beneficiaries). Neither party sends them: each derives them through its indexer, at the response block. *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -3930,8 +3820,6 @@ The `x/group` events carry ids, plus `result`/`logs` (`EventExec`), `address` (`
 
 Retrieve the `x/group` state backing a corporation: the group, the group policy anchoring the corporation, and the full member list. The council group is returned by [Get Council](#idx-council-qry-1-get-council).
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `corporation_id` | uint64 (path) | yes | The corporation |
@@ -3955,8 +3843,6 @@ The group is created in the batch of `create_corporation`, whose `cosmos.group.v
 
 Retrieve the corporations whose group has the given account as a current member. This is the single-call group-membership discovery method; it replaces the node walk `GroupsByMember` → `GroupPoliciesByGroup` → corporation lookup, and is the group-member counterpart of the delegate-side discovery served by [List Delegate Authorizations](#idx-de-qry-1-list-delegate-authorizations) with `delegate=<account>`. Council membership is read from [Get Council](#idx-council-qry-1-get-council).
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `account` | string | yes | Member account |
@@ -3972,8 +3858,6 @@ Supports [Pagination](#pagination); the cursor key is `corporation_id`.
 `GET /v5/group/proposals`
 
 Retrieve a filtered list of `x/group` proposals of corporation groups and of the council group.
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -4000,8 +3884,6 @@ Supports [Pagination](#pagination); the cursor key is the proposal `id` (`x/grou
 
 Retrieve one proposal by its `x/group` id, with the messages captured at submission.
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` | uint64 (path) | yes | The proposal id |
@@ -4015,8 +3897,6 @@ Tier: v5.0
 `GET /v5/group/votes`
 
 Retrieve the votes cast on corporation and council proposals.
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -4042,8 +3922,6 @@ Validators are returned as [ValidatorRef](#validatorref). The indexer keeps the 
 `GET /v5/council/get`
 
 Retrieve the council: its account, group, member corporations, decision policy, and the mismatches between members and validators. *Mirrors the node's `GET /poa/v1/council`, joined with corporation entries.*
-
-Tier: v5.0
 
 (No method-specific parameters.)
 
@@ -4117,8 +3995,6 @@ The node computes both lists from the x/staking state at the queried block: a me
 
 Retrieve the validator set and its history: one row per seat, from the block that seated the validator to the end of its unbonding. *Indexer-specific.*
 
-Tier: later
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `account` | string | no | Validator, `verana1…` or `veranavaloper1…` |
@@ -4160,8 +4036,6 @@ Asset types are the node's `PricingAssetType` names, `COIN` (a denom) and `FIAT`
 `GET /v5/exchange-rate/get`
 
 Retrieve one `ExchangeRate`, by `id` or by asset pair, with its feeder authorizations. *Aligned with VPR [[MOD-XR-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-xr-qry-1-get-exchange-rate).* Note: open point, verifiable-trust-vpr-spec#204 item 8.
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -4250,8 +4124,6 @@ Sources: genesis `xr.exchange_rates[]`; `create_exchange_rate`, `set_exchange_ra
 
 Retrieve a filtered list of exchange rates. Listing is an indexer function ([[MOD-XR-QRY-2]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-xr-qry-2-void) is void).
 
-Tier: v5.0
-
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `base_asset_type` | enum | no | `COIN` or `FIAT` |
@@ -4271,8 +4143,6 @@ Supports [Pagination](#pagination) on `id`.
 `GET /v5/exchange-rate/price`
 
 Convert an amount of a base asset into the quote asset with the rate in force at the response block, as the node does. *Aligned with VPR [[MOD-XR-QRY-3]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-xr-qry-3-get-price).*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -4303,8 +4173,6 @@ Execution, in order:
 `GET /v5/exchange-rate/authorizations`
 
 Retrieve feeder authorizations, by rate or by feeder. *Indexer-specific: the node returns authorizations only per rate, in `GET /xr/v1/get`.* Note: open point, verifiable-trust-vpr-spec#204 item 8.
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -4339,8 +4207,6 @@ Sources: genesis `xr.exchange_rate_authorizations[]`; `grant_exchange_rate_autho
 `GET /v5/exchange-rate/history/{id}`
 
 Retrieve the activity timeline of a rate, newest first: its creation, every rate update with the rate and the feeder, and its state changes. *Indexer-specific.*
-
-Tier: v5.0
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -4398,8 +4264,6 @@ The moment a rate or an authorization expires has no event and no item; it follo
 `GET /v5/exchange-rate/params`
 
 Retrieve the xr module parameters in force at the response block. *Aligned with VPR [[MOD-XR-QRY-4]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-xr-qry-4-list-module-parameters).*
-
-Tier: v5.0
 
 (No method-specific parameters.)
 
@@ -4485,8 +4349,6 @@ The snapshot methods ([Count Accreditations](#idx-stats-qry-3-count-accreditatio
 
 `GET /v5/stats/get`
 
-Tier: later
-
 Retrieve one statistics row, by its `id` or by its natural key.
 
 | Name | Type | Required | Meaning |
@@ -4515,8 +4377,6 @@ Errors: 400 when neither `id` nor a full natural key is given, or `entity_id` co
 #### [IDX-STATS-QRY-2] Get Stats Range
 
 `GET /v5/stats/stats`
-
-Tier: later
 
 Return statistics over a time range as buckets, totals, or both. When `granularity` is omitted, the indexer selects the smallest combination of `MONTH`, `DAY` and `HOUR` buckets that covers the range.
 
@@ -4547,8 +4407,6 @@ Errors: 400 when `timestamp_until` is not after `timestamp_from`, or `entity_ids
 #### [IDX-STATS-QRY-3] Count Accreditations
 
 `GET /v5/stats/count-accreditations`
-
-Tier: later
 
 Return the number of active accreditations of one role for one entity at the evaluation block (latest, or `At-Block-Height`), from the counter log of [Active Accreditation Count Semantics](#active-accreditation-count-semantics).
 
@@ -4590,8 +4448,6 @@ Errors: 400 for an unknown `role` or an `entity_id` that contradicts `entity_typ
 
 `GET /v5/stats/snapshot`
 
-Tier: later
-
 Return every metric for one entity at the evaluation block (latest, or `At-Block-Height`): the point-in-time counterpart of [Get Stats Range](#idx-stats-qry-2-get-stats-range).
 
 | Name | Type | Required | Meaning |
@@ -4627,8 +4483,6 @@ These methods report on the indexer itself and expose its change feed. The feed 
 
 `GET /v5/indexer/block-height`
 
-Tier: v5.0
-
 Return the last block that the indexer has fully processed and committed.
 
 No parameters.
@@ -4654,8 +4508,6 @@ Response:
 #### [IDX-INDEXER-QRY-2] Get Indexer Status
 
 `GET /v5/indexer/status`
-
-Tier: v5.0
 
 Return whether the indexer is running and crawling, how far it is behind the node, which genesis segments it covers, and the last error.
 
@@ -4685,8 +4537,6 @@ The response also carries the HTTP headers `X-Crawling-Status`, `X-Indexer-Statu
 
 `GET /v5/indexer/version`
 
-Tier: v5.0
-
 Return the versions of the indexer, of this specification and of the node it reads, and the network it is bound to.
 
 No parameters.
@@ -4707,8 +4557,6 @@ Response:
 #### [IDX-INDEXER-QRY-4] Get Indexer Snapshot
 
 `GET /v5/indexer/snapshot`
-
-Tier: later
 
 Return every indexed object linked to one verifiable service entry, or to the entries an identifier matches, at the evaluation block (latest, or `At-Block-Height`). Links follow [Membership by Verifiable Service Entry](#membership-by-verifiable-service-entry).
 
@@ -4744,8 +4592,6 @@ Errors: 400 unless exactly one of `vs_id` and `vid` is given; 404 when the entry
 
 `GET /v5/indexer/changes`
 
-Tier: v5.0
-
 Return every [ActivityItem](#activityitem) of the evaluation block (latest, or `At-Block-Height`), and the next block that has items. This is the per-block view of the whole feed; [List Changes](#idx-vt-qry-2-list-changes) of the resolver is a different method, the catch-up of its re-evaluation signals.
 
 | Name | Type | Required | Meaning |
@@ -4763,8 +4609,6 @@ Response:
 #### [IDX-INDEXER-QRY-6] List Indexer Events
 
 `GET /v5/indexer/events`
-
-Tier: v5.0
 
 Replay the indexer events after a point, with the filters of [Subscribe Indexer Events](#idx-indexer-sub-1-subscribe-indexer-events). Clients use it to catch up before and after a subscription.
 
@@ -4868,8 +4712,6 @@ Example, the rotation of Zenith's entry by a proposal of its own group (block 10
 #### [IDX-INDEXER-SUB-1] Subscribe Indexer Events
 
 `WS /v5/indexer/subscribe`
-
-Tier: v5.0
 
 Real-time push of [IndexerEvent](#indexerevent)s, block by block, with the filters of [List Indexer Events](#idx-indexer-qry-6-list-indexer-events). The subscriber opens a WebSocket connection and sends JSON control messages; the first one MUST be a `subscribe`.
 
@@ -5007,8 +4849,6 @@ The Verifiable Trust Resolver performs [trust resolution](https://verana-labs.gi
 
 The evaluated time is the time of the response block, selected with the [`At-Block-Height` header](#at-block-height-header) (latest indexed block when omitted). Resolver payloads use camelCase field names; their values follow [Encodings](#encodings). The resolver's key is the DID; the VPR entry it identifies is reported as `vsId`.
 
-Tier. The evaluation of W3C VTCs published as Linked VPs (rules [TR-1] to [TR-10] and [TR-12] below) and Resolve, List Indexed DIDs and the `trust_data` envelope are `v5.0`. Status references ([TR-11]), credentials in other containers, and the resolver change stream (Subscribe Changes, List Changes) are `later`; until the change stream exists, clients follow [Subscribe Indexer Events](#idx-indexer-sub-1-subscribe-indexer-events).
-
 The JSON Schemas of the resolver are published with this document:
 
 - [`schemas/v5/vt/request.schema.json`](./schemas/v5/vt/request.schema.json): the Resolve request body;
@@ -5061,7 +4901,7 @@ Each credential is judged on its own, at T. The checks run in the order below; t
 | 11 | Status reference ([IDX-VT-EVAL-7]) | [TR-11] | `STATUS_INVALID`, `STATUS_UNAVAILABLE` |
 | 12 | No exclusion ([IDX-VT-EVAL-8]) | [TR-12] | `EXCLUDED` |
 
-All rules are those of [TR](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution). A credential this indexer does not evaluate (a container or a check of a tier it does not implement) has `trusted` = `null` and `failure` = `null`.
+All rules are those of [TR](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution). A credential in a container this indexer does not evaluate has `trusted` = `null` and `failure` = `null`.
 
 [IDX-VT-EVAL-4] **Anchored credentials** (`CREDENTIAL_ANCHORING_DIGEST`, `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST`, [TR-4](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution) and [Determining Credential Issuance Time](https://verana-labs.github.io/verifiable-trust-spec/#w3c-vtcs-determining-credential-issuance-time)):
 
@@ -5085,7 +4925,7 @@ Note: this settles the "issuance time" of the acceptance check of [TR-5](https:/
 
 [IDX-VT-EVAL-6] **Holder relationship** ([TR-9](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)). It applies when the schema's `holder_onboarding_mode` is `HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS`; for any other mode `holderAccreditationId` is `null` and the check passes. The subject is `credentialSubject.id`, or `presentedBy` for a container with no subject identifier. The subject MUST hold, on an entry it matches, a `HOLDER` entry for the schema that is `recognized` at T and whose validator is an `ISSUER` entry of the issuer. For an anchored credential the entry MUST also have been effective at t, and its validator MUST be the anchoring's `issuerAccreditationId`; for an `issuer_vs_id` anchoring, an `ISSUER` entry of the anchoring `vs_id` for the schema that was effective at t. For a `NO_DIGEST` credential any such recognized entry validated by an `ISSUER` entry of the issuer serves. Lowest id when several; it is returned as `holderAccreditationId`. Else `HOLDER_NOT_RECOGNIZED`. Windows are those the indexer knows at H. Its `effective_until` bounds the credential whatever `validUntil` says. Note: open point, verifiable-trust-vpr-spec#201 item 8.
 
-[IDX-VT-EVAL-7] **Status references** ([TR-11](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution), tier `later`). For a credential that carries a status reference, the indexer checks that the reference is under a `CredentialStatusList` base declared in the issuer's current DID Document, fetches the artifact when it serves the response, verifies its signature against the issuer DID and evaluates the status, returned as `status` with `checkedAtTime`. An unreachable artifact fails with `STATUS_UNAVAILABLE`, an invalid status or a foreign signature with `STATUS_INVALID`. With `At-Block-Height` before the last processed block, status references are not fetched (`status` = `null`, `trusted` unchanged). Otherwise a failing status sets the credential's `trusted` = `false` in the response only. The status read is not part of the persisted evaluation ([IDX-VT-EVAL-12]), sends no change notification and adds no boundary; the indexer MUST NOT poll status lists or cache a status result under a synthetic TTL.
+[IDX-VT-EVAL-7] **Status references** ([TR-11](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)). For a credential that carries a status reference, the indexer checks that the reference is under a `CredentialStatusList` base declared in the issuer's current DID Document, fetches the artifact when it serves the response, verifies its signature against the issuer DID and evaluates the status, returned as `status` with `checkedAtTime`. An unreachable artifact fails with `STATUS_UNAVAILABLE`, an invalid status or a foreign signature with `STATUS_INVALID`. With `At-Block-Height` before the last processed block, status references are not fetched (`status` = `null`, `trusted` unchanged). Otherwise a failing status sets the credential's `trusted` = `false` in the response only. The status read is not part of the persisted evaluation ([IDX-VT-EVAL-12]), sends no change notification and adds no boundary; the indexer MUST NOT poll status lists or cache a status result under a synthetic TTL.
 
 Note: this settles the status-list trigger of [VS-REQ-7](https://verana-labs.github.io/verifiable-trust-spec/#vs-req-verifiable-service-basic-requirements-and-linked-vps) and [TR-11](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution): status lists are read at resolve time, with no push trigger and no TTL.
 
@@ -5176,8 +5016,6 @@ A time trigger fires at the first block whose time is at or after the boundary, 
 
 Trust resolution of a DID at the response block: the Verifiable Service qualification, per-credential results with the matched `ISSUER` and `HOLDER` entries, the time boundaries, and optional sections about the entry the DID identifies.
 
-Tier: v5.0
-
 `POST /v5/verifiable-trust/resolve`, body per [`request.schema.json`](./schemas/v5/vt/request.schema.json). Header: [`At-Block-Height`](#at-block-height-header).
 
 Request:
@@ -5257,7 +5095,7 @@ The [`trust_data`](#vt-summary-envelope) envelope of the IDX methods is the core
 
 The response carries the matched `ISSUER` entry that other rules take from trust resolution: `vua_issuer_accreditation_id` of an exchange ([VS-CONN-VUA](https://verana-labs.github.io/verifiable-trust-spec/#vs-conn-vua-requirements-for-a-vs-to-accept-a-connection-from-a-vua)) is `issuerAuthorizations[].issuerAccreditationId` for the User Agent schema, and the issuer reference of a presentation ([VT-PRES-VS-4](https://verana-labs.github.io/verifiable-trust-spec/#vt-pres-vs-credential-presentation)) is served by [Get Exchange References](#idx-ex-qry-3-get-exchange-references).
 
-**Reception checks.** Resolve evaluates published Linked VPs only. For a credential received in an exchange ([CIT-3](https://verana-labs.github.io/verifiable-trust-spec/#cit-credential-issued-to), [CIT-4](https://verana-labs.github.io/verifiable-trust-spec/#cit-credential-issued-to), [PRT-3](https://verana-labs.github.io/verifiable-trust-spec/#prt-presentation-requested-to)), a client composes these `v5.0` methods: the issuer's or verifier's entry with [List Accreditations](#idx-ac-qry-2-list-accreditations) (`accreditation_state=ACTIVE`); its participation and corporation with [Get Participation Trust Deposit](#idx-td-qry-4-get-participation-trust-deposit) (`barred`, `corporation_barred`, `ecosystem_barred`, `excluded`); governance framework acceptance with [Check Acceptance](#idx-gf-qry-6-check-acceptance) (`may_act`); the earliest anchoring and the digest row it relied on with [List Digest Anchorings](#idx-di-qry-3-list-digest-anchorings) (`digest_entry_id`, `digest_entries`); a rotated identifier with [Get Identifier History](#idx-vs-qry-5-get-identifier-history). [TRQP Authorize](#idx-trqp-qry-1-trqp-authorize) (tier `later`) answers [CIT-3] in one call.
+**Reception checks.** Resolve evaluates published Linked VPs only. For a credential received in an exchange ([CIT-3](https://verana-labs.github.io/verifiable-trust-spec/#cit-credential-issued-to), [CIT-4](https://verana-labs.github.io/verifiable-trust-spec/#cit-credential-issued-to), [PRT-3](https://verana-labs.github.io/verifiable-trust-spec/#prt-presentation-requested-to)), a client composes these methods: the issuer's or verifier's entry with [List Accreditations](#idx-ac-qry-2-list-accreditations) (`accreditation_state=ACTIVE`); its participation and corporation with [Get Participation Trust Deposit](#idx-td-qry-4-get-participation-trust-deposit) (`barred`, `corporation_barred`, `ecosystem_barred`, `excluded`); governance framework acceptance with [Check Acceptance](#idx-gf-qry-6-check-acceptance) (`may_act`); the earliest anchoring and the digest row it relied on with [List Digest Anchorings](#idx-di-qry-3-list-digest-anchorings) (`digest_entry_id`, `digest_entries`); a rotated identifier with [Get Identifier History](#idx-vs-qry-5-get-identifier-history). [TRQP Authorize](#idx-trqp-qry-1-trqp-authorize) answers [CIT-3] in one call.
 
 Errors:
 
@@ -5728,8 +5566,6 @@ Note: this settles the notifications [CIT-5](https://verana-labs.github.io/verif
 
 Push of resolver change envelopes for a set of DIDs, one block message per processed block.
 
-Tier: later
-
 The client opens a WebSocket to `/v5/verifiable-trust/subscribe`. Messages follow [`subscribe.schema.json`](./schemas/v5/vt/subscribe.schema.json) (client to server) and [`changes.schema.json`](./schemas/v5/vt/changes.schema.json) (server to client). Heights are decimal strings.
 
 ##### Connect and ready
@@ -5875,8 +5711,6 @@ Block messages are sent for every processed block, so block production is the he
 
 Catch-up of the change envelopes of the subscribe channel, skipping blocks with no matching change.
 
-Tier: later
-
 `GET /v5/verifiable-trust/changes`
 
 | Name | Type | Required | Meaning |
@@ -5976,8 +5810,6 @@ while true:
 #### [IDX-VT-QRY-3] List Indexed DIDs
 
 The DIDs the resolver can resolve at a block: every current identifier of every entry, and every former identifier within its transition window.
-
-Tier: v5.0
 
 `GET /v5/verifiable-trust/dids`, header [`At-Block-Height`](#at-block-height-header) for the snapshot block.
 
@@ -6159,8 +5991,6 @@ HTTP 400 is returned when the body is not a JSON object valid against the upstre
 `POST /v5/trqp/v2/authorization`
 
 Answers whether the ecosystem identified by `authority_id` authorizes the verifiable service entry identified by `entity_id` for `action` on the credential schema `resource`. Direction: ecosystem → service. The rules mirror what the VT spec requires of a holder before it accepts a credential ([CIT-3](https://verana-labs.github.io/verifiable-trust-spec/#cit-credential-issued-to)) or presents one ([PRT-3](https://verana-labs.github.io/verifiable-trust-spec/#prt-presentation-requested-to)), per onboarding mode of the schema, and what the node requires of a validator.
-
-Tier: later
 
 ##### Authorization request
 
@@ -6378,8 +6208,6 @@ Without `context.time`, at the last processed block 12001, Vesta Nordics is not 
 
 Answers whether the corporation identified by `authority_id` recognizes the ecosystem identified by `entity_id` as authoritative for `action` on the credential schema `resource`. Direction: corporation → ecosystem. A corporation recognizes the ecosystems it controls, for the schemas they govern. Recognition of an ecosystem by another ecosystem, peer recognition between corporations, and per-entry recognition are out of scope of this profile.
 
-Tier: later
-
 ##### Recognition request
 
 Body: the upstream recognition request.
@@ -6529,8 +6357,6 @@ When `entity_id` does not match the ecosystem that controls the resource, the an
 `GET /v5/trqp/v2/profile`
 
 Returns the `verana-trqp/spec-v5` profile descriptor, so that a relying party that found the indexer through a `TRQPEndpoint` service can read the profile it implements.
-
-Tier: later
 
 ##### Profile request
 
