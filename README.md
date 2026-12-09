@@ -52,7 +52,35 @@ The `playground/` directory is unversioned: it specifies the [Verana Playground]
 
 ## Versioning
 
-A new top-level `vN/` directory is created when a breaking change is introduced across one or more component specs. Within a version, individual component specs evolve independently and carry their own draft / release markers in their front matter.
+A **generation** is a major version of the [Verifiable Trust](https://github.com/verana-labs/verifiable-trust-spec) and [VPR](https://github.com/verana-labs/verifiable-trust-vpr-spec) specifications, for example v5. Each generation has one top-level `vN/` directory. Within a generation, each component spec evolves independently and carries its own draft or release marker in its front matter.
+
+The rules below apply from v5. Components that implement v4 keep their current release numbers.
+
+### Component releases
+
+The major version of a component release is the generation that it implements.
+
+| Release | Content |
+| ------- | ------- |
+| `5.0.0` | First release that complies with the final v5 specifications |
+| `5.1.0` | New features, or breaking changes outside the [stable interfaces](#stable-interfaces) |
+| `5.0.1` | Fixes only |
+
+### Stable interfaces
+
+Components of the same generation work together. From `5.0.0`, these interfaces stay compatible for the whole generation:
+
+- the Verana Indexer API
+- the VT Flow Protocol
+- the authentication and flow management methods of the VS Agent Administration API
+
+If a bug fix must break a stable interface, the fix ships in a minor release. The release notes name the components that must upgrade, and the version that each one needs.
+
+The other methods of the VS Agent Administration API can change in a minor release. The MCP Server documents the VS Agent versions that it supports.
+
+### API paths
+
+The path of each component HTTP API starts with the generation, for example `/v5`. The prefix stays the same when individual methods change. A complete redesign of an API within a generation uses a new prefix, for example `/v5r2`.
 
 ## Contributing
 
