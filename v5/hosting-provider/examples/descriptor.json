@@ -1,0 +1,20 @@
+{
+  "issuedAt": "2026-12-06T18:00:00Z",
+  "apiVersion": "5.0",
+  "website": "https://provider.example/",
+  "acceptsNewCustomers": true,
+  "acceptsNewServices": true,
+  "billing": {
+    "required": true
+  },
+  "eventStream": true,
+  "mcp": "https://provider.example/hosting/mcp",
+  "limits": {
+    "requestsPerMinute": 120,
+    "preparationTime": "300s",
+    "registrationTime": "604800s",
+    "closingNotice": "2592000s",
+    "dataRetrieval": "2592000s",
+    "acceptanceAge": "600s"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "description": "Test vectors of the Verifiable Service Hosting Provider v5 Specification. The keys below are published: they MUST NOT be used for anything else.",
+  "signedMessages": {
+    "rule": "[VSP-AUTH-5]",
+    "key": {
+      "curve": "secp256k1",
+      "privateKeyHex": "1e99423a4ed27608a15a2616a2b0e9e52ced330ac530edcc32c8ffc6a526aedd",
+      "pubKey": "A/AoiSutftV9L7V78zCB1c/Pb57T09fxWcLi//V53DQa",
+      "addressPrefix": "verana",
+      "account": "verana1h0q7g23e6pdye3sh2ttfvwmld8gfhvnmams8y0"
+    },
+    "signIn": {
+      "rule": "[VSP-AUTH-1]",
+      "audience": "https://provider.example/hosting",
+      "corporationId": "42",
+      "nonce": "Vt3r9m4pX0aQe7ZkL2nB8sYdH5uCwJ1fTgR6iOqEvMx",
+      "string": "vsp-auth:https://provider.example/hosting:42:Vt3r9m4pX0aQe7ZkL2nB8sYdH5uCwJ1fTgR6iOqEvMx",
+      "signDocument": "{\"account_number\":\"0\",\"chain_id\":\"\",\"fee\":{\"amount\":[],\"gas\":\"0\"},\"memo\":\"\",\"msgs\":[{\"type\":\"sign/MsgSignData\",\"value\":{\"data\":\"dnNwLWF1dGg6aHR0cHM6Ly9wcm92aWRlci5leGFtcGxlL2hvc3Rpbmc6NDI6VnQzcjltNHBYMGFRZTdaa0wybkI4c1lkSDV1Q3dKMWZUZ1I2aU9xRXZNeA==\",\"signer\":\"verana1h0q7g23e6pdye3sh2ttfvwmld8gfhvnmams8y0\"}}],\"sequence\":\"0\"}",
+      "signDocumentSha256": "1b1102d7e3c4a73ed73e11f2ba0ea9d3a746c2a63fa162426ffce6e3c930855f",
+      "signature": "uRwHh0IwbPW7BxwqvKQ7rOIKIZV5xZLvpdCRpqt3koAvpiryyeU9KquLmuzzQfdK64hF6w4XANFGySFXPOmKFw=="
+    },
+    "termsAcceptance": {
+      "rule": "[VSP-CUST-2]",
+      "audience": "https://provider.example/hosting",
+      "corporationId": "42",
+      "digestSri": "sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC",
+      "acceptedAt": "2026-12-04T10:12:00Z",
+      "string": "vsp-terms:https://provider.example/hosting:42:sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC:2026-12-04T10:12:00Z",
+      "signDocument": "{\"account_number\":\"0\",\"chain_id\":\"\",\"fee\":{\"amount\":[],\"gas\":\"0\"},\"memo\":\"\",\"msgs\":[{\"type\":\"sign/MsgSignData\",\"value\":{\"data\":\"dnNwLXRlcm1zOmh0dHBzOi8vcHJvdmlkZXIuZXhhbXBsZS9ob3N0aW5nOjQyOnNoYTM4NC1vcVZ1QWZYUkthcDdmZGdjQ1k1dXlrTTYrUjlHcVE4Sy91eHk5cng3SE5RbEdZbDFrUHpRaG8xd3g0SndZOHdDOjIwMjYtMTItMDRUMTA6MTI6MDBa\",\"signer\":\"verana1h0q7g23e6pdye3sh2ttfvwmld8gfhvnmams8y0\"}}],\"sequence\":\"0\"}",
+      "signDocumentSha256": "f194ad1d7bd0f654db7b0d79d01a2de92e861755189c502c1da80adc6ed988c2",
+      "signature": "sGRYeueyGDOKCPa8sH3I075r7W9nCebSVQPg0jJ1Y/5DgGS4VCF2JX6HI26/TSF2gB1Kkf4HQL2OAvNOmCu1Rg=="
+    },
+    "note": "A signature is not unique: an implementation checks that it verifies these signatures, not that it produces the same bytes."
+  },
+  "signedObjects": {
+    "rule": "[VSP-DISC-4], [VSP-SVC-4]",
+    "key": {
+      "algorithm": "EdDSA",
+      "curve": "Ed25519",
+      "source": "RFC 8037, appendix A",
+      "privateKeyJwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "d": "nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A",
+        "x": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+      },
+      "publicKeyJwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+      },
+      "kid": "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k",
+      "kidRule": "The JWK Thumbprint of the public key (RFC 7638, SHA-256)."
+    },
+    "descriptor": {
+      "header": {
+        "alg": "EdDSA",
+        "kid": "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k",
+        "typ": "vsp-descriptor+jws"
+      },
+      "payload": {
+        "issuedAt": "2026-12-06T18:00:00Z",
+        "apiVersion": "5.0",
+        "website": "https://provider.example/",
+        "acceptsNewCustomers": true,
+        "acceptsNewServices": true,
+        "billing": {
+          "required": true
+        },
+        "eventStream": true,
+        "mcp": "https://provider.example/hosting/mcp",
+        "limits": {
+          "requestsPerMinute": 120,
+          "preparationTime": "300s",
+          "registrationTime": "604800s",
+          "closingNotice": "2592000s",
+          "dataRetrieval": "2592000s",
+          "acceptanceAge": "600s"
+        }
+      },
+      "compact": "eyJhbGciOiJFZERTQSIsImtpZCI6ImtQcktfcW14VldhWVZBOXd3QkY2SXVvM3ZWeno3VHhIQ1R3WEJ5Z3JTNGsiLCJ0eXAiOiJ2c3AtZGVzY3JpcHRvcitqd3MifQ.eyJpc3N1ZWRBdCI6IjIwMjYtMTItMDZUMTg6MDA6MDBaIiwiYXBpVmVyc2lvbiI6IjUuMCIsIndlYnNpdGUiOiJodHRwczovL3Byb3ZpZGVyLmV4YW1wbGUvIiwiYWNjZXB0c05ld0N1c3RvbWVycyI6dHJ1ZSwiYWNjZXB0c05ld1NlcnZpY2VzIjp0cnVlLCJiaWxsaW5nIjp7InJlcXVpcmVkIjp0cnVlfSwiZXZlbnRTdHJlYW0iOnRydWUsIm1jcCI6Imh0dHBzOi8vcHJvdmlkZXIuZXhhbXBsZS9ob3N0aW5nL21jcCIsImxpbWl0cyI6eyJyZXF1ZXN0c1Blck1pbnV0ZSI6MTIwLCJwcmVwYXJhdGlvblRpbWUiOiIzMDBzIiwicmVnaXN0cmF0aW9uVGltZSI6IjYwNDgwMHMiLCJjbG9zaW5nTm90aWNlIjoiMjU5MjAwMHMiLCJkYXRhUmV0cmlldmFsIjoiMjU5MjAwMHMiLCJhY2NlcHRhbmNlQWdlIjoiNjAwcyJ9fQ.oErBeHYRf-KcyyQYavRchAl2wM6qelP6whgJ0RkGQ11GHhkZCi_kPTOlLKg-OSmzUkBTklf5-Tv7AxEHos2gDw"
+    },
+    "statement": {
+      "header": {
+        "alg": "EdDSA",
+        "kid": "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k",
+        "typ": "vsp-statement+jws"
+      },
+      "payload": {
+        "serviceId": "svc_8c41f0",
+        "did": "did:web:provider.example:w:8c41f0",
+        "vsAccount": "verana1a78k55kpknqywfxg79a5804m5e6rm6xdeskm2w",
+        "corporationId": "42",
+        "issuedAt": "2026-12-06T18:05:00Z",
+        "expiresAt": "2026-12-13T18:05:00Z"
+      },
+      "compact": "eyJhbGciOiJFZERTQSIsImtpZCI6ImtQcktfcW14VldhWVZBOXd3QkY2SXVvM3ZWeno3VHhIQ1R3WEJ5Z3JTNGsiLCJ0eXAiOiJ2c3Atc3RhdGVtZW50K2p3cyJ9.eyJzZXJ2aWNlSWQiOiJzdmNfOGM0MWYwIiwiZGlkIjoiZGlkOndlYjpwcm92aWRlci5leGFtcGxlOnc6OGM0MWYwIiwidnNBY2NvdW50IjoidmVyYW5hMWE3OGs1NWtwa25xeXdmeGc3OWE1ODA0bTVlNnJtNnhkZXNrbTJ3IiwiY29ycG9yYXRpb25JZCI6IjQyIiwiaXNzdWVkQXQiOiIyMDI2LTEyLTA2VDE4OjA1OjAwWiIsImV4cGlyZXNBdCI6IjIwMjYtMTItMTNUMTg6MDU6MDBaIn0.PRoHqqEcIAALrbnTw1QSgUbt3Llt25R1oT3hQrV7dOiDXek_z1tKD8zie51ZcFXlnDkMO2Q1ksU_0dDbZB4FAQ"
+    }
+  }
+}

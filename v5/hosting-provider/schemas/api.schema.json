@@ -1,0 +1,1070 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verana.io/schemas/v5/hosting-provider/api.schema.json",
+  "title": "Verifiable Service Hosting Provider v5: objects of the API",
+  "description": "Normative for the shape of every object of the API ([VSP-SCH-1]). Objects sent by a client refuse an unknown field; objects returned by a provider may carry fields a later minor version adds.",
+  "$defs": {
+    "DateTime": {
+      "type": "string",
+      "description": "A datetime in UTC ([VSP-API-6]).",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "Duration": {
+      "type": "string",
+      "description": "A duration: a decimal number of seconds followed by `s` ([VSP-API-6]).",
+      "pattern": "^[0-9]+(\\.[0-9]{1,9})?s$"
+    },
+    "RegistryId": {
+      "type": "string",
+      "description": "An id of the registry, in decimal digits ([VSP-API-5]).",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "Account": {
+      "type": "string",
+      "description": "An account of the registry, as its address ([VSP-API-5]).",
+      "pattern": "^[a-z0-9]{1,32}1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{38,}$",
+      "maxLength": 128
+    },
+    "Did": {
+      "type": "string",
+      "description": "A decentralized identifier ([VSP-API-5]).",
+      "pattern": "^did:[a-z0-9]+:.+$",
+      "maxLength": 2048
+    },
+    "OpaqueId": {
+      "type": "string",
+      "description": "An opaque id, reference, cursor or position ([VSP-API-5]).",
+      "pattern": "^[A-Za-z0-9._-]{1,128}$"
+    },
+    "HttpsUrl": {
+      "type": "string",
+      "description": "An https address.",
+      "pattern": "^https://[^\\s]+$",
+      "maxLength": 4096
+    },
+    "DigestSri": {
+      "type": "string",
+      "description": "A digest in the Subresource Integrity form.",
+      "pattern": "^sha(256|384|512)-[A-Za-z0-9+/]+={0,2}$",
+      "maxLength": 256
+    },
+    "Base64": {
+      "type": "string",
+      "description": "A value in base64.",
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    },
+    "CompactJws": {
+      "type": "string",
+      "description": "A JSON Web Signature in the compact form ([VSP-DISC-4]).",
+      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+    },
+    "MsgType": {
+      "type": "string",
+      "description": "A message type of the VPR, by its name.",
+      "pattern": "^[A-Z][A-Za-z]{1,63}$"
+    },
+    "Amount": {
+      "type": "object",
+      "description": "An amount of the registry ([VSP-API-5]).",
+      "required": [
+        "denom",
+        "amount"
+      ],
+      "properties": {
+        "denom": {
+          "type": "string",
+          "description": "The denomination.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "amount": {
+          "type": "string",
+          "description": "The amount, in decimal digits.",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        }
+      }
+    },
+    "Reason": {
+      "type": "object",
+      "description": "A cause that holds ([VSP-SVC-14], [VSP-CUST-6]).",
+      "required": [
+        "code",
+        "detail"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "CUSTOMER_REQUEST",
+            "ENTRY_MISMATCH",
+            "PAYMENT_REQUIRED",
+            "TERMS",
+            "OTHER",
+            "SERVICES_OPEN"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "description": "The cause, in words, for the person ([VSP-API-7])."
+        },
+        "services": {
+          "type": "array",
+          "description": "For `SERVICES_OPEN`: the ids of the services concerned.",
+          "items": {
+            "$ref": "#/$defs/OpaqueId"
+          }
+        }
+      }
+    },
+    "Problem": {
+      "type": "object",
+      "description": "An error, as a problem details object ([VSP-ERR-1]).",
+      "required": [
+        "type",
+        "status",
+        "title",
+        "detail"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "urn:verana:vsp:error:invalid-request",
+            "urn:verana:vsp:error:unauthenticated",
+            "urn:verana:vsp:error:signature-invalid",
+            "urn:verana:vsp:error:payment-required",
+            "urn:verana:vsp:error:not-admitted",
+            "urn:verana:vsp:error:not-allowed",
+            "urn:verana:vsp:error:not-open",
+            "urn:verana:vsp:error:not-found",
+            "urn:verana:vsp:error:state-conflict",
+            "urn:verana:vsp:error:causes-hold",
+            "urn:verana:vsp:error:reference-conflict",
+            "urn:verana:vsp:error:too-large",
+            "urn:verana:vsp:error:invalid-content",
+            "urn:verana:vsp:error:rate-limited",
+            "urn:verana:vsp:error:internal",
+            "urn:verana:vsp:error:unavailable"
+          ]
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 599
+        },
+        "title": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "violations": {
+          "type": "array",
+          "description": "For `invalid-content`.",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "message"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "A JSON Pointer to the field in the request body."
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "state": {
+          "type": "string",
+          "description": "For `state-conflict`: the state the service or the account is in."
+        },
+        "reasons": {
+          "type": "array",
+          "description": "For `causes-hold` and `payment-required`.",
+          "items": {
+            "$ref": "#/$defs/Reason"
+          }
+        }
+      }
+    },
+    "Endpoint": {
+      "type": "object",
+      "description": "The `serviceEndpoint` of an entry of type `VerifiableServiceHostingProvider` in the DID Document of a provider ([VSP-DISC-1]).",
+      "required": [
+        "uri",
+        "keys"
+      ],
+      "properties": {
+        "uri": {
+          "$ref": "#/$defs/HttpsUrl"
+        },
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The public keys of the entry, each a JSON Web Key ([VSP-DISC-4]).",
+          "items": {
+            "type": "object",
+            "required": [
+              "kty"
+            ],
+            "properties": {
+              "kty": {
+                "type": "string",
+                "description": "The key type."
+              }
+            }
+          }
+        }
+      }
+    },
+    "Descriptor": {
+      "type": "object",
+      "description": "The payload of the signed descriptor ([VSP-DISC-3]).",
+      "required": [
+        "issuedAt",
+        "apiVersion",
+        "website",
+        "acceptsNewCustomers",
+        "acceptsNewServices",
+        "billing",
+        "eventStream",
+        "mcp",
+        "limits"
+      ],
+      "properties": {
+        "issuedAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "apiVersion": {
+          "type": "string",
+          "description": "`major.minor`.",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "website": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HttpsUrl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "acceptsNewCustomers": {
+          "type": "boolean"
+        },
+        "acceptsNewServices": {
+          "type": "boolean"
+        },
+        "billing": {
+          "type": "object",
+          "required": [
+            "required"
+          ],
+          "properties": {
+            "required": {
+              "type": "boolean"
+            }
+          }
+        },
+        "eventStream": {
+          "type": "boolean"
+        },
+        "mcp": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HttpsUrl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limits": {
+          "type": "object",
+          "required": [
+            "requestsPerMinute",
+            "preparationTime",
+            "registrationTime",
+            "closingNotice",
+            "dataRetrieval",
+            "acceptanceAge"
+          ],
+          "properties": {
+            "requestsPerMinute": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "preparationTime": {
+              "$ref": "#/$defs/Duration"
+            },
+            "registrationTime": {
+              "$ref": "#/$defs/Duration"
+            },
+            "closingNotice": {
+              "$ref": "#/$defs/Duration"
+            },
+            "dataRetrieval": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Duration"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "acceptanceAge": {
+              "$ref": "#/$defs/Duration"
+            }
+          }
+        }
+      }
+    },
+    "Statement": {
+      "type": "object",
+      "description": "The payload of the signed registration statement ([VSP-SVC-4]).",
+      "required": [
+        "serviceId",
+        "did",
+        "vsAccount",
+        "corporationId",
+        "issuedAt",
+        "expiresAt"
+      ],
+      "properties": {
+        "serviceId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "did": {
+          "$ref": "#/$defs/Did"
+        },
+        "vsAccount": {
+          "$ref": "#/$defs/Account"
+        },
+        "corporationId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/DateTime"
+        }
+      }
+    },
+    "ChallengeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account",
+        "corporationId"
+      ],
+      "properties": {
+        "account": {
+          "$ref": "#/$defs/Account"
+        },
+        "corporationId": {
+          "$ref": "#/$defs/RegistryId"
+        }
+      }
+    },
+    "Challenge": {
+      "type": "object",
+      "required": [
+        "nonce",
+        "audience",
+        "expiresAt"
+      ],
+      "properties": {
+        "nonce": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "audience": {
+          "$ref": "#/$defs/HttpsUrl"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/DateTime"
+        }
+      }
+    },
+    "TokenRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account",
+        "nonce",
+        "pubKey",
+        "signature"
+      ],
+      "properties": {
+        "account": {
+          "$ref": "#/$defs/Account"
+        },
+        "nonce": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "pubKey": {
+          "$ref": "#/$defs/Base64"
+        },
+        "signature": {
+          "$ref": "#/$defs/Base64"
+        }
+      }
+    },
+    "Access": {
+      "type": "object",
+      "description": "What the account of a session is for its Corporation ([VSP-AUTH-8]).",
+      "required": [
+        "account",
+        "corporationId",
+        "member",
+        "delegate",
+        "msgTypes"
+      ],
+      "properties": {
+        "account": {
+          "$ref": "#/$defs/Account"
+        },
+        "corporationId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "member": {
+          "type": "boolean"
+        },
+        "delegate": {
+          "type": "boolean"
+        },
+        "msgTypes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MsgType"
+          }
+        }
+      }
+    },
+    "Token": {
+      "type": "object",
+      "required": [
+        "token",
+        "expiresAt",
+        "access"
+      ],
+      "properties": {
+        "token": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "access": {
+          "$ref": "#/$defs/Access"
+        }
+      }
+    },
+    "Session": {
+      "type": "object",
+      "required": [
+        "expiresAt",
+        "access"
+      ],
+      "properties": {
+        "expiresAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "access": {
+          "$ref": "#/$defs/Access"
+        }
+      }
+    },
+    "Terms": {
+      "type": "object",
+      "description": "The acceptance in force ([VSP-CUST-2]).",
+      "required": [
+        "digestSri",
+        "current",
+        "acceptedAt",
+        "statement",
+        "account",
+        "pubKey",
+        "signature"
+      ],
+      "properties": {
+        "digestSri": {
+          "$ref": "#/$defs/DigestSri"
+        },
+        "current": {
+          "type": "boolean"
+        },
+        "acceptedAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "statement": {
+          "type": "string",
+          "description": "The string that was signed."
+        },
+        "account": {
+          "$ref": "#/$defs/Account"
+        },
+        "pubKey": {
+          "$ref": "#/$defs/Base64"
+        },
+        "signature": {
+          "$ref": "#/$defs/Base64"
+        }
+      }
+    },
+    "Customer": {
+      "type": "object",
+      "description": "The customer account ([VSP-CUST-1]).",
+      "required": [
+        "corporationId",
+        "state",
+        "reasons",
+        "terms",
+        "billing"
+      ],
+      "properties": {
+        "corporationId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "NEW",
+            "ACTIVE",
+            "SUSPENDED",
+            "CLOSED"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reason"
+          }
+        },
+        "terms": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Terms"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "billing": {
+          "type": "object",
+          "required": [
+            "status",
+            "url"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "NOT_REQUIRED",
+                "NOT_SET",
+                "OK",
+                "ACTION_REQUIRED"
+              ]
+            },
+            "url": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/HttpsUrl"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "TermsAcceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "digestSri",
+        "acceptedAt",
+        "pubKey",
+        "signature"
+      ],
+      "properties": {
+        "digestSri": {
+          "$ref": "#/$defs/DigestSri"
+        },
+        "acceptedAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "pubKey": {
+          "$ref": "#/$defs/Base64"
+        },
+        "signature": {
+          "$ref": "#/$defs/Base64"
+        }
+      }
+    },
+    "Price": {
+      "type": "object",
+      "description": "What the provider asks for an item ([VSP-CAT-1]).",
+      "required": [
+        "amount",
+        "currency",
+        "period",
+        "text"
+      ],
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "An amount in decimal digits, with a point.",
+              "pattern": "^[0-9]+(\\.[0-9]+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "An ISO 4217 code.",
+              "pattern": "^[A-Z]{3}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "ONCE",
+                "MONTH",
+                "YEAR"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Recommended": {
+      "type": "object",
+      "description": "The settings recommended for the VS account ([VSP-CAT-1]).",
+      "required": [
+        "msgTypes",
+        "spendLimit",
+        "period",
+        "feeSpendLimit"
+      ],
+      "properties": {
+        "msgTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "RecordCredentialIssuance",
+              "RecordCredentialPresentation",
+              "ValidateOnboarding",
+              "StoreDigest",
+              "RevokeDigest",
+              "TriggerResolver"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "spendLimit": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Amount"
+          }
+        },
+        "period": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Duration"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "feeSpendLimit": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Amount"
+          }
+        }
+      }
+    },
+    "Item": {
+      "type": "object",
+      "description": "An item of the catalogue ([VSP-CAT-1]).",
+      "required": [
+        "id",
+        "name",
+        "description",
+        "infoUrl",
+        "offered",
+        "price",
+        "recommended",
+        "prerequisites"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "infoUrl": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HttpsUrl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "offered": {
+          "type": "boolean"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Price"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recommended": {
+          "$ref": "#/$defs/Recommended"
+        },
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Catalogue": {
+      "type": "object",
+      "description": "The catalogue of an entry ([VSP-CAT-3]).",
+      "required": [
+        "name",
+        "description",
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Item"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Service": {
+      "type": "object",
+      "description": "A hosted service ([VSP-SVC-1]).",
+      "required": [
+        "id",
+        "reference",
+        "item",
+        "corporationId",
+        "state",
+        "reasons",
+        "did",
+        "vsAccount",
+        "vsId",
+        "recommended",
+        "statement",
+        "expiresAt",
+        "dataUrl",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "reference": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "item": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "corporationId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "PREPARING",
+            "PREPARED",
+            "ACTIVE",
+            "SUSPENDED",
+            "CLOSED",
+            "FAILED"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reason"
+          }
+        },
+        "did": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Did"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vsAccount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Account"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vsId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RegistryId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recommended": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Recommended"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "statement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompactJws"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expiresAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataUrl": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HttpsUrl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/DateTime"
+        }
+      }
+    },
+    "ServiceList": {
+      "type": "object",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Service"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PrepareRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "item",
+        "reference"
+      ],
+      "properties": {
+        "item": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "reference": {
+          "$ref": "#/$defs/OpaqueId"
+        }
+      }
+    },
+    "Prepared": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/OpaqueId"
+        }
+      }
+    },
+    "ChangeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "item"
+      ],
+      "properties": {
+        "item": {
+          "$ref": "#/$defs/OpaqueId"
+        }
+      }
+    },
+    "Event": {
+      "type": "object",
+      "description": "An event ([VSP-EVT-1]).",
+      "required": [
+        "position",
+        "occurredAt",
+        "type",
+        "serviceId",
+        "data"
+      ],
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "occurredAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "type": {
+          "type": "string",
+          "description": "One of: customer.state, customer.terms, service.state, service.expiry, service.item, service.removed. A client ignores a type it does not know."
+        },
+        "serviceId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data": {
+          "type": "object"
+        }
+      }
+    },
+    "Events": {
+      "type": "object",
+      "description": "The answer of the events call ([VSP-EVT-3]).",
+      "required": [
+        "items",
+        "position",
+        "reset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Event"
+          }
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reset": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
