@@ -21,6 +21,7 @@ The [Verana Frontend v5 Specification](../verana-frontend/spec.md) was written b
 | 6 | VS Agent v4 and VT Flow Protocol v4 | [`../../v4/vs-agent/spec.md`](../../v4/vs-agent/spec.md), [`../../v4/vt-flow-protocol/spec.md`](../../v4/vt-flow-protocol/spec.md) | The starting point: section 7 |
 | 7 | Verana Indexer v5 (draft) | pull request 144 of this repository | What the agent reads from the registry: section 8 |
 | 8 | Feature list | [`feature-list.md`](feature-list.md) | The features, with the decisions taken and their dates |
+| 9 | Operations for a frontend | [`frontend-operations.md`](frontend-operations.md) | Every operation a frontend uses to manage a wallet: flows, tasks, documents, credentials, presentations, configuration; who may call each; the screens they serve |
 
 **Direction of the references.** The VT spec and the VPR spec depend on nothing here. The hosting provider specification depends on those two only, and states that the specification of any software a provider is built with refers to it, never the reverse. The agent specification refers to the three. The frontend specification, and any other client, refers to the agent specification. The agent specification names no client.
 
