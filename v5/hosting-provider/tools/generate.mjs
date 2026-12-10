@@ -67,6 +67,17 @@ const defs = {
       reasons: { type: 'array', description: 'For `causes-hold` and `payment-required`.', items: ref('Reason') },
     },
   },
+  Endpoint: {
+    type: 'object', description: 'The `serviceEndpoint` of an entry of type `VerifiableServiceHostingProvider` in the DID Document of a provider ([VSP-DISC-1]).',
+    required: ['uri', 'keys'],
+    properties: {
+      uri: ref('HttpsUrl'),
+      keys: {
+        type: 'array', minItems: 1, description: 'The public keys of the entry, each a JSON Web Key ([VSP-DISC-4]).',
+        items: { type: 'object', required: ['kty'], properties: { kty: str('The key type.') } },
+      },
+    },
+  },
   Descriptor: {
     type: 'object', description: 'The payload of the signed descriptor ([VSP-DISC-3]).',
     required: ['issuedAt', 'apiVersion', 'website', 'acceptsNewCustomers', 'acceptsNewServices', 'billing', 'eventStream', 'mcp', 'limits'],
@@ -255,7 +266,7 @@ const openapi = {
     version: '5.0',
     description: 'Built from the JSON Schemas of the Verifiable Service Hosting Provider v5 Specification, which are normative for shapes; the specification is normative for behaviour. Rule identifiers in square brackets refer to it.',
   },
-  servers: [{ url: '{base}', description: 'The serviceEndpoint of an entry of type VerifiableServiceHostingProvider in the DID Document of the provider ([VSP-DISC-1]).', variables: { base: { default: 'https://provider.example/hosting' } } }],
+  servers: [{ url: '{base}', description: 'The uri of the serviceEndpoint of an entry of type VerifiableServiceHostingProvider in the DID Document of the provider ([VSP-DISC-1]).', variables: { base: { default: 'https://provider.example/hosting' } } }],
   security: [{ session: [] }],
   components: { securitySchemes: { session: { type: 'http', scheme: 'bearer', description: 'The token of a session ([VSP-AUTH-7]).' } } },
   paths: {
@@ -388,7 +399,10 @@ const acceptance = signArbitrary(`vsp-terms:${audience}:${corporationId}:${terms
 const edJwk = { kty: 'OKP', crv: 'Ed25519', d: 'nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A', x: '11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo' };
 const edPriv = crypto.createPrivateKey({ key: edJwk, format: 'jwk' });
 const edPub = crypto.createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: edJwk.x }, format: 'jwk' });
-const kid = 'did:web:provider.example#key-1';
+const edPubJwk = { kty: 'OKP', crv: 'Ed25519', x: edJwk.x };
+// The kid is the JWK Thumbprint of the key (RFC 7638, SHA-256): its required members, in lexicographic order.
+const kid = b64u(crypto.createHash('sha256').update(JSON.stringify({ crv: edPubJwk.crv, kty: edPubJwk.kty, x: edPubJwk.x })).digest());
+if (kid !== 'kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k') throw new Error('thumbprint self-check (RFC 8037, appendix A.3)');
 const jws = (typ, payload) => {
   const header = { alg: 'EdDSA', kid, typ };
   const input = `${b64u(JSON.stringify(header))}.${b64u(JSON.stringify(payload))}`;
@@ -428,12 +442,13 @@ const service = {
 const examples = {
   'did-document-provider.json': [null, {
     id: 'did:web:provider.example',
-    service: [{ id: 'did:web:provider.example#hosting-provider', type: 'VerifiableServiceHostingProvider', serviceEndpoint: audience }],
+    service: [{ id: 'did:web:provider.example#hosting-provider', type: 'VerifiableServiceHostingProvider', serviceEndpoint: { uri: audience, keys: [edPubJwk] } }],
   }],
   'did-document-hosted-service.json': [null, {
     id: statementPayload.did,
     service: [{ id: `${statementPayload.did}#hosting-provider`, type: 'HostingProvider', serviceEndpoint: 'did:web:provider.example#hosting-provider' }],
   }],
+  'endpoint.json': ['Endpoint', { uri: audience, keys: [edPubJwk] }],
   'descriptor.json': ['Descriptor', descriptorPayload],
   'statement.json': ['Statement', statementPayload],
   'challenge-request.json': ['ChallengeRequest', { account, corporationId }],
@@ -489,7 +504,7 @@ const vectors = {
   },
   signedObjects: {
     rule: '[VSP-DISC-4], [VSP-SVC-4]',
-    key: { algorithm: 'EdDSA', curve: 'Ed25519', source: 'RFC 8037, appendix A', privateKeyJwk: edJwk, publicKeyJwk: { kty: 'OKP', crv: 'Ed25519', x: edJwk.x }, kid },
+    key: { algorithm: 'EdDSA', curve: 'Ed25519', source: 'RFC 8037, appendix A', privateKeyJwk: edJwk, publicKeyJwk: edPubJwk, kid, kidRule: 'The JWK Thumbprint of the public key (RFC 7638, SHA-256).' },
     descriptor: descriptorJws,
     statement: statementJws,
   },

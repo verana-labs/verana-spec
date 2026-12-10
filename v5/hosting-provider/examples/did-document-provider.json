@@ -4,7 +4,16 @@
     {
       "id": "did:web:provider.example#hosting-provider",
       "type": "VerifiableServiceHostingProvider",
-      "serviceEndpoint": "https://provider.example/hosting"
+      "serviceEndpoint": {
+        "uri": "https://provider.example/hosting",
+        "keys": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+          }
+        ]
+      }
     }
   ]
 }

@@ -8,7 +8,7 @@
   "servers": [
     {
       "url": "{base}",
-      "description": "The serviceEndpoint of an entry of type VerifiableServiceHostingProvider in the DID Document of the provider ([VSP-DISC-1]).",
+      "description": "The uri of the serviceEndpoint of an entry of type VerifiableServiceHostingProvider in the DID Document of the provider ([VSP-DISC-1]).",
       "variables": {
         "base": {
           "default": "https://provider.example/hosting"

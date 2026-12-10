@@ -1,6 +1,7 @@
 {
   "did-document-provider.json": null,
   "did-document-hosted-service.json": null,
+  "endpoint.json": "Endpoint",
   "descriptor.json": "Descriptor",
   "statement.json": "Statement",
   "challenge-request.json": "ChallengeRequest",

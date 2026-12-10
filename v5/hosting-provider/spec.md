@@ -85,7 +85,7 @@ sequenceDiagram
 
 *These rules apply to every call of this API.*
 
-- [VSP-API-1] **Base and versions.** `{base}` is the `serviceEndpoint` of the entry of the provider's DID Document that the client uses ([VSP-DISC-1]), without a trailing slash. Every path starts with the generation of the specifications this API belongs to: `/v5`. The API is a stable interface of that generation: once this specification is final, it stays compatible for the whole generation. A provider adds fields, optional parameters, event types and error types, and removes or changes nothing; a client ignores a field it does not know, and treats an error type it does not know by its status ([VSP-ERR-3]). A complete redesign of the API within the generation would use a new prefix (`/v5r2`).
+- [VSP-API-1] **Base and versions.** `{base}` is the `uri` of the `serviceEndpoint` of the entry of the provider's DID Document that the client uses ([VSP-DISC-1]), without a trailing slash. Every path starts with the generation of the specifications this API belongs to: `/v5`. The API is a stable interface of that generation: once this specification is final, it stays compatible for the whole generation. A provider adds fields, optional parameters, event types and error types, and removes or changes nothing; a client ignores a field it does not know, and treats an error type it does not know by its status ([VSP-ERR-3]). A complete redesign of the API within the generation would use a new prefix (`/v5r2`).
 - [VSP-API-2] **Transport and bodies.** Every call uses `https`. Request and answer bodies are JSON, encoded in UTF-8, with `Content-Type: application/json`; an error is `application/problem+json` ([VSP-ERR-1]). The signed descriptor is the one exception ([VSP-DISC-5]). A provider MUST refuse a request body larger than 64 KiB with `413`. An answer to an authenticated call MUST carry `Cache-Control: no-store`.
 - [VSP-API-3] **Public and authenticated calls.** The descriptor ([VSP-DISC-5]), the catalogue ([VSP-CAT-3]) and the two calls of the sign-in ([VSP-AUTH-1]) need no token. Every other call carries the token of a session, as `Authorization: Bearer <token>`, and is refused with `401` without a valid one. A provider sets no cookie and reads none.
 - [VSP-API-4] **Fields.** Field names are in camel case. Every field this specification defines for an object is present in it: a field that has no value is `null`, and a list that has no entry is an empty list. A client MUST NOT take the absence of a field for a value.
@@ -157,13 +157,18 @@ sequenceDiagram
 
 ## [VSP-DISC] Discovery
 
-- [VSP-DISC-1] **Declaration.** A provider is a Verifiable Service ([VS-REQ]). Its DID Document MUST declare the API with at least one service entry of type `VerifiableServiceHostingProvider`, whose `serviceEndpoint` is one string: an `https` base URL of the API, without a query and without a fragment. A client locates the entries by their type. A provider MAY declare several entries. Each entry is an API of its own: it has its own descriptor, its own catalogue, with its own items and prices, its own customer accounts and its own hosted services, and every rule of this specification applies to each entry separately. What the entries of a provider share is what belongs to its identifier: its provider credential ([VSP-CRED]), and the terms and conditions and the privacy policy of its Service credential. A client shows the entries of a provider with their catalogues, and the person chooses where to create a service; the order of the entries in the DID Document carries no meaning.
+- [VSP-DISC-1] **Declaration.** A provider is a Verifiable Service ([VS-REQ]). Its DID Document MUST declare the API with at least one service entry of type `VerifiableServiceHostingProvider`, whose `serviceEndpoint` is an object with two members: `uri`, an `https` base URL of the API, without a query and without a fragment; and `keys`, the public keys with which the provider signs for this entry ([VSP-DISC-4]), at least one, each a JSON Web Key ([RFC 7517](https://www.rfc-editor.org/rfc/rfc7517)). A client locates the entries by their type. A provider MAY declare several entries. Each entry is an API of its own: it has its own keys, its own descriptor, its own catalogue, with its own items and prices, its own customer accounts and its own hosted services, and every rule of this specification applies to each entry separately. What the entries of a provider share is what belongs to its identifier: its provider credential ([VSP-CRED]), and the terms and conditions and the privacy policy of its Service credential. A client shows the entries of a provider with their catalogues, and the person chooses where to create a service; the order of the entries in the DID Document carries no meaning.
 
   ```json
   {
     "id": "did:web:provider.example#hosting-provider",
     "type": "VerifiableServiceHostingProvider",
-    "serviceEndpoint": "https://provider.example/hosting"
+    "serviceEndpoint": {
+      "uri": "https://provider.example/hosting",
+      "keys": [
+        { "kty": "OKP", "crv": "Ed25519", "x": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo" }
+      ]
+    }
   }
   ```
 
@@ -209,8 +214,8 @@ sequenceDiagram
   ```
 
   The two `accepts` fields say what the entry is open to. When `acceptsNewCustomers` is false, the provider refuses the acceptance of terms of an account that is `NEW` or `CLOSED`; when `acceptsNewServices` is false, it refuses a preparation; both with `403`, as `not-open` ([VSP-ERR-2]). Neither changes anything for the accounts and the services that exist: a customer keeps its account, and its services keep running and can be changed, suspended, resumed and closed. A client reads them to tell the person, before any act, what the entry is open to; the refusal, not the descriptor, is what decides, since a descriptor can be an hour old ([VSP-DISC-5]).
-- [VSP-DISC-4] **Signature of the descriptor.** The provider signs the descriptor as a JSON Web Signature ([RFC 7515](https://www.rfc-editor.org/rfc/rfc7515)) in the compact form, whose payload is the JSON object above. Its protected header carries `alg`, the algorithm of the key, never `none`; `kid`, the DID URL of a verification method that the DID Document of the provider lists for assertions (`assertionMethod`); and `typ`, `vsp-descriptor+jws`. A provider and a client MUST support `EdDSA` with an Ed25519 key; they MAY support others. The registration statement is signed the same way ([VSP-SVC-4]).
-- [VSP-DISC-5] **Reading and verifying.** `GET {base}/v5/provider`, public, returns the signed descriptor, with `Content-Type: application/jose`: it is the one answer of this API that is not JSON ([VSP-API-2]). A provider signs a new descriptor whenever its content changes; the answer MAY be cached for one hour at most. Before any other call, a client MUST check, in this order: that the DID of `kid` is the identifier it resolved, and that the verification method is one its DID Document lists for assertions; that the signature verifies with that key; that it implements the major version of `apiVersion`. It does not use the provider when one of them fails. Errors: `rate-limited`, `unavailable`.
+- [VSP-DISC-4] **Signature of the descriptor.** The provider signs the descriptor as a JSON Web Signature ([RFC 7515](https://www.rfc-editor.org/rfc/rfc7515)) in the compact form, whose payload is the JSON object above. Its protected header carries `alg`, the algorithm of the key, never `none`; `kid`, the JWK Thumbprint ([RFC 7638](https://www.rfc-editor.org/rfc/rfc7638), with SHA-256) of one of the keys of the entry ([VSP-DISC-1]); and `typ`, `vsp-descriptor+jws`. A provider and a client MUST support `EdDSA` with an Ed25519 key; they MAY support others. The registration statement is signed the same way ([VSP-SVC-4]). The keys of an entry sign its descriptor and its registration statements, and nothing else. They are not keys of the identifier of the provider: a provider MUST NOT list one of them among the verification methods of its DID Document, so that nothing signed with them is an assertion of the provider under the VT spec. A provider replaces a key by listing the new one beside it, and removes the former once nothing signed with it is in use: neither a descriptor that a client may still cache ([VSP-DISC-5]), nor a registration statement that is not expired ([VSP-SVC-4]).
+- [VSP-DISC-5] **Reading and verifying.** `GET {base}/v5/provider`, public, returns the signed descriptor, with `Content-Type: application/jose`: it is the one answer of this API that is not JSON ([VSP-API-2]). A provider signs a new descriptor whenever its content changes; the answer MAY be cached for one hour at most. Before any other call, a client MUST check, in this order: that `kid` is the thumbprint of one of the keys of the entry it called, as the DID Document of the identifier it resolved gives them; that the signature verifies with that key; that it implements the major version of `apiVersion`. It does not use the provider when one of them fails. Errors: `rate-limited`, `unavailable`.
 
 ## [VSP-CRED] Provider Credential
 
@@ -244,7 +249,7 @@ sequenceDiagram
 
 - [VSP-AUTH-1] **Exchange.** A person or a system signs in with an account of the VPR, for one Corporation, by a signature of an arbitrary message (ADR-036):
   1. the client asks for a challenge, with the account and the Corporation, and receives a `nonce` and the `audience` of the provider ([VSP-AUTH-8], challenge);
-  2. the client MUST compare `audience` with the `serviceEndpoint` it called, as it resolved it (the same string, a trailing slash aside), and MUST NOT sign when they differ;
+  2. the client MUST compare `audience` with the `uri` of the entry it called, as it resolved it (the same string, a trailing slash aside), and MUST NOT sign when they differ;
   3. the account signs the string `vsp-auth:<audience>:<corporationId>:<nonce>` ([VSP-AUTH-5]);
   4. the client sends the signature and receives a `token` and the `access` of the account ([VSP-AUTH-8], token).
 
@@ -499,7 +504,7 @@ sequenceDiagram
   | `item` | string | The `id` of the catalogue item ([VSP-CAT-1]). |
   | `corporationId` | string | The customer, owner of the service. |
   | `state` | string | `PREPARING`, `PREPARED`, `ACTIVE`, `SUSPENDED`, `CLOSED` or `FAILED` ([VSP-SVC-12]). |
-  | `reasons` | list | The causes that hold while the service is `SUSPENDED` or `FAILED`, each with its `code` and its `detail`; empty otherwise ([VSP-SVC-14]). |
+  | `reasons` | list | The causes that hold while the service is `SUSPENDED` or `FAILED`, or `PREPARED` under an entry that does not match yet ([VSP-SVC-7]), each with its `code` and its `detail`; empty otherwise ([VSP-SVC-14]). |
   | `did` | string or `null` | The identifier of the service; `null` while `PREPARING`. |
   | `vsAccount` | string or `null` | The VS account of the service; `null` while `PREPARING`. |
   | `vsId` | string or `null` | The id of its service entry on the registry; `null` until the provider has seen the registration. |
@@ -603,11 +608,11 @@ sequenceDiagram
   }
   ```
 
-- [VSP-SVC-5] **What the client checks** before it builds the registration: the signature of the statement, by a key that the DID Document of the provider it signed in with lists for assertions ([VSP-DISC-5]); that `serviceId`, `did` and `vsAccount` are those of the service it read; that `corporationId` is the Corporation of the session; that the statement is not expired; that no service entry holds the identifier; and that the VS account is the VS account of no service entry of another Corporation, and holds no delegate authorization of the customer. On a failure it does not register, and tells the person which check failed.
+- [VSP-SVC-5] **What the client checks** before it builds the registration: the signature of the statement, by a key of the entry it signed in at ([VSP-DISC-5]); that `serviceId`, `did` and `vsAccount` are those of the service it read; that `corporationId` is the Corporation of the session; that the statement is not expired; that no service entry holds the identifier; and that the VS account is the VS account of no service entry of another Corporation, and holds no delegate authorization of the customer. On a failure it does not register, and tells the person which check failed.
 - [VSP-SVC-6] **Registration.** The customer registers the service itself: a `RegisterVerifiableService` message ([MOD-VS-MSG-1]) with the identifier and the VS account of the statement, and the VS account settings the person confirmed, starting from `recommended`. The registration deposit is paid by the customer. The message is signed by a delegate that holds the authorization for it, or carried by a proposal of the group; the `expiresAt` of a prepared service MUST leave at least 7 days, so that a proposal has the time to pass. A provider never registers a service entry for a customer, and MUST NOT ask a customer for a delegate authorization: creating the entry is the customer's own act.
-- [VSP-SVC-7] **Activation.** The provider follows the registry. It activates the service when a service entry exists whose identifier is the one of the statement, whose VS account is the one of the statement, and whose owner is the customer; the service then starts. If an entry holds the identifier with another owner or another VS account, the service becomes `FAILED`, with the cause `ENTRY_MISMATCH`, and the customer prepares another; it MAY discard the failed one. After its `expiresAt`, the provider discards a service that is still `PREPARED` or `FAILED`.
+- [VSP-SVC-7] **Activation.** The provider follows the registry. It activates the service when a service entry exists whose identifier is the one of the statement, whose VS account is the one of the statement, and whose owner is the customer; the service then starts. If an entry holds the identifier with another owner, the service becomes `FAILED`, with the cause `ENTRY_MISMATCH`: nothing the customer does can correct it, and the customer prepares another; it MAY discard the failed one. If the entry is owned by the customer and names another VS account, or none, the service stays `PREPARED`, with the cause `ENTRY_MISMATCH` in its `reasons`: the customer sets the VS account of the statement on the entry ([MOD-VS-MSG-2]), and the provider activates the service when it sees it there. After its `expiresAt`, the provider discards a service that is still `PREPARED` or `FAILED`.
 - [VSP-SVC-8] **Closing.** Closing is final. The provider stops serving the identifier and destroys the keys of the service: a closed service cannot be recovered, and a customer that only wants to stop a service for a time suspends it. The identifier no longer resolves ([VS-REQ-1]): the trust resolution of the service fails, and with it the verification of the credentials it issued. **Data.** A provider that states a retrieval period in its descriptor ([VSP-DISC-3]) keeps the data of a closed service for that period, which is the same for all its services: the customer downloads a copy on the provider's own pages, at `dataUrl`, until the `expiresAt` of the closed service, and the provider destroys the data then. A provider that states none destroys the data at the closing. A provider MAY also offer the copy before the closing, at the same address. The service entry stays on the registry, which has no message to remove one: the client leads the customer to clear its VS account ([MOD-VS-MSG-2]), so that the provider's account can no longer sign for it.
-- [VSP-SVC-9] **Leaving.** A customer moves a service to another host by rotating its identifier ([MOD-VS-MSG-3]) and changing its VS account. When the provider sees the rotation on the registry, it sets `expiresAt` to the end of the transition window of the former identifier, MUST keep that identifier resolvable until then, and then closes the service.
+- [VSP-SVC-9] **Leaving.** A customer moves a service to another host by rotating its identifier ([MOD-VS-MSG-3]) and changing its VS account. When the provider sees the rotation on the registry, it sets `expiresAt` to the end of the transition window of the former identifier, MUST keep that identifier resolvable until then, and then closes the service. That date holds whether the service is `ACTIVE` or `SUSPENDED`, and the notice of [VSP-SVC-15] does not apply to it: the customer chose it with the transition, which MAY be 0. A client MUST tell the person so before a rotation is signed.
 - [VSP-SVC-10] **What the customer must do once.** A hosted service publishes its own Service credential by recording an issuance, which the registry refuses until the Corporation has accepted the governance framework of the ecosystem of the Service schema ([GF-CHECK-3]). A client checks this acceptance when the first service is prepared, and collects it with the registration.
 - [VSP-SVC-11] **Naming the provider.** The DID Document of an active hosted service MUST name the entry of the provider that hosts it, with a service entry of type `HostingProvider` whose `serviceEndpoint` is the DID URL of that entry (its `id` in the DID Document of the provider, for instance `did:web:provider.example#hosting-provider`). A client uses it to show which provider hosts a service, and to find the API at which the service is managed; it relies on it only after the provider, under a session of the customer, lists the service among the customer's.
 - [VSP-SVC-12] **States and transitions.** A hosted service is in one of six states. `CLOSED` is final.
@@ -615,11 +620,11 @@ sequenceDiagram
   | State | Meaning |
   |---|---|
   | `PREPARING` | The provider is creating the identifier, its keys and the registration statement ([VSP-SVC-3]). Nothing can be registered yet. |
-  | `PREPARED` | The provider holds the identifier, its keys and the VS account. The service does not run: it waits for its registration, until its `expiresAt`. |
+  | `PREPARED` | The provider holds the identifier, its keys and the VS account. The service does not run: it waits for a service entry that matches the statement ([VSP-SVC-7]), until its `expiresAt`. |
   | `ACTIVE` | The service entry matches the statement ([VSP-SVC-7]). The service runs. |
-  | `SUSPENDED` | The service does not run; its keys and its data are kept. `reasons` lists the causes ([VSP-SVC-14]). |
+  | `SUSPENDED` | The service is not available: nothing addressed to it is answered, while its identifier still resolves ([VSP-SVC-14]). Its keys and its data are kept. `reasons` lists the causes. |
   | `CLOSED` | Final. The provider no longer serves the identifier and destroyed the keys of the service; its data can be downloaded until the end of the retrieval period, when the provider has one ([VSP-SVC-8]). |
-  | `FAILED` | The provider could not prepare the service ([VSP-SVC-3]), or the identifier was registered with another owner or another VS account ([VSP-SVC-7]). The service never ran. |
+  | `FAILED` | The provider could not prepare the service ([VSP-SVC-3]), or the identifier was registered by another owner ([VSP-SVC-7]). The service never ran. |
 
   The permitted transitions are the following, and no other:
 
@@ -629,7 +634,7 @@ sequenceDiagram
   | `PREPARING` | `PREPARED` | The provider | The identifier, the VS account and the registration statement are ready |
   | `PREPARING` | `FAILED` | The provider | It could not prepare the service; the cause is `OTHER`, with its `detail` |
   | `PREPARED` | `ACTIVE` | The provider, from the registry | A service entry has the identifier, the VS account and the owner of the statement |
-  | `PREPARED` | `FAILED` | The provider, from the registry | A service entry holds the identifier with another owner or another VS account |
+  | `PREPARED` | `FAILED` | The provider, from the registry | A service entry holds the identifier with another owner |
   | `PREPARING`, `PREPARED`, `FAILED` | (removed) | The customer: Discard, or the closing of its account ([VSP-CUST-6]); or the provider | For the provider: the `expiresAt` of a `PREPARED` or `FAILED` service has passed. The service no longer exists |
   | `ACTIVE` | `SUSPENDED` | The customer: Suspend; or the provider | A cause of [VSP-SVC-14] starts to hold |
   | `SUSPENDED` | `ACTIVE` | The customer: Resume; or the provider | No cause holds any more ([VSP-SVC-14]). A Resume is refused while a cause other than the customer's request holds |
@@ -637,15 +642,17 @@ sequenceDiagram
 
   Read is accepted in every state; Change in `PREPARED` and `ACTIVE`; Discard in `PREPARING`, `PREPARED` and `FAILED`; Suspend in `ACTIVE`; Resume in `SUSPENDED`; Close in `ACTIVE` and `SUSPENDED`. In any other state an operation is refused with `409`, as a `state-conflict` ([VSP-ERR-2]). A suspended customer account restricts them further ([VSP-CUST-5]). Every transition is an event ([VSP-EVT-1]).
 - [VSP-SVC-13] **An entry that stops matching.** The provider keeps following the registry after the activation. When the service entry no longer names the VS account of the service, because the customer changed it or cleared it, the provider suspends the service, with the cause `ENTRY_MISMATCH`. The cause ends when the entry names that account again. A rotation of the identifier is a departure, and follows [VSP-SVC-9].
-- [VSP-SVC-14] **Suspension and its causes.** The provider keeps, for each service, the causes for which it is suspended. A service is `SUSPENDED` while at least one cause holds, and `reasons` lists those that hold, each with a stable `code` and a `detail` written for the person. The causes of a suspended customer account hold for each of its services ([VSP-CUST-5]).
+- [VSP-SVC-14] **Suspension and its causes.** A suspended service is not available: the provider MUST answer no request addressed to it, neither from its peers nor for its administration. It MUST keep the DID Document of the service readable, with what that document links to (the credentials the service publishes, its status lists): the identifier still resolves, and the credentials the service issued can still be verified. The provider keeps, for each service, the causes for which it is suspended. A service is `SUSPENDED` while at least one cause holds, and `reasons` lists those that hold, each with a stable `code` and a `detail` written for the person. A service that is `PREPARED` under an entry that does not match yet carries the cause `ENTRY_MISMATCH` in the same way ([VSP-SVC-7]). The causes of a suspended customer account hold for each of its services ([VSP-CUST-5]).
 
   | Code | Cause | Ended by |
   |---|---|---|
   | `CUSTOMER_REQUEST` | The customer asked for the suspension (Suspend) | The customer: Resume |
-  | `ENTRY_MISMATCH` | The service entry does not name the VS account of the service ([VSP-SVC-13]); for a `FAILED` service, it has another owner or another VS account ([VSP-SVC-7]) | The customer, on the registry; never for a `FAILED` service |
+  | `ENTRY_MISMATCH` | The service entry does not name the VS account of the service, before the activation ([VSP-SVC-7]) or after it ([VSP-SVC-13]); for a `FAILED` service, the entry has another owner ([VSP-SVC-7]) | The customer, on the registry; never for a `FAILED` service |
   | `PAYMENT_REQUIRED` | A payment is due | The customer, on the provider's pages ([VSP-CUST-3]) |
   | `TERMS` | The terms are not respected, or the terms in force are not accepted ([VSP-CUST-2]) | As the terms state |
   | `OTHER` | Another cause, stated in `detail` | As `detail` states |
+
+  One more code appears in `reasons`, and only in the refusal to close a customer account: `SERVICES_OPEN` ([VSP-CUST-6]). It is never a cause of suspension.
 
   Suspend adds `CUSTOMER_REQUEST`. Resume asks the provider to serve the service again: when no other cause holds, the provider removes `CUSTOMER_REQUEST` and the service becomes `ACTIVE`; when another cause holds, it refuses the call, as `causes-hold` or `payment-required` ([VSP-ERR-2]), with the causes that hold, and nothing changes. When a cause other than `CUSTOMER_REQUEST` ends and no cause remains, the provider resumes the service by itself.
 - [VSP-SVC-15] **`expiresAt`.** `expiresAt` is the time after which the provider acts by itself if nothing changes: it discards a service that is `PREPARED` or `FAILED`, closes a service that is `ACTIVE` or `SUSPENDED`, and destroys the data of a service that is `CLOSED`. It is null when the provider plans none of these.
@@ -656,13 +663,13 @@ sequenceDiagram
   | `PREPARED` | Always set, at least 7 days after the service became `PREPARED` ([VSP-SVC-6]) | It discards the service | The service is registered and becomes `ACTIVE` |
   | `FAILED` | Kept as it was when the service failed; set by the provider when the preparation itself failed | It discards the service | Never |
   | `ACTIVE` | Null. After a rotation of the identifier, the end of the transition window ([VSP-SVC-9]) | It closes the service | Never, once set |
-  | `SUSPENDED` | Set when the provider will close the service unless its causes end; null otherwise, for instance for a suspension the customer asked for | It closes the service | No cause other than `CUSTOMER_REQUEST` holds any more |
+  | `SUSPENDED` | Set when the provider will close the service unless its causes end; after a rotation of the identifier, the end of the transition window ([VSP-SVC-9]); null otherwise, for instance for a suspension the customer asked for | It closes the service | No cause other than `CUSTOMER_REQUEST` holds any more; never after a rotation |
   | `CLOSED` | The end of the retrieval period, when the provider has one ([VSP-SVC-8]); null otherwise | It destroys the data of the service | That time has passed |
 
   What follows from it:
   - **Discarding** concerns a service that never ran: nothing remains of it, and the customer prepares another.
   - **Closing is final** ([VSP-SVC-8]): the keys of the service are destroyed and the service cannot be recovered; only a copy of its data remains available, for the retrieval period. A customer that wants to keep the service acts before `expiresAt`: it ends the causes of the suspension, or it moves the service to another host ([VSP-SVC-9]).
-  - **Notice.** A provider closes a service by itself only at or after the `expiresAt` it announced. For a suspended service it MUST set `expiresAt` at least the notice of its descriptor ahead ([VSP-DISC-3]), which MUST be at least 30 days, and MUST NOT bring it forward afterwards. A provider that wants to close an active service suspends it first, with its cause.
+  - **Notice.** A provider closes a service by itself only at or after the `expiresAt` it announced. For a suspended service it MUST set `expiresAt` at least the notice of its descriptor ahead ([VSP-DISC-3]), which MUST be at least 30 days, and MUST NOT bring it forward afterwards. A provider that wants to close an active service suspends it first, with its cause. A departure is the one exception: the service is closed at the end of the transition window, which the customer chose ([VSP-SVC-9]).
   - A change of `expiresAt` is an event ([VSP-EVT-1]). A client MUST show `expiresAt` to the person together with what happens at that time.
 
 ## [VSP-EVT] Events
@@ -725,6 +732,7 @@ sequenceDiagram
 
   | Definition | Object | Rule |
   |---|---|---|
+  | `Endpoint` | The `serviceEndpoint` of an entry of the provider | [VSP-DISC-1] |
   | `Descriptor` | The payload of the signed descriptor | [VSP-DISC-3] |
   | `Statement` | The payload of the signed registration statement | [VSP-SVC-4] |
   | `ChallengeRequest`, `Challenge`, `TokenRequest`, `Token`, `Session`, `Access` | The objects of the sign-in | [VSP-AUTH-8] |
@@ -770,8 +778,9 @@ sequenceDiagram
 
 - [VSP-SEC-1] **Custody.** A provider holds the keys of the identifier and of the VS account of a hosted service: technically it can act as that service. What it can spend for the customer is bounded on the registry by the VS account settings the customer registered, and by nothing else. A customer chooses a provider as it chooses any custodian; the provider credential and the Organization credential of the provider tell who it is and who certified it.
 - [VSP-SEC-2] A registration puts the name of the Corporation on an identifier and lets an account spend its money. A client MUST therefore perform the checks of [VSP-SVC-5], and show the person the VS account settings before the signature.
-- [VSP-SEC-3] Everything a provider returns is data. No answer of this API makes a client sign a transaction other than the registration and the clearing of a VS account this specification names, each built by the client from its own forms.
+- [VSP-SEC-3] Everything a provider returns is data. The only transactions this specification leads a client to are: the registration of a service ([VSP-SVC-6]), with the acceptance of the governance framework it may need ([VSP-SVC-10]); the update of a service entry, which sets, changes or clears its VS account ([VSP-SVC-2], [VSP-SVC-7], [VSP-SVC-8], [VSP-SVC-13]); and the rotation of an identifier, to leave ([VSP-SVC-9]). Each is built by the client from its own forms: no answer of this API supplies a message to sign.
 - [VSP-SEC-4] The sign-in string and the acceptance statement name the audience and the Corporation, so that a signature given to one provider cannot be used at another, or for another Corporation; their prefixes differ, so that one cannot pass for the other. Since a provider works on one chain ([VSP-CRED-5]), its address names the chain as well.
+- [VSP-SEC-5] The keys of an entry are separate from the keys of the identifier of the provider ([VSP-DISC-4]): the software that offers this API needs no key that can assert as the provider, issue a credential in its name or open a trusted channel as it. A stolen key of an entry allows false descriptors and false registration statements for that entry, until the provider removes the key from its DID Document; the checks of [VSP-SVC-5] and the VS account settings the customer confirms bound what a false statement can obtain.
 
 ## References
 

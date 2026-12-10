@@ -191,6 +191,36 @@
         }
       }
     },
+    "Endpoint": {
+      "type": "object",
+      "description": "The `serviceEndpoint` of an entry of type `VerifiableServiceHostingProvider` in the DID Document of a provider ([VSP-DISC-1]).",
+      "required": [
+        "uri",
+        "keys"
+      ],
+      "properties": {
+        "uri": {
+          "$ref": "#/$defs/HttpsUrl"
+        },
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The public keys of the entry, each a JSON Web Key ([VSP-DISC-4]).",
+          "items": {
+            "type": "object",
+            "required": [
+              "kty"
+            ],
+            "properties": {
+              "kty": {
+                "type": "string",
+                "description": "The key type."
+              }
+            }
+          }
+        }
+      }
+    },
     "Descriptor": {
       "type": "object",
       "description": "The payload of the signed descriptor ([VSP-DISC-3]).",
