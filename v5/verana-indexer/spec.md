@@ -18,11 +18,11 @@ This document is written against:
 
 | Reference | Version |
 | --- | --- |
-| [verana-node](https://github.com/verana-labs/verana-node) | `main` at commit `7f38c1e` |
+| [verana-node](https://github.com/verana-labs/verana-node) | `v0.11.0-dev.16` (commit `7f38c1e`) |
 | [VPR specification v5](https://github.com/verana-labs/verifiable-trust-vpr-spec) | commit `ddf7ad5` |
 | [Verifiable Trust specification v5](https://github.com/verana-labs/verifiable-trust-spec) | commit `147484c` |
 
-The event names, attributes, message names, field names and JSON renderings named in this document are those of that node commit. Where the node and the VPR specification disagree, this document follows the node. Where an open point of the VPR specification affects a method, the method follows the node and carries a one-line note naming the open point.
+The VPR and Verifiable Trust specifications are the source of truth. Where the VPR leaves a point open, this document follows the node, and a note `Note: VPR open point, verifiable-trust-vpr-spec#N item k.` names it. Where the node differs from an explicit VPR rule, a note `Note: node deviation, …` names the rule and the change that closes the difference. That change is either a node change, which this document already follows, or a VPR change that adopts the node rule, in which case this document follows the node until that change is decided. Where the VPR is silent and a node change is underway, this document may follow that change ahead of the pinned node; a note `Note: node change, …` names it. Every deviation is closed before this specification is released. The event names, attributes, message names, field names and JSON renderings named in this document are those of the node in the table above, except where a note names a node change, and except absent ids ([Integers](#integers)). The released specification names the node release that implements it.
 
 A v5 network starts from a new genesis. The indexer builds its state from the genesis `app_state` and the blocks that follow; it reads no state from an earlier network.
 
@@ -34,7 +34,7 @@ The key words MAY, MUST, MUST NOT, OPTIONAL, RECOMMENDED, REQUIRED, SHOULD, and 
 
 ### Encodings
 
-The values the indexer returns follow the JSON rendering of the node's REST API, so that a value read from the indexer and the same value read from the node are byte-identical. The rules below apply to every method: the indexer methods, the Verifiable Trust resolver payloads and the TRQP payloads. Only field-name casing differs between them ([Casing](#casing)).
+The values the indexer returns follow the JSON rendering of the node's REST API, so that a value read from the indexer and the same value read from the node are byte-identical, except an id that the VPR leaves null ([Integers](#integers)). The rules below apply to every method: the indexer methods, the Verifiable Trust resolver payloads and the TRQP payloads. Only field-name casing differs between them ([Casing](#casing)).
 
 Node events carry some values in other forms (bare seconds, coin strings, bare integers). The indexer MUST convert them to the forms below before it serves them.
 
@@ -42,9 +42,11 @@ Node events carry some values in other forms (bare seconds, coin strings, bare i
 
 Every datetime MUST be an RFC 3339 string in UTC with the `Z` designator, with the precision the chain stores:
 
-- Values of modules that store whole seconds (ac, co, cs, di, ec, td, vs with its budgets, xr) have whole seconds.
-- Values the chain stores with the sub-second part of the block time or of a message keep it, rendered as the node's REST API renders it: 0, 3, 6 or 9 fractional digits, trailing zero groups dropped. These are x/gf `created`, `active_since`, `accepted` and `ngf_acceptance_deadline`; x/de `expiration` (as signed, or as rolled to block time + `period`) and a sponsorship's `created`; x/feegrant `expiration` and `period_reset`. Events carry them truncated to the second, so the indexer takes them from the block header time and the decoded message.
+- Values of modules that store whole seconds (ac, co, cs, di, ec, gf, td, vs with its budgets, xr) have whole seconds.
+- Values the chain stores with the sub-second part of the block time or of a message keep it, rendered as the node's REST API renders it: 0, 3, 6 or 9 fractional digits, trailing zero groups dropped. These are x/de `expiration` (as signed, or as rolled to block time + `period`) and a sponsorship's `created`; x/feegrant `expiration` and `period_reset`. Events carry them truncated to the second, so the indexer takes them from the block header time and the decoded message.
 - Block times (the `time` of an item, the evaluated time) are the block header time, with its sub-second part.
+
+Note: node change, x/gf times: the node at the pinned commit stores x/gf times, and the acceptance deadlines that x/gf sets, with their sub-second part; verana-labs/verana-node#167 stores them in whole seconds.
 
 Local times, offsets other than `Z` and date-only values MUST NOT appear in a response. A nullable datetime is JSON `null` when absent. Datetimes reach year 9999. The normative regular expression for responses is:
 
@@ -64,20 +66,20 @@ Every duration MUST be encoded as the [protobuf JSON mapping of `google.protobuf
 
 Validity periods that the node stores as a number of days (`issuer_accreditation_validity_period` and the other `*_accreditation_validity_period` fields of a schema, the `*_max_days` parameters) are `uint32` numbers, not durations.
 
-A `period` changes what `expiration` means. On a `DelegateAuthorization`, a `FeeGrant` or a `Sponsorship` with a `period`, `expiration` is the end of the last cycle the node started, and a past `expiration` starts a new cycle at the next use: such an entry is not expired ([Deleted and Expired Entries](#deleted-and-expired-entries), rule 5). On a `VerifiableService` entry, `period` is the length of the operation-budget cycle of its VS account, and `budget.expiration` is the end of the current cycle; neither says whether the VS account can act, which [AUTHZ-CHECK-3](https://verana-labs.github.io/verifiable-trust-vpr-spec/#authz-check-3-vs-account-authorization-checks) decides.
+A `period` changes what `expiration` means. On a `DelegateAuthorization` or a `Sponsorship` with a `period`, `expiration` is the end of the last cycle the node started, and a past `expiration` starts a new cycle at the next use: such an entry is not expired ([Deleted and Expired Entries](#deleted-and-expired-entries), rule 5). On a `FeeGrant`, `expiration` is as granted; with a `period` the cycle end is the allowance's `period_reset`. On a `VerifiableService` entry, `period` is the length of the operation-budget cycle of its VS account, and `budget.expiration` is the end of the current cycle; neither says whether the VS account can act, which [AUTHZ-CHECK-3](https://verana-labs.github.io/verifiable-trust-vpr-spec/#authz-check-3-vs-account-authorization-checks) decides.
 
-Note: open point, verifiable-trust-vpr-spec#204 items 7 and 12.
+Note: VPR open point, verifiable-trust-vpr-spec#204 items 7 and 12.
 
 #### Integers
 
 - `uint64` and `int64` values (ids, amounts, heights, fees, `rate`) are decimal strings with no sign and no leading zero, for example `"4861"`.
 - `uint32` and `int32` values (`active_version`, `version`, `accepted_ngf_version`, `slash_count`, `rate_scale`, `max_deviation_bps`, validity periods in days) are JSON numbers.
 - Counters the indexer computes (accreditation and participation counts, `issued`, `verified`, slash event counts) are JSON numbers.
-- An on-chain id that the node stores as `0` for "none" keeps the node rendering `"0"` (`validator_accreditation_id` of a root entry, `sponsor_corporation_id` with no sponsor). An optional reference that the indexer derives is `null` when absent.
+- An id or version that the VPR leaves null (`validator_accreditation_id` of a root entry, `sponsor_corporation_id` with no sponsor, `ecosystem_id` and `corporation_id` of a version they do not own, `schema_id` of a notarization, `accepted_cgf_version` before acceptance) is `null`. The node stores and renders it as `0`; the indexer converts it. An optional reference that the indexer derives is `null` when absent.
 
 Integer inputs are decimal strings in path and query parameters, and decimal strings in JSON request bodies.
 
-Note: open point, verifiable-trust-vpr-spec#204 items 10, 14 and 22.
+Note: VPR open point, verifiable-trust-vpr-spec#204 items 10 and 22.
 
 #### Coins
 
@@ -91,9 +93,11 @@ Decimals (`LegacyDec` on the node: trust units, fiat values, `tu_peg_value`, dec
 ^[0-9]+\.[0-9]{18}$
 ```
 
+The decimal `delta_<m>` fields of [Statistics](#statistics-methods) are signed: a negative change carries a leading `-` (`^-?[0-9]+\.[0-9]{18}$`).
+
 x/group values (`weight`, `total_weight`, tally counts, `threshold`, `percentage`) keep the x/group REST rendering (`"1"`, `"0.5"`) and are not subject to this rule.
 
-Note: open point, verifiable-trust-vpr-spec#204 items 20 and 21.
+Note: VPR open point, verifiable-trust-vpr-spec#204 items 20 and 21.
 
 #### Bytes and digests
 
@@ -107,7 +111,9 @@ Identifiers (`vid`, DIDs) are compared as exact, case-sensitive strings, as the 
 
 #### Enums
 
-Enum values are the names the node's REST API returns, verbatim: the bare names of unprefixed enums (`ISSUER`, `ECOSYSTEM`, `PENDING`, `VALIDATED`, `COIN`, `FIAT`) and the full proto names of prefixed ones (`ISSUER_ONBOARDING_MODE_OPEN`, `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST`, `MSG_TYPE_START_ONBOARDING`, `STATE_FILTER_ACTIVE`). Enum inputs MUST be these names; numeric codes are not accepted (HTTP 400). Enums that the indexer defines (`accreditation_state`, `end_reason`, `origin`, `entity_type`, `creation_path`, `match`) use upper-case names as well. The `trust_data` keywords `summary` and `full` and the Verifiable Trust channel names are lower case.
+Enum values are the names the node's REST API returns, verbatim: the bare names of unprefixed enums (`ISSUER`, `ECOSYSTEM`, `PENDING`, `VALIDATED`, `COIN`, `FIAT`) and the full proto names of prefixed ones (`ISSUER_ONBOARDING_MODE_OPEN`, `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST`, `MSG_TYPE_START_ONBOARDING`). Enum inputs MUST be these names; numeric codes are not accepted (HTTP 400). Enums that the indexer defines (`accreditation_state`, `end_reason`, `origin`, `entity_type`, `creation_path`, `match`, the action and onboarding reason codes) use upper-case names as well. The `trust_data` keywords `summary` and `full`, the `trust_sections` keywords, the values of `expand` and `distinct` and the Verifiable Trust channel names are lower case.
+
+A [`MsgType`](https://verana-labs.github.io/verifiable-trust-vpr-spec/#msgtype) value `X` of the VPR is rendered `MSG_TYPE_` followed by `X` in upper snake case, with the same number: `StartOnboarding` is `MSG_TYPE_START_ONBOARDING`. Inputs take the rendered name.
 
 #### Casing
 
@@ -164,6 +170,16 @@ The value encodings of this section apply to all three: a camelCase id is still 
 
 ## API
 
+### Compatibility
+
+The API of this specification is a stable interface of the v5 generation: the indexer methods, the Verifiable Trust resolver methods, [Subscribe Indexer Events](#idx-indexer-sub-1-subscribe-indexer-events), [Subscribe Changes](#idx-vt-sub-1-subscribe-changes) and the TRQP methods. Once this specification is final, a later version within the generation only adds: response fields, optional query parameters and `subscribe` fields, enum values, WebSocket message types, `entity_type` values and event types, and members of the TRQP profile descriptor. It removes, renames and retypes nothing, and does not change the meaning of a value. A bug fix that must break this rule ships in a new minor version, as the [README](../../README.md#stable-interfaces) of this repository states. A redesign uses a new path prefix (`/v5r2`).
+
+A client ignores a response field and a WebSocket message type it does not know, and treats an enum value it does not know as unknown, not as an error. An indexer refuses a query parameter or a `subscribe` field it does not know (HTTP 400, or an `error` message), so that a filter is never dropped without notice: a client that uses a parameter added in a later version first reads `spec_version` ([Get Version](#idx-indexer-qry-3-get-version)) and compares it, by Semantic Versioning precedence, with the version that added the parameter.
+
+The JSON Schemas published with this document allow additional properties in what the indexer sends and refuse them in what a client sends. The `enum` lists and message types of the response schemas are those of this version: a client that validates what the indexer sends MUST NOT treat a value or a message `type` it does not know as invalid.
+
+TRQP payloads follow their upstream schemas. [Get TRQP Profile](#idx-trqp-qry-3-get-trqp-profile) serves the descriptor of the version the indexer implements.
+
 ### Method List
 
 The table lists every method of this specification. Every method is public: no method requires authentication.
@@ -181,6 +197,7 @@ The table lists every method of this specification. Every method is public: no m
 | Ecosystem | Get Ecosystem | `/v5/ecosystem/get/{id}` | Query | [`IDX-ES-QRY-1`](#idx-es-qry-1-get-ecosystem) | PUBLIC |
 | Ecosystem | List Ecosystems | `/v5/ecosystem/list` | Query | [`IDX-ES-QRY-2`](#idx-es-qry-2-list-ecosystems) | PUBLIC |
 | Ecosystem | Get Ecosystem History | `/v5/ecosystem/history/{id}` | Query | [`IDX-ES-QRY-3`](#idx-es-qry-3-get-ecosystem-history) | PUBLIC |
+| Ecosystem | List Ecosystem Participants | `/v5/ecosystem/participants` | Query | [`IDX-ES-QRY-4`](#idx-es-qry-4-list-ecosystem-participants) | PUBLIC |
 | Governance Framework | Get Governance Framework Version | `/v5/governance-framework/get/{id}` | Query | [`IDX-GF-QRY-1`](#idx-gf-qry-1-get-governance-framework-version) | PUBLIC |
 | Governance Framework | List Governance Framework Versions | `/v5/governance-framework/list` | Query | [`IDX-GF-QRY-2`](#idx-gf-qry-2-list-governance-framework-versions) | PUBLIC |
 | Governance Framework | Get Ecosystem Acceptance | `/v5/governance-framework/acceptance` | Query | [`IDX-GF-QRY-3`](#idx-gf-qry-3-get-ecosystem-acceptance) | PUBLIC |
@@ -210,6 +227,7 @@ The table lists every method of this specification. Every method is public: no m
 | Trust Deposit | List Epochs | `/v5/trust-deposit/epochs` | Query | [`IDX-TD-QRY-10`](#idx-td-qry-10-list-epochs) | PUBLIC |
 | Trust Deposit | Get TU Peg Value | `/v5/trust-deposit/tu-peg-value` | Query | [`IDX-TD-QRY-11`](#idx-td-qry-11-get-tu-peg-value) | PUBLIC |
 | Trust Deposit | List Mints | `/v5/trust-deposit/mints` | Query | [`IDX-TD-QRY-12`](#idx-td-qry-12-list-mints) | PUBLIC |
+| Trust Deposit | List Sanctions | `/v5/trust-deposit/sanctions` | Query | [`IDX-TD-QRY-13`](#idx-td-qry-13-list-sanctions) | PUBLIC |
 | Distribution | Get Distribution Params | `/v5/distribution/params` | Query | [`IDX-DS-QRY-1`](#idx-ds-qry-1-get-distribution-params) | PUBLIC |
 | Distribution | List Epoch Payouts | `/v5/distribution/epochs` | Query | [`IDX-DS-QRY-2`](#idx-ds-qry-2-list-epoch-payouts) | PUBLIC |
 | Distribution | List Validator Payouts | `/v5/distribution/validator-payouts` | Query | [`IDX-DS-QRY-3`](#idx-ds-qry-3-list-validator-payouts) | PUBLIC |
@@ -219,6 +237,7 @@ The table lists every method of this specification. Every method is public: no m
 | Delegation | Get Sponsorship | `/v5/delegation/sponsorship` | Query | [`IDX-DE-QRY-4`](#idx-de-qry-4-get-sponsorship) | PUBLIC |
 | Delegation | List Sponsorships | `/v5/delegation/sponsorships` | Query | [`IDX-DE-QRY-5`](#idx-de-qry-5-list-sponsorships) | PUBLIC |
 | Delegation | List Sponsor Failures | `/v5/delegation/sponsor-failures` | Query | [`IDX-DE-QRY-6`](#idx-de-qry-6-list-sponsor-failures) | PUBLIC |
+| Delegation | List Fee Payments | `/v5/delegation/fee-payments` | Query | [`IDX-DE-QRY-7`](#idx-de-qry-7-list-fee-payments) | PUBLIC |
 | Digest | Get Digest | `/v5/digest/get` | Query | [`IDX-DI-QRY-1`](#idx-di-qry-1-get-digest) | PUBLIC |
 | Digest | List Digests | `/v5/digest/list` | Query | [`IDX-DI-QRY-2`](#idx-di-qry-2-list-digests) | PUBLIC |
 | Digest | List Digest Anchorings | `/v5/digest/anchorings` | Query | [`IDX-DI-QRY-3`](#idx-di-qry-3-list-digest-anchorings) | PUBLIC |
@@ -242,17 +261,21 @@ The table lists every method of this specification. Every method is public: no m
 | Statistics | Get Stats Range | `/v5/stats/stats` | Query | [`IDX-STATS-QRY-2`](#idx-stats-qry-2-get-stats-range) | PUBLIC |
 | Statistics | Count Accreditations | `/v5/stats/count-accreditations` | Query | [`IDX-STATS-QRY-3`](#idx-stats-qry-3-count-accreditations) | PUBLIC |
 | Statistics | Get Stats Snapshot | `/v5/stats/snapshot` | Query | [`IDX-STATS-QRY-4`](#idx-stats-qry-4-get-stats-snapshot) | PUBLIC |
+| Statistics | List Most Active Entities | `/v5/stats/most-active` | Query | [`IDX-STATS-QRY-5`](#idx-stats-qry-5-list-most-active-entities) | PUBLIC |
 | Indexer | Get Block Height | `/v5/indexer/block-height` | Query | [`IDX-INDEXER-QRY-1`](#idx-indexer-qry-1-get-block-height) | PUBLIC |
 | Indexer | Get Indexer Status | `/v5/indexer/status` | Query | [`IDX-INDEXER-QRY-2`](#idx-indexer-qry-2-get-indexer-status) | PUBLIC |
 | Indexer | Get Version | `/v5/indexer/version` | Query | [`IDX-INDEXER-QRY-3`](#idx-indexer-qry-3-get-version) | PUBLIC |
 | Indexer | Get Indexer Snapshot | `/v5/indexer/snapshot` | Query | [`IDX-INDEXER-QRY-4`](#idx-indexer-qry-4-get-indexer-snapshot) | PUBLIC |
 | Indexer | List Changes | `/v5/indexer/changes` | Query | [`IDX-INDEXER-QRY-5`](#idx-indexer-qry-5-list-changes) | PUBLIC |
 | Indexer | List Indexer Events | `/v5/indexer/events` | Query | [`IDX-INDEXER-QRY-6`](#idx-indexer-qry-6-list-indexer-events) | PUBLIC |
+| Indexer | Get Entity History | `/v5/indexer/history` | Query | [`IDX-INDEXER-QRY-7`](#idx-indexer-qry-7-get-entity-history) | PUBLIC |
+| Indexer | Get Network Parameters | `/v5/indexer/params` | Query | [`IDX-INDEXER-QRY-8`](#idx-indexer-qry-8-get-network-parameters) | PUBLIC |
 | Indexer | Subscribe Indexer Events | `/v5/indexer/subscribe` | Subscription (WebSocket) | [`IDX-INDEXER-SUB-1`](#idx-indexer-sub-1-subscribe-indexer-events) | PUBLIC |
 | Verifiable Trust Resolver | Resolve | `/v5/verifiable-trust/resolve` | Query (POST) | [`IDX-VT-QRY-1`](#idx-vt-qry-1-resolve) | PUBLIC |
 | Verifiable Trust Resolver | Subscribe Changes | `/v5/verifiable-trust/subscribe` | Subscription (WebSocket) | [`IDX-VT-SUB-1`](#idx-vt-sub-1-subscribe-changes) | PUBLIC |
-| Verifiable Trust Resolver | List Changes | `/v5/verifiable-trust/changes` | Query | [`IDX-VT-QRY-2`](#idx-vt-qry-2-list-changes) | PUBLIC |
+| Verifiable Trust Resolver | List Changes | `/v5/verifiable-trust/changes` | Query (GET, POST) | [`IDX-VT-QRY-2`](#idx-vt-qry-2-list-changes) | PUBLIC |
 | Verifiable Trust Resolver | List Indexed DIDs | `/v5/verifiable-trust/dids` | Query | [`IDX-VT-QRY-3`](#idx-vt-qry-3-list-indexed-dids) | PUBLIC |
+| Verifiable Trust Resolver | List Presented Credentials | `/v5/verifiable-trust/presented-credentials` | Query | [`IDX-VT-QRY-4`](#idx-vt-qry-4-list-presented-credentials) | PUBLIC |
 | TRQP | TRQP Authorize | `/v5/trqp/v2/authorization` | Query (POST) | [`IDX-TRQP-QRY-1`](#idx-trqp-qry-1-trqp-authorize) | PUBLIC |
 | TRQP | TRQP Recognize | `/v5/trqp/v2/recognition` | Query (POST) | [`IDX-TRQP-QRY-2`](#idx-trqp-qry-2-trqp-recognize) | PUBLIC |
 | TRQP | Get TRQP Profile | `/v5/trqp/v2/profile` | Query | [`IDX-TRQP-QRY-3`](#idx-trqp-qry-3-get-trqp-profile) | PUBLIC |
@@ -274,7 +297,7 @@ These conventions apply to every method unless a method states otherwise.
 
 Every query method accepts an optional `At-Block-Height` HTTP request header (a block height, decimal integer). When it is provided, the method returns the indexer's view **as it was when the specified block finished processing**. When it is omitted, the method returns the view at the last block the indexer has processed. The header MUST be a positive integer not lower than the initial height of the earliest indexed segment and not greater than the indexer's last processed block; otherwise the response is HTTP 400. The state seeded from genesis is part of the view at the initial height. WebSocket subscriptions do not take the header; they have their own catch-up parameters.
 
-The block of the header, or the last processed block, is the **response block**. Every derived value is evaluated at the block time of the response block, the evaluated time T: accreditation windows and [`accreditation_state`](#accreditation-state), `expired` flags, grace periods, [transition windows](#identifier-history-and-matching), the `tu_peg_value` in force and the counters. Methods that take an explicit time (`at`, `atTime`, TRQP `context.time`) state how it combines with the header.
+The block of the header, or the last processed block, is the **response block**. Every derived value is evaluated at the block time of the response block, the evaluated time T: accreditation windows and [`accreditation_state`](#accreditation-state), `expired` flags, grace periods, [transition windows](#identifier-history-and-matching), the `tu_peg_value` in force and the counters. Methods that take an explicit time (`at`, TRQP `context.time`) state how it combines with the header.
 
 Deleted and due entries follow the response block ([Deleted and Expired Entries](#deleted-and-expired-entries)):
 
@@ -284,17 +307,69 @@ Deleted and due entries follow the response block ([Deleted and Expired Entries]
 
 Fields served from the node ([Chain-Proxied Fields](#chain-proxied-fields)) are read at the response block.
 
-Every JSON response of an indexer method (`IDX-<MOD>-…` other than `IDX-VT-…` and `IDX-TRQP-…`) echoes the response block as `block_height` (decimal string) at the top level of its JSON object: Get, list and history responses alike, so that a client that omitted the header can pin its next calls, and the pages of a list, to the same block. A method that returns a stored document verbatim ([Get JSON Schema](#idx-cs-qry-3-get-json-schema)) has no envelope, and the methods that describe the indexer itself ([Get Block Height](#idx-indexer-qry-1-get-block-height), [Get Indexer Status](#idx-indexer-qry-2-get-indexer-status), [Get Version](#idx-indexer-qry-3-get-version)) ignore the header and report their own heights. The resolver payloads carry the block as `evaluatedAtBlock` ([Resolve](#idx-vt-qry-1-resolve)), `atBlock` ([List Indexed DIDs](#idx-vt-qry-3-list-indexed-dids)) or `currentBlock` ([List Changes](#idx-vt-qry-2-list-changes)); the TRQP payloads follow their upstream schemas.
+Every JSON response of an indexer method (`IDX-<MOD>-…` other than `IDX-VT-…` and `IDX-TRQP-…`) echoes the response block as `block_height` (decimal string) at the top level of its JSON object: Get, list and history responses alike, so that a client that omitted the header can pin its next calls, and the pages of a list, to the same block. A method that returns a stored document verbatim ([Get JSON Schema](#idx-cs-qry-3-get-json-schema)) has no envelope, and the methods that describe the indexer itself ([Get Block Height](#idx-indexer-qry-1-get-block-height), [Get Indexer Status](#idx-indexer-qry-2-get-indexer-status), [Get Version](#idx-indexer-qry-3-get-version)) ignore the header and report their own heights. The resolver payloads carry the block as `evaluatedAtBlock` ([Resolve](#idx-vt-qry-1-resolve)), `atBlock` ([List Indexed DIDs](#idx-vt-qry-3-list-indexed-dids), [List Presented Credentials](#idx-vt-qry-4-list-presented-credentials)) or `currentBlock` ([List Changes](#idx-vt-qry-2-list-changes)); the TRQP payloads follow their upstream schemas.
 
 ##### `trust_data` query parameter
 
-The methods that return objects bound to a verifiable service entry accept an optional `trust_data` query parameter that adds to each such object the resolver's trust evaluation of the entry's current identifier: [Get Verifiable Service](#idx-vs-qry-1-get-verifiable-service), [List Verifiable Services](#idx-vs-qry-2-list-verifiable-services), [Get Corporation](#idx-co-qry-1-get-corporation), [List Corporations](#idx-co-qry-2-list-corporations), [Get Ecosystem](#idx-es-qry-1-get-ecosystem), [List Ecosystems](#idx-es-qry-2-list-ecosystems), [Get Accreditation](#idx-ac-qry-1-get-accreditation), [List Accreditations](#idx-ac-qry-2-list-accreditations) and [Pending Flat](#idx-ac-qry-5-pending-flat). Values:
+The methods that return objects bound to a verifiable service entry accept an optional `trust_data` query parameter that adds to each such object the resolver's trust evaluation of the entry's current identifier. Values:
 
 - omitted (default): no enrichment; the `trust_data` field is absent.
 - `summary`: each object gets a `trust_data` field holding the [VT Summary Envelope](#vt-summary-envelope).
 - `full`: as `summary`, plus `credentials`, the per-credential results of [Resolve](#idx-vt-qry-1-resolve).
 
-Any other value is HTTP 400. The entry evaluated is `VerifiableService.id` for a verifiable service entry, `Corporation.vs_id` for a corporation, `Ecosystem.vs_id` for an ecosystem and `Accreditation.vs_id` for an accreditation, deleted ones included. The evaluation is the resolver's at the response block, with the identifier the entry holds at that block. The resolution of a service follows the issuer of its Service credential when that credential is not self-issued ([VS-REQ-4](https://verana-labs.github.io/verifiable-trust-spec/#vs-req-verifiable-service-basic-requirements-and-linked-vps)). For a full trust evaluation, use [Resolve](#idx-vt-qry-1-resolve).
+Any other value is HTTP 400. The methods, the objects that get the field, and the entry evaluated for each:
+
+| Method | Object that gets `trust_data` | Entry evaluated |
+| --- | --- | --- |
+| [Get Verifiable Service](#idx-vs-qry-1-get-verifiable-service), [List Verifiable Services](#idx-vs-qry-2-list-verifiable-services) | `VerifiableService` | Its `id` |
+| [Get Corporation](#idx-co-qry-1-get-corporation), [List Corporations](#idx-co-qry-2-list-corporations) | `Corporation` | `vs_id` |
+| [Get Ecosystem](#idx-es-qry-1-get-ecosystem), [List Ecosystems](#idx-es-qry-2-list-ecosystems) | `Ecosystem` | `vs_id` |
+| [Get Accreditation](#idx-ac-qry-1-get-accreditation), [List Accreditations](#idx-ac-qry-2-list-accreditations) | `Accreditation` | `vs_id` |
+| [Pending Flat](#idx-ac-qry-5-pending-flat) | Each pending `Accreditation` | `vs_id` |
+| [Find Beneficiaries](#idx-ac-qry-4-find-beneficiaries) | Each item of `accreditations` | `vs_id` |
+| [List Participation Trust Deposits](#idx-td-qry-5-list-participation-trust-deposits) | Each `ParticipationTrustDeposit` | `vs_id` |
+| [List Ecosystem Participants](#idx-es-qry-4-list-ecosystem-participants) | Each row | `Corporation.vs_id` of the row's corporation |
+| [List Exchange Records](#idx-ex-qry-2-list-exchange-records) | The `issuer`, `verifier` and `vua_issuer` [VidRef](#vidref)s of each record, when not `null` | The reference's `vs_id` |
+| [List Corporations By Member](#idx-gr-qry-2-list-corporations-by-member) | Each `CorporationMembership` | `Corporation.vs_id` of its `corporation_id` |
+| [Get Council](#idx-council-qry-1-get-council) | Each item of `member_corporations` | `Corporation.vs_id` of its `corporation_id` |
+| [List Validators](#idx-council-qry-2-list-validators) | Each `ValidatorSeat` | `Corporation.vs_id` of `validator.corporation_id`; no `trust_data` when that is `null` |
+
+Deleted objects are evaluated too. The evaluation is the resolver's at the response block, with the identifier the entry holds at that block; on a [VidRef](#vidref) of an exchange record it can differ from the reference's `vid`, the identifier at the record's block. The resolution of a service follows the issuer of its Service credential when that credential is not self-issued ([VS-REQ-4](https://verana-labs.github.io/verifiable-trust-spec/#vs-req-verifiable-service-basic-requirements-and-linked-vps)). For a full trust evaluation, use [Resolve](#idx-vt-qry-1-resolve).
+
+**`trusted` filter.** [List Verifiable Services](#idx-vs-qry-2-list-verifiable-services), [List Corporations](#idx-co-qry-2-list-corporations), [List Ecosystems](#idx-es-qry-2-list-ecosystems) and [List Accreditations](#idx-ac-qry-2-list-accreditations) accept an optional boolean `trusted`. `true` keeps the objects whose entry evaluated (table above) is trusted at the response block: the evaluation of its identifier in force at that block, the one `trust_data` returns, has `trusted` = `true`. `false` keeps the others. The filter does not need `trust_data`; it combines with the other filters with AND, and leaves pagination and `sort` unchanged.
+
+##### `trust_sections` query parameter
+
+Every method that accepts `trust_data`, except [Pending Flat](#idx-ac-qry-5-pending-flat) whose `limit` counts ecosystems, also accepts `trust_sections`: a comma-separated list, lower case, of the sections below, each adding fields to every [VT Summary Envelope](#vt-summary-envelope) of the response. It requires `trust_data` (`summary` or `full`). `trust_sections` without `trust_data`, an empty list, an unknown or a repeated section is HTTP 400.
+
+| Section | Envelope fields added | Content |
+| --- | --- | --- |
+| `identity` | `identity` | `{ service, controller }`, the [Resolve](#idx-vt-qry-1-resolve) `credentials[]` results that the evaluation relies on (`reliedOn` = `true`, [IDX-VT-EVAL-9]): `service` the one whose `ecsKind` is `SERVICE`, `controller` the one whose `ecsKind` is `ORGANIZATION` or `PERSONA`. Each has every field of a credential result, `claims` (the `credentialSubject`) included, or is `null` when the evaluation relies on no such credential |
+| `reasons` | `reasons` | `{ verifiableService, credentials }`: `verifiableService` as in Resolve (`qualified`, `serviceCredentialId`, `selfIssued`, `anchorDid`, `anchorVsId`, `identityCredentialId`, `sameCorporation`, `failure`); `credentials`, the results whose `trusted` is not `true`, or whose `issuer.match` or `subject.match` is `FORMER`, each reduced to `id`, `presentedBy`, `schemaId`, `ecsKind`, `issuer`, `subject`, `trusted`, `failure`, `exclusions`, `reliedOn` and `disregarded` |
+| `services` | `services`, `presentations`, `didDocumentFetchedAtBlock`, `didDocumentError` | As the Resolve fields of the same names: the service entries of the DID Document other than `LinkedVerifiablePresentation`, verbatim; one item per `LinkedVerifiablePresentation` service entry read; the block of the fetch in force; the failure of the last fetch of the DID Document |
+
+`trust_service_types` (optional): a comma-separated list of 1 to 16 DID Document service types, compared as exact strings. `services` then keeps only the entries whose `type`, a string or an array of strings, is or contains one of them; `presentations` is not narrowed. Without the `services` section it is HTTP 400.
+
+Each section is read as [Resolve](#idx-vt-qry-1-resolve) reads it for the entry's identifier at the response block: from the evaluation in force at that block ([IDX-VT-EVAL-12]) and the material fetched and in force at that block ([IDX-VT-EVAL-1]). A section fetches nothing.
+
+With `trust_sections`, `limit` of a list method keeps the method's own range and default.
+
+##### Resolved Names
+
+The resolved names of a verifiable service entry at a block H *(indexer-computed)* are read from the evaluation of its identifier in force at H, the one [`trust_data`](#trust_data-query-parameter) returns, and from the credentials it relies on (`reliedOn` = `true`, [IDX-VT-EVAL-9]):
+
+- `service_name`: `name` of the `credentialSubject` of the relied-on credential whose `ecsKind` is `SERVICE` ([ECS-SERVICE](https://verana-labs.github.io/verifiable-trust-spec/#ecs-service-service-credential-json-schema));
+- `controller_name`: `legalName` of the relied-on `ORGANIZATION` credential ([ECS-ORG](https://verana-labs.github.io/verifiable-trust-spec/#ecs-org-organization-credential-json-schema)), or `name` of the relied-on `PERSONA` credential ([ECS-PERSONA](https://verana-labs.github.io/verifiable-trust-spec/#ecs-persona-persona-credential-json-schema));
+- `controller_kind`: `ORGANIZATION` or `PERSONA`, the `ecsKind` of that credential.
+
+Each is `null` when no such credential is relied on. The Service credential can be relied on when the entry does not qualify ([IDX-VT-EVAL-9], step 4), so an untrusted entry can keep its `service_name`, unless its Service credential was issued across corporations (`sameCorporation` `false`). An Organization or Persona credential is relied on only when the entry qualifies, so `controller_name` and `controller_kind` are `null` unless the evaluation is trusted. `VerifiableService`, `Corporation`, `Ecosystem` and `Accreditation` objects carry them, at the response block, as `resolved_names`: `{ service_name, controller_name, controller_kind }` for the entry their `trust_data` evaluates (table of [`trust_data` query parameter](#trust_data-query-parameter)), or `null` when neither credential is relied on. The names change only when a re-evaluation changes the relied-on credentials, when a fetch changes their material, or when the entry's identifier changes.
+
+**`q` search parameter.** [List Verifiable Services](#idx-vs-qry-2-list-verifiable-services), [List Corporations](#idx-co-qry-2-list-corporations), [List Ecosystems](#idx-es-qry-2-list-ecosystems) and [List Accreditations](#idx-ac-qry-2-list-accreditations) accept `q`, a search string of 2 to 64 characters (Unicode code points; otherwise HTTP 400). An object matches when, for its entry evaluated (table of [`trust_data` query parameter](#trust_data-query-parameter)) at the response block:
+
+- every word of `q` is a prefix of a word of `service_name` or of `controller_name`, after `q` and both names are normalised: Unicode NFKD, combining marks removed, case folded. A word is a maximal run of letters and digits; or
+- `q`, as given, is a substring of the entry's current `vid`, case-sensitive.
+
+The normalisation is for search only ([Identifier History and Matching](#identifier-history-and-matching)). `q` combines with the other filters with AND, and leaves `sort` and pagination unchanged, with no relevance ranking. On [List Accreditations](#idx-ac-qry-2-list-accreditations), `schema_id` with `q` searches the tree of one schema.
 
 ##### Deleted Entries
 
@@ -306,7 +381,7 @@ Every list and history method paginates **in `id` order**. The cursor is a half-
 
 Universal parameters:
 
-- `limit` (integer, 1 to 1024, default 64, unless the method states its own range in its request table): the maximum number of items returned. A value outside the method's range is HTTP 400.
+- `limit` (integer, 1 to 1024, default 64, unless the method states its own range in its request table; [`trust_sections`](#trust_sections-query-parameter) does not change it): the maximum number of items returned. A value outside the method's range is HTTP 400.
 - `min_id` (inclusive) and `max_id` (exclusive): decimal strings bounding the `id` of the returned items. For history methods and [List Changes](#idx-indexer-qry-5-list-changes) the cursor is [`ActivityItem.id`](#activityitem).
 
 Stable cursor recipe: read the first page with `limit=N` (the default `sort=-id` gives newest first) and note its `block_height`; on the next call pass `max_id=<id of the last item of the previous page>` and `At-Block-Height: <that block_height>`. For oldest first, pass `sort=id` and `min_id=<id of the last item + 1>`.
@@ -352,13 +427,14 @@ Counter fields carried by each object *(indexer-computed)*, under these names on
 
 ##### Available Actions Semantics
 
-The indexer derives, for every `Accreditation` entry E it returns (deleted entries as in [Actions on deleted entries](#actions-on-deleted-entries)), the messages that each corporation related to E may execute on it next, at the evaluated time T. They are display hints for user interfaces: the node remains the authority on what it accepts, and the indexer mirrors its checks.
+The indexer derives, for every `Accreditation` entry E it returns (deleted entries as in [Actions on deleted entries](#actions-on-deleted-entries)), the messages that each corporation related to E may execute on it next, at the evaluated time T, and, for `for_corporation_id`, the same for participation deposits ([Participation actions](#participation-actions)). They are display hints for user interfaces: the node remains the authority on what it accepts, and the indexer mirrors its checks.
 
 The related corporations:
 
 - O, the **owner**: the corporation of E (`corporation_id` of the `VerifiableService` entry `E.vs_id`);
-- V, the **validator**: the corporation of the validator entry W (`E.validator_accreditation_id`, when not `"0"` and W is live);
-- C, the **controller**: the corporation controlling the ecosystem of E's schema (owner of `Ecosystem.vs_id`).
+- V, the **validator**: the corporation of the validator entry W (`E.validator_accreditation_id`, when not `null` and W is live);
+- C, the **controller**: the corporation controlling the ecosystem of E's schema (owner of `Ecosystem.vs_id`);
+- an **ancestor**: a corporation owning an active entry above E ([Ancestor actions](#ancestor-actions)).
 
 Response fields, each *(indexer-computed)*:
 
@@ -368,10 +444,19 @@ Response fields, each *(indexer-computed)*:
 | `corporation_available_actions` | enum[] | Messages O may execute on E |
 | `validator_available_actions` | enum[] | Messages V may execute on E; `[]` when E has no live validator entry |
 | `controller_available_actions` | enum[] | Messages C may execute on E or on its participation |
+| `available_actions` | enum[] | With `for_corporation_id` only: messages that corporation may execute on E, over every relation it holds |
+| `unavailable_actions` | object[] | With `for_corporation_id` only: `{ msg_type, reasons }` for each message of a relation it holds that it may not execute now ([Unavailable action reasons](#unavailable-action-reasons)) |
 
-The actions are [`MsgType`](https://verana-labs.github.io/verifiable-trust-vpr-spec/#msgtype) names, in `MsgType` order. One corporation may hold several of the three relations to E (the owner of a root entry usually controls the ecosystem); a client acting for a corporation takes the union of the arrays of the relations it holds.
+The actions are [`MsgType`](https://verana-labs.github.io/verifiable-trust-vpr-spec/#msgtype) names, in `MsgType` order. One corporation may hold several relations to E (the owner of a root entry usually controls the ecosystem); a client acting for a corporation takes the union of the arrays of the relations it holds, or passes `for_corporation_id`.
 
-**Creation path.** `creation_path` is taken from the event that created E: `create_root_accreditation` → `ROOT`, `self_create_accreditation` → `SELF_CREATED`, `start_onboarding` → `ONBOARDING`. For an entry seeded from genesis it is derived from its role and the schema's modes, which never change, as the node does: `ROOT` when `role` is `ECOSYSTEM` and `validator_accreditation_id` is `"0"`; `SELF_CREATED` when `role` is `ISSUER` and the schema's `issuer_onboarding_mode` is `ISSUER_ONBOARDING_MODE_OPEN`, or `role` is `VERIFIER` and its `verifier_onboarding_mode` is `VERIFIER_ONBOARDING_MODE_OPEN` or `VERIFIER_ONBOARDING_MODE_CREDENTIAL`; `ONBOARDING` otherwise. A self-created entry has a validator (the root entry it was created under), so the rows below are keyed on `creation_path`, never on whether `validator_accreditation_id` is set.
+**`for_corporation_id`.** [Get Accreditation](#idx-ac-qry-1-get-accreditation), [List Accreditations](#idx-ac-qry-2-list-accreditations) and [Pending Flat](#idx-ac-qry-5-pending-flat) accept an optional `for_corporation_id` (uint64), a corporation X. Each returned entry then also carries:
+
+- `available_actions`: the union, without repeats, of `corporation_available_actions` when X is O, `validator_available_actions` when X is V, `controller_available_actions` when X is C, and the ancestor actions of X;
+- `unavailable_actions`: one item per candidate action of X that is not in `available_actions`, in `MsgType` order. `msg_type` is the action; `reasons` holds the codes of [Unavailable action reasons](#unavailable-action-reasons), over every relation X holds that offers it.
+
+The candidate actions of a relation are the action columns of its table: the four of the owner table (not `MSG_TYPE_REPAY_SLASH`), the four of the validator table, the three controller actions and the three ancestor actions. On a deleted entry they are the controller's participation actions only ([Actions on deleted entries](#actions-on-deleted-entries)). On an entry, `MSG_TYPE_REPAY_SLASH` is never a candidate, as it acts on the participation and not on E; on a participation deposit it is a candidate of the owner, as the deposit is what it repays ([Participation actions](#participation-actions)). A corporation that holds no relation to E, or an id that names no corporation at the response block, gets `[]` in both fields. Without `for_corporation_id` neither field is returned; the per-relation arrays are returned in both cases.
+
+**Creation path.** `creation_path` is taken from the event that created E: `create_root_accreditation` → `ROOT`, `self_create_accreditation` → `SELF_CREATED`, `start_onboarding` → `ONBOARDING`. For an entry seeded from genesis it is derived from its role and the schema's modes, which never change, as the node does: `ROOT` when `role` is `ECOSYSTEM` and `validator_accreditation_id` is `null`; `SELF_CREATED` when `role` is `ISSUER` and the schema's `issuer_onboarding_mode` is `ISSUER_ONBOARDING_MODE_OPEN`, or `role` is `VERIFIER` and its `verifier_onboarding_mode` is `VERIFIER_ONBOARDING_MODE_OPEN` or `VERIFIER_ONBOARDING_MODE_CREDENTIAL`; `ONBOARDING` otherwise. A self-created entry has a validator (the root entry it was created under), so the rows below are keyed on `creation_path`, never on whether `validator_accreditation_id` is set.
 
 **Predicates**, evaluated at T on indexed state, for a corporation X and the ecosystem e of E's schema:
 
@@ -403,7 +488,7 @@ Every cell defaults to "no"; "yes" cells may carry a condition. The `accreditati
 
 In addition, `MSG_TYPE_REPAY_SLASH` is in the array when `p_debt` holds: it repays the debt of E's participation ([MOD-TD-MSG-6](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-td-msg-6-repay-slash)) and is not subject to any bar.
 
-Renewal requires an entry within its window and not barred, a validator entry that is active, and no other process pending under the same validator. Withdrawal and the revocation of its own entry are exempt from GF-CHECK-3 and BAR-CHECK-1. Note: open point, verifiable-trust-vpr-spec#201 item 9. Note: open point, verifiable-trust-vpr-spec#200 item 6. Note: open point, verifiable-trust-vpr-spec#200 item 1. Note: open point, verifiable-trust-vpr-spec#201 item 20.
+Renewal requires an entry within its window and not barred, a validator entry that is active, and no other process pending under the same validator. Withdrawal and the revocation of its own entry are exempt from GF-CHECK-3 and BAR-CHECK-1. Note: VPR open point, verifiable-trust-vpr-spec#201 item 9. Note: VPR open point, verifiable-trust-vpr-spec#200 item 1.
 
 ###### Validator action table
 
@@ -415,7 +500,7 @@ Renewal requires an entry within its window and not barred, a validator entry th
 | `SELF_CREATED` | `ACTIVE`, `FUTURE`, `BARRED` | `VALIDATED` | | | yes, iff `w_active` and `eco_ok(V)` | yes, iff `w_active`, `bar_ok(V)`, `p_tu` and not `o_network_debt` |
 | `ROOT` | any | any | | | | |
 
-A slash by the validator sets `exclude` to false; only the controller excludes. The table covers the direct validator. A corporation owning an active entry further up the tree holds the same `MSG_TYPE_REVOKE_ACCREDITATION` and `MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT` rights under the same conditions, with its own entry in place of W; a client finds those ancestors by walking `validator_accreditation_id`.
+A slash by the validator sets `exclude` to false; only the controller excludes. The table covers the direct validator. A corporation owning an active entry further up the tree holds the same `MSG_TYPE_REVOKE_ACCREDITATION` and `MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT` rights under the same conditions, with its own entry in place of W ([Ancestor actions](#ancestor-actions)).
 
 ###### Controller actions
 
@@ -429,7 +514,72 @@ The controller is exempt from GF-CHECK-3 and BAR-CHECK-1, and the slash and excl
 
 ###### Actions on deleted entries
 
-A deleted entry has no entry action. Its arrays carry only the participation actions, evaluated against the current deposit of its participation: `MSG_TYPE_REPAY_SLASH` for O when `p_debt`, and `MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT` and `MSG_TYPE_SET_PARTICIPATION_EXCLUSION` for C under the conditions above. `validator_available_actions` is `[]`.
+A deleted entry has no entry action and no ancestor action. Its arrays carry only the participation actions, evaluated against the current deposit of its participation: `MSG_TYPE_REPAY_SLASH` for O when `p_debt`, and `MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT` and `MSG_TYPE_SET_PARTICIPATION_EXCLUSION` for C under the conditions above. `validator_available_actions` is `[]`.
+
+###### Ancestor actions
+
+An ancestor of E is a corporation X that owns an `active` entry on the walk from E's validator entry up to the root, as [MOD-AC-MSG-9](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-9-revoke-accreditation), [MOD-AC-MSG-12](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-12-slash-participation-trust-deposit) and [MOD-AC-MSG-15](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-15-trigger-resolver) walk it. The walk starts at the entry `E.validator_accreditation_id` and goes from each entry to its validator entry. It passes over a live entry that is not `active`, and stops at an entry deleted at the response block (a `VALIDATED` entry past its `effective_until` included), at an entry with no validator, or at an id already visited. V is an ancestor when W is `active`.
+
+An ancestor X may execute on E, with `ngf_ok(X)`:
+
+| Action | Holds when |
+| --- | --- |
+| `MSG_TYPE_REVOKE_ACCREDITATION` | E's `effective_from` is set, and `eco_ok(X)` |
+| `MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT` | E's `effective_from` is set, `bar_ok(X)`, `p_tu` and not `o_network_debt`; with `exclude` false only |
+| `MSG_TYPE_TRIGGER_RESOLVER` | E's `accreditation_state` is `ACTIVE`. It asks for a new trust resolution of E's identifier, in the `id` form of the message, and runs neither GF-CHECK-3 nor BAR-CHECK-1 |
+
+Ancestor actions appear only in `available_actions` and `unavailable_actions`, for `for_corporation_id`; the per-relation arrays do not carry them. The owner's own requests for a new resolution of [MOD-AC-MSG-15](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-15-trigger-resolver) are not listed: its group and delegates use the `vs_id` form, an action on its verifiable service entry, and its VS account may also use the `id` form while E is active; both depend on the signer.
+
+###### Participation actions
+
+[Get Participation Trust Deposit](#idx-td-qry-4-get-participation-trust-deposit) and [List Participation Trust Deposits](#idx-td-qry-5-list-participation-trust-deposits) also accept `for_corporation_id`, a corporation X. Each returned deposit, of a participation P, then carries `available_actions` and `unavailable_actions` for X, in the shape and order of the accreditation fields. They serve every participation that has or had a deposit, one with no entry included. The relations are O, the owner of P (`corporation_id` of the deposit), and C, the controller of the ecosystem of P's schema. The predicates apply with P in place of the participation of E. They read the live deposit of P at the response block, whatever row is returned; with no live deposit, `p_debt` and `p_tu` do not hold.
+
+| Action | Relation | Holds when |
+| --- | --- | --- |
+| `MSG_TYPE_REPAY_SLASH` | O | `p_debt` ([MOD-TD-MSG-6](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-td-msg-6-repay-slash)) |
+| `MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT` | C | `p_tu` and not `o_network_debt`, with `exclude` true or false ([MOD-AC-MSG-12](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-12-slash-participation-trust-deposit)) |
+| `MSG_TYPE_SET_PARTICIPATION_EXCLUSION` | C | Always: it sets the exclusion of P when P has no live deposit or `excluded` is false, and lifts it when true ([MOD-AC-MSG-13](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-13-set-participation-exclusion)) |
+
+Each action also requires `ngf_ok(X)`. None runs GF-CHECK-3 or BAR-CHECK-1. The candidate actions are those of the relations X holds, and a failing `p_debt` gives `WRONG_STATE`. The validator ancestors of P's entries may also slash it, with `exclude` false; they get that action on the entries ([Ancestor actions](#ancestor-actions)). Checks that depend on the signer, on the message parameters, on prices and on funds are not evaluated.
+
+###### Unavailable action reasons
+
+Each code of `unavailable_actions[].reasons` names a condition of the tables above that fails for X, the corporation of `for_corporation_id`:
+
+| Code | Condition that fails |
+| --- | --- |
+| `WRONG_STATE` | The state of E: the action's cell in E's row is empty, or a condition on E that is not a predicate fails (`effective_from` set, `accreditation_state` `ACTIVE`, the root-entry condition of a self-created entry); for a participation, `p_debt` ([Participation actions](#participation-actions)) |
+| `NGF_BLOCKED` | `ngf_ok(X)` |
+| `EGF_REQUIRED` | [GF-CHECK-3](https://verana-labs.github.io/verifiable-trust-vpr-spec/#gf-check-3-ecosystem-governance-framework-acceptance) within `eco_ok(X)` |
+| `BARRED_IN_ECOSYSTEM` | `bar_ok(X)`, alone or within `eco_ok(X)` |
+| `COUNTERPARTY_BARRED` | `o_clear` in the validator table; `bar_ok(V)` in the owner table |
+| `VALIDATOR_NOT_ACTIVE` | `w_active` |
+| `ONBOARDING_PENDING` | `single_pending` |
+| `NO_TRUST_UNITS` | `p_tu` |
+| `OWNER_NETWORK_DEBT` | not `o_network_debt` |
+
+For each relation of X that offers the action, the code is `WRONG_STATE` when the state rules it out, else the codes of its failing conditions. `reasons` lists the codes of all these relations once, in the order of this table.
+
+###### Onboarding eligibility
+
+[List Accreditations](#idx-ac-qry-2-list-accreditations) accepts `applicant_vs_id` (uint64) together with `applicant_role` (`ISSUER_GRANTOR`, `VERIFIER_GRANTOR`, `ISSUER`, `VERIFIER` or `HOLDER`); one without the other is HTTP 400, and an `applicant_vs_id` that names no verifiable service entry at the response block is HTTP 404. Each returned entry W' whose `role` is the validator role that [MOD-AC-MSG-1-2-2](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-1-2-2-start-onboarding-role-and-mode-checks) requires for `applicant_role` under the schema's onboarding modes then carries `onboarding_eligibility` *(indexer-computed)*: `{ eligible, reasons }`, whether [Start Onboarding](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-1-start-onboarding) under W' would pass at T. Any other entry carries `onboarding_eligibility` `null`.
+
+Let A be the owner of `applicant_vs_id`, P the participation (`applicant_vs_id`, `schema_id` of W', `applicant_role`) and V' the corporation of W'. The predicates above apply with W' in place of E. The live entries of P are those its deposit lists that are not deleted at the response block.
+
+| Code | Condition that fails |
+| --- | --- |
+| `NGF_BLOCKED` | `ngf_ok(A)` |
+| `EGF_REQUIRED` | GF-CHECK-3 within `eco_ok(A)` |
+| `BARRED_IN_ECOSYSTEM` | `bar_ok(A)` |
+| `CORPORATION_BARRED` | A is not barred: its `TrustDeposit`, if any, has `unrepaid_slash` = 0 and `excluded` false |
+| `PARTICIPATION_BARRED` | P is not barred: its `ParticipationTrustDeposit`, if any, has `unrepaid_slash` = 0 and `excluded` false |
+| `VALIDATOR_NOT_ACTIVE` | W' is live and `active` |
+| `COUNTERPARTY_BARRED` | `bar_ok(V')` |
+| `ONBOARDING_PENDING` | No live entry of P has W' as validator and `onboarding_state` `PENDING` |
+| `SUCCESSOR_BLOCKED` | No live entry of P has W' as validator, `onboarding_state` `VALIDATED` and `effective_until` null |
+| `ENTRY_LIMIT` | Fewer than two live entries of P have W' as validator, and P has fewer live entries than `accreditation_max_entries_per_participation` ([Get Accreditation Params](#idx-ac-qry-6-get-accreditation-params)) |
+
+`reasons` lists each failing condition once, in the order of this table; `eligible` is `true` when it is empty. Checks that depend on the signer, on the message parameters, on prices and on funds are not evaluated.
 
 ##### Active Accreditation Count Semantics
 
@@ -440,24 +590,29 @@ Counts of [active accreditations](https://verana-labs.github.io/verifiable-trust
 - **Credential schema** ([Get Credential Schema](#idx-cs-qry-1-get-credential-schema)): the entries of the schema.
 - **Corporation** ([Get Corporation](#idx-co-qry-1-get-corporation)): the entries of every verifiable service entry the corporation owns.
 - **Accreditation** ([Get Accreditation](#idx-ac-qry-1-get-accreditation)): the entries having this entry somewhere in their `validator_accreditation_id` ancestry.
+- **Verifiable service** ([statistics scope](#statistics-entity-types) `VERIFIABLE_SERVICE`): the entries whose `vs_id` is this entry.
 
 Each carries the same seven-field breakdown, at the response block:
 
 - `accreditations`: entries whose `active` flag is true ([Accreditation State](#accreditation-state)).
 - `accreditations_ecosystem`, `accreditations_issuer_grantor`, `accreditations_issuer`, `accreditations_verifier_grantor`, `accreditations_verifier`, `accreditations_holder`: the same, for `role` `ECOSYSTEM`, `ISSUER_GRANTOR`, `ISSUER`, `VERIFIER_GRANTOR`, `VERIFIER`, `HOLDER`.
 
-Participations are counted separately, since a participation can exist without any entry ([Participation counts](#participation-counts)). For the global, ecosystem, credential schema and accreditation scopes, the same counts are served by block height through [Count Accreditations](#idx-stats-qry-3-count-accreditations) (one role of one entity) and [Get Stats Snapshot](#idx-stats-qry-4-get-stats-snapshot) (the full breakdown of one entity).
+Participations are counted separately, since a participation can exist without any entry ([Participation counts](#participation-counts)). For every scope above, the same counts are served by block height through [Count Accreditations](#idx-stats-qry-3-count-accreditations) (one role of one entity) and [Get Stats Snapshot](#idx-stats-qry-4-get-stats-snapshot) (the full breakdown of one entity).
 
 ###### The recomputation problem
 
 `active` depends on the entry's window, on whether the entry still exists, and on the barred state of its participation and of its corporation. It changes without any transaction when `effective_from` or `effective_until` is reached, and it changes for many entries at once when a participation or a corporation becomes barred or clear: a slash, an exclusion or a repayment fans out to every entry of the participation, or to every entry of every verifiable service entry of the corporation. Recomputing every entry at read time is prohibitive for large trees.
 
-The indexer therefore keeps an **append-only counter log** keyed by (`entity_kind`, `entity_id`, `role_type`, `height`), fed by two triggers:
+The count of a scope at block H is the number of entries in scope whose `active` flag ([Accreditation State](#accreditation-state)) is true at H. It is evaluated at every block, whether or not an event touched an entry, time triggers included, and served for any block.
+
+*Non-normative.* The indexer can keep an **append-only counter log** keyed by (`entity_kind`, `entity_id`, `role_type`, `height`), fed by two triggers:
 
 - **Event-driven**: the batches of block H that change an input of `active` for one or more entries.
 - **Time-driven**: at every block H, the entries whose `effective_from` or `effective_until` falls in the interval (time of block H−1, time of block H].
 
 ###### Indexer-internal data model
+
+*This subsection is non-normative.*
 
 The tables below are a reference model; an implementation MAY store the same information differently as long as the counts it serves are the same.
 
@@ -499,13 +654,13 @@ create index acr_pending_idx
   on accreditation_reevaluations(at_time, accreditation_id)
   where done_height is null;
 
--- entity_kind: 0=GLOBAL, 1=ECOSYSTEM, 2=CREDENTIAL_SCHEMA, 3=ACCREDITATION, 4=CORPORATION
+-- entity_kind: 0=GLOBAL, 1=ECOSYSTEM, 2=CREDENTIAL_SCHEMA, 3=ACCREDITATION, 4=CORPORATION, 5=VERIFIABLE_SERVICE
 -- entity_id:   0 for GLOBAL
 -- role_type:   0=ANY, else the AccreditationRole number
 create table entity_accreditation_changes (
   height        bigint      not null,
   block_time    timestamptz not null,
-  entity_kind   smallint    not null check (entity_kind between 0 and 4),
+  entity_kind   smallint    not null check (entity_kind between 0 and 5),
   entity_id     bigint      not null,
   role_type     smallint    not null check (role_type between 0 and 6),
   value         bigint      not null,
@@ -530,6 +685,8 @@ active(e, H) = e.deleted_height is null or e.deleted_height > H
 
 ###### Inputs
 
+*This subsection is non-normative.*
+
 The indexer updates `accreditation_counter_inputs` from the events of the [Event Map](#event-map) and the genesis state:
 
 | Source | Change |
@@ -548,6 +705,8 @@ An inserted entry takes the barred flags of its participation and corporation at
 
 ###### Per-block evaluation
 
+*This subsection is non-normative.*
+
 After every block H is fully ingested, even when no event touched any entry, the indexer:
 
 1. Collects the entries touched by the batches of H, plus the entries of every pending re-evaluation point with `at_time` at or before the time of H (served by `acr_pending_idx`), and sets `done_height` = H on those points.
@@ -556,6 +715,8 @@ After every block H is fully ingested, even when no event touched any entry, the
 The entries seeded from genesis are touched at the initial height. Re-executing the evaluation of a block gives the same result.
 
 ###### Counter update (entity hierarchy walk)
+
+*This subsection is non-normative.*
 
 A counter update on entry p produces one `entity_accreditation_changes` row per (`entity_kind`, `entity_id`, `role_type`) affected:
 
@@ -571,11 +732,12 @@ while cursor is not null and cursor not in seen:
     seen.add(cursor)
     cursor = accreditation_counter_inputs[cursor].validator_accreditation_id
 
-# 2. Credential schema, ecosystem, owner corporation, global
-affected.push((CREDENTIAL_SCHEMA, p.schema_id,      p.role))
-affected.push((ECOSYSTEM,         p.ecosystem_id,   p.role))
-affected.push((CORPORATION,       p.corporation_id, p.role))
-affected.push((GLOBAL,            0,                p.role))
+# 2. Credential schema, ecosystem, owner corporation, verifiable service, global
+affected.push((CREDENTIAL_SCHEMA,  p.schema_id,      p.role))
+affected.push((ECOSYSTEM,          p.ecosystem_id,   p.role))
+affected.push((CORPORATION,        p.corporation_id, p.role))
+affected.push((VERIFIABLE_SERVICE, p.vs_id,          p.role))
+affected.push((GLOBAL,             0,                p.role))
 
 # 3. Mirror every entry above to role_type = ANY (0)
 for (kind, id, _) in snapshot(affected):
@@ -598,6 +760,8 @@ The tree position, the schema, the ecosystem of a schema and the owner of a veri
 
 ###### Read query
 
+*This subsection is non-normative.*
+
 The `accreditations*` fields of the ecosystem, credential schema, corporation and accreditation objects, [Count Accreditations](#idx-stats-qry-3-count-accreditations) and the `accreditations*` fields of [Get Stats Snapshot](#idx-stats-qry-4-get-stats-snapshot) all resolve through the same one-row lookup:
 
 ```sql
@@ -615,15 +779,15 @@ An entity with no row up to `:height` counts `0`. The seven-field breakdown runs
 
 ###### Participation counts
 
-`participations` counts the live `ParticipationTrustDeposit` entries (not deleted, see [Deleted and Expired Entries](#deleted-and-expired-entries)) in a scope, with the same seven-field breakdown by `role` (`participations`, `participations_ecosystem`, `participations_issuer_grantor`, `participations_issuer`, `participations_verifier_grantor`, `participations_verifier`, `participations_holder`). Scopes: global, ecosystem (participations under its schemas), credential schema, and corporation (participations of its verifiable service entries). A participation counts whether or not it lists an entry and whether or not it is barred.
+`participations` counts the live `ParticipationTrustDeposit` entries (not deleted, see [Deleted and Expired Entries](#deleted-and-expired-entries)) in a scope, with the same seven-field breakdown by `role` (`participations`, `participations_ecosystem`, `participations_issuer_grantor`, `participations_issuer`, `participations_verifier_grantor`, `participations_verifier`, `participations_holder`). Scopes: global, ecosystem (participations under its schemas), credential schema, corporation (participations of its verifiable service entries), and verifiable service (its own participations). A participation counts whether or not it lists an entry and whether or not it is barred.
 
-A participation count changes only at a block: +1 when a deposit is created (seeded from genesis, or by `start_onboarding`, `create_root_accreditation`, `self_create_accreditation`, the first `mint_trust_units` of the participation, or `set_participation_exclusion` on a participation with no deposit), and −1 when it ends (`end_reason` `EMPTIED` or `GENESIS_REMOVED`). The indexer keeps these in a table `entity_participation_changes` of the same shape as `entity_accreditation_changes` (entity kinds `GLOBAL`, `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `CORPORATION`) and reads them with the same query.
+A participation count changes only at a block: +1 when a deposit is created (seeded from genesis, or by `start_onboarding`, `create_root_accreditation`, `self_create_accreditation`, the first `mint_trust_units` of the participation, or `set_participation_exclusion` on a participation with no deposit), and −1 when it ends (`end_reason` `EMPTIED` or `GENESIS_REMOVED`). *Non-normative:* an indexer can keep these in a table `entity_participation_changes` of the same shape as `entity_accreditation_changes` (entity kinds `GLOBAL`, `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `CORPORATION`, `VERIFIABLE_SERVICE`) and read them with the same query.
 
 ##### History Model
 
-The chain keeps current state only, so every history the indexer serves is built from events, decoded transaction messages and the genesis state, never from differences between ledger states ([Event Map](#event-map)). One record shape, the [ActivityItem](#activityitem), serves every history method, [List Changes](#idx-indexer-qry-5-list-changes) and the indexer event feed.
+The chain keeps current state only, so every history the indexer serves is built from events, decoded transaction messages, the genesis state and the expiry of exchange rates, never from differences between ledger states ([Event Map](#event-map)). One record shape, the [ActivityItem](#activityitem), serves every history method, [List Changes](#idx-indexer-qry-5-list-changes) and the indexer event feed.
 
-Every history method (`GET /v5/<module>/history/{id}` and the participation history keyed by query parameters) follows this contract:
+Every history method (`GET /v5/<module>/history/{id}`, and the histories keyed by query parameters: the participation history and [Get Entity History](#idx-indexer-qry-7-get-entity-history)) follows this contract:
 
 - **Selection.** It returns the `ActivityItem`s whose (`entity_type`, `entity_key`) is the entity's, with `height` at or before the response block, plus the related entity types the method names. Each method lists the (`module`, `type`) pairs and the `msg` values that can appear, as emitted ([Event table](#event-table)); `msg` never names a message the node did not process.
 - **Deleted entities.** The history of a deleted entity remains served, and ends with the item that deleted it, whose `changes` carry the [DeletedMarker](#deletedmarker) fields. An entry that ends by time (`effective_until`, `expires`) has no event at its `deleted_height`; its deletion item is the one produced by its sweep event (`expire_accreditation`, `expire_accreditation_skipped`, `expire_digest`, `expire_digest_skipped`) at the block of that event, with `deleted_at` and `deleted_height` set to the end. A deletion the indexer infers (a participation deposit `EMPTIED`) is an item of the event whose batch emptied it.
@@ -642,27 +806,25 @@ Every history method returns the same envelope:
 
 A method that also returns items of related entity types (the governance framework versions of an ecosystem, for example) keeps the envelope's `entity_type` and `entity_key` on the entity it is keyed on; each item keeps its own.
 
-`changes` holds the response fields of the entity that the item sets, with their values after the item. Running balances that change with no event (budgets, remaining spend) never appear in `changes` ([Chain-Proxied Fields](#chain-proxied-fields)).
+`changes` holds the response fields of the entity that the item sets, with their values after the item, and `previous` their values before it. Running balances that change with no event (budgets, remaining spend) never appear in `changes` ([Chain-Proxied Fields](#chain-proxied-fields)).
 
 ##### Error Responses
 
-An error response has an HTTP status and a JSON body `{ "error": { "code": <HTTP status, number>, "message": <string> } }`.
+An error response has an HTTP status and a problem details body ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), with `Content-Type: application/problem+json`: `type` `about:blank`, `title` the reason phrase of the HTTP status, `status` the HTTP status (a number), and `detail` a short description (for a request the node refused when the indexer proxies it, the node's message).
 
 | Status | When |
 | --- | --- |
-| 400 | A parameter is malformed or out of range: a non-numeric id, an unknown enum name or a numeric enum code, a datetime not in UTC, a digest that is not valid base64 or does not have the length the method requires, a `limit` outside the method's range, an unknown `sort` value, a cursor that does not match the request, mutually exclusive parameters given together, a required parameter missing, an unknown query parameter. An `At-Block-Height` that is not a positive integer, is lower than the initial height of the earliest indexed segment or is greater than the last processed block. A request that the node refuses as invalid when the indexer proxies it, with the node's message |
+| 400 | A parameter is malformed or out of range: a non-numeric id, an unknown enum name or a numeric enum code, a datetime not in UTC, a digest that is not valid base64 or does not have the length the method requires, a `limit` outside the method's range, an unknown `sort` value, a cursor that does not match the request, mutually exclusive parameters given together, a required parameter missing, a parameter given without the parameter it requires, an unknown query parameter. An `At-Block-Height` that is not a positive integer, is lower than the initial height of the earliest indexed segment or is greater than the last processed block. A request that the node refuses as invalid when the indexer proxies it, with the node's message |
 | 404 | A Get, a history, or a method on a keyed entity names a key for which no entry exists at or before the response block. A deleted entry is not a 404: it is returned as a tombstone with HTTP 200. A list method answers an empty array when nothing matches its filters; it answers 404 only when a parameter it requires names an entity that does not exist, and states so |
 | 503 | The indexer cannot answer: it is not running (see [Get Indexer Status](#idx-indexer-qry-2-get-indexer-status)), it has not yet processed the initial height, or its storage is unavailable. The response SHOULD carry a `Retry-After` header |
 
 Methods state their own additional cases. A field served from the node ([Chain-Proxied Fields](#chain-proxied-fields)) never causes an error status: when the node cannot answer for the response block (state pruned on a node that is not an archive node, node unreachable), or holds no such entry at that block, the field is `null` and the response is HTTP 200. A method whose whole result is proxied ([Find Beneficiaries](#idx-ac-qry-4-find-beneficiaries)) returns `null` for its result field with HTTP 200 when the node cannot answer; when the node answers NotFound for an entry the request names, the response is HTTP 404 with the node's message.
 
-Note: open point, verifiable-trust-vpr-spec#204 item 2.
-
 ##### Shared Objects
 
-The objects below are used by several methods. A method that returns one of them references it here and does not redefine it. Value encodings follow [Encodings](#encodings): 64-bit integers (ids, amounts, heights) are decimal strings, `uint32` values and indexer-computed counters are JSON numbers, decimals are strings with 18 fractional digits, timestamps are RFC 3339 UTC with whole seconds and `Z`, durations are `"<seconds>s"`, bytes are standard base64.
+The objects below are used by several methods. A method that returns one of them references it here and does not redefine it. Value encodings follow [Encodings](#encodings): 64-bit integers (ids, amounts, heights) are decimal strings, `uint32` values and indexer-computed counters are JSON numbers, decimals are strings with 18 fractional digits, timestamps are RFC 3339 UTC with `Z`, at the precision of [Datetime](#datetime), durations are `"<seconds>s"`, bytes are standard base64.
 
-Absent ids. An on-chain field that the node stores as `0` for "none" keeps the node rendering `"0"` in the entity that carries it (`validator_accreditation_id`, `sponsor_corporation_id`). A record that the indexer builds from an event (exchange record, digest anchoring, mint, sponsor failure) renders an id that the event omits as `null`: the node omits optional id attributes equal to `0` (`issuer_accreditation_id`, `issuer_vs_id`, `verifier_accreditation_id`, `verifier_vs_id`, `vua_issuer_accreditation_id`). The `attributes` of an [ActivityItem](#activityitem) stay as emitted, without the omitted keys. Indexer-derived optional references are `null` when absent.
+Absent ids. An id that the VPR leaves null is `null` in the entity that carries it (`validator_accreditation_id`, `sponsor_corporation_id`, the owner ids of a governance framework version, `schema_id` of a notarization), as [Integers](#integers) states. A record that the indexer builds from an event (exchange record, digest anchoring, mint, sponsor failure) renders an id that the event omits as `null`: the node omits optional id attributes equal to `0` (`issuer_accreditation_id`, `issuer_vs_id`, `verifier_accreditation_id`, `verifier_vs_id`, `vua_issuer_accreditation_id`). The `attributes` of an [ActivityItem](#activityitem) stay as emitted, without the omitted keys. Indexer-derived optional references are `null` when absent.
 
 ###### Coin
 
@@ -727,8 +889,9 @@ Fields added to every entity that the chain can delete or replace (see [Deleted 
 | `deleted_height` | string \| null | First block at which the node treats the entry as absent |
 | `swept_height` | string \| null | Block of the expiry sweep event that removed the entry from state; `null` when no sweep applies, before the sweep runs, and after an `expire_*_skipped` |
 | `end_reason` | enum \| null | How the entry ended (table in [Deleted and Expired Entries](#deleted-and-expired-entries)) |
+| `deleted_tx_hash` | string \| null | Hash of the transaction of the batch that ends the entry at `deleted_height`, hex, upper case, an inferred `EMPTIED` included. `null` for an end by time ([Deleted and Expired Entries](#deleted-and-expired-entries), rule 1), whatever event sweeps the entry, for an end in an `END_BLOCK` batch, and for `GENESIS_REMOVED` |
 
-All five are *(indexer-computed)*. On a live entry `deleted` is `false` and the other four are `null`.
+All six are *(indexer-computed)*. On a live entry `deleted` is `false` and the other five are `null`.
 
 Entities that expire by time without being deleted carry instead `expired` (boolean, *indexer-computed*), defined per entity in [Deleted and Expired Entries](#deleted-and-expired-entries).
 
@@ -771,13 +934,13 @@ The `ParticipationTrustDeposit` of a participation (`vs_id`, `schema_id`, `role`
 | `excluded` | boolean | Participation exclusion |
 | `barred` | boolean | `unrepaid_slash > 0` or `excluded` *(indexer-computed)* |
 | `accreditation_ids` | string[] | Entries listed by the participation, as stored on chain |
-| `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason` | | [DeletedMarker](#deletedmarker) |
+| `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason`, `deleted_tx_hash` | | [DeletedMarker](#deletedmarker) |
 
 When the participation has never had a deposit, the summary is `null`.
 
 ###### ActivityItem
 
-One change to one entity, produced from one event (with the changes the indexer infers from it) or from genesis. Every history method, [List Changes](#idx-indexer-qry-5-list-changes) and the indexer event feed use it. An event that changes several entities produces one item per entity.
+One change to one entity, produced from one event (with the changes the indexer infers from it), from genesis, or from the expiry of an exchange rate ([Event table](#event-table), xr). Every history method, [List Changes](#idx-indexer-qry-5-list-changes) and the indexer event feed use it. An event that changes several entities produces one item per entity.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -790,14 +953,16 @@ One change to one entity, produced from one event (with the changes the indexer 
 | `proposal_id` | string \| null | The executed group proposal, for `PROPOSAL` |
 | `msg` | string \| null | Short name of the message that caused the change (`MsgSlashParticipationTrustDeposit`), the inner message for an authz or proposal execution; `null` for `END_BLOCK` and `GENESIS`, and for transaction events outside any message |
 | `msg_type_url` | string \| null | Full type URL of the same message (`/verana.ac.v1.MsgSlashParticipationTrustDeposit`) |
+| `msg_type` | enum \| null | The [`MsgType`](https://verana-labs.github.io/verifiable-trust-vpr-spec/#msgtype) name of the same message (`MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT`): the value whose message has the type URL `msg_type_url`, each value naming one message. `null` when `msg` is `null` or names a message with no `MsgType` value (`MsgCreateCorporation`, the x/group messages, …) *(indexer-computed)* |
 | `message` | object \| null | The decoded message in proto JSON, from the transaction body, the unwrapped authz message, or the proposal's `msg` attribute |
 | `signer` | string \| null | The message's signer: its `signer`, `authority` or `validator_address` field; the executing group policy for `PROPOSAL` |
 | `corporation_id` | string \| null | The acting corporation: the one named by the message's `corporation` field, or whose `policy_address` signs or executes it; `null` for the council and for `END_BLOCK` and `GENESIS` items |
-| `event` | object \| null | `{ "module": string, "type": string }` of the event that produced the item, as emitted; `null` for `GENESIS` |
-| `attributes` | object | The event's attributes as emitted, key to string value, without `module`, `msg`, `msg_index` and `mode`; `{}` for `GENESIS` |
+| `event` | object \| null | `{ "module": string, "type": string }` of the event that produced the item, as emitted; `null` for `GENESIS` and for the expiry of an exchange rate |
+| `attributes` | object | The event's attributes as emitted, key to string value, without `module`, `msg`, `msg_index` and `mode`; `{}` for `GENESIS` and for the expiry of an exchange rate |
 | `entity_type` | enum | Entity changed (list below) |
 | `entity_key` | string | Key of the entity (formats below) |
 | `changes` | object | The response fields of the entity that this item sets, with their values after the item, in the entity's response encoding. For a deletion, the [DeletedMarker](#deletedmarker) fields. For `GENESIS`, the full seeded state |
+| `previous` | object | The values of the keys of `changes` before the item, in the same encoding; `null` for a key that had no value. `{}` for the item that creates the entity (a new row of a reusable key included) and for `GENESIS` *(indexer-computed)* |
 
 `event.module` is the event's `module` attribute. The poa events and the SDK events carry none: the indexer sets `poa`, `group`, `feegrant`, `bank`, `staking` or `slashing`. `msg` and `msg_type_url` never name a message that the node did not process: end-block and genesis changes have none, and the indexer MUST NOT invent one.
 
@@ -833,11 +998,11 @@ One change to one entity, produced from one event (with the changes the indexer 
 
 ###### VT Summary Envelope
 
-The `trust_data` field that some methods add to an object that carries a `vs_id` is a resolver result for the current identifier of that entry. Its field names are camelCase, as all resolver payloads; value encodings are those of this document. Its fields are the core fields of the [Resolve](#idx-vt-qry-1-resolve) response under the same names and types (schema [`response.schema.json`](./schemas/v5/vt/response.schema.json), `$defs/TrustData`).
+The `trust_data` field that the methods of [`trust_data` query parameter](#trust_data-query-parameter) add to an object is a resolver result for the current identifier of the entry evaluated. Its field names are camelCase, as all resolver payloads; value encodings are those of this document. Its fields are the core fields of the [Resolve](#idx-vt-qry-1-resolve) response under the same names and types (schema [`response.schema.json`](./schemas/v5/vt/response.schema.json), `$defs/TrustData`), and the fields of the sections that [`trust_sections`](#trust_sections-query-parameter) requests.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `did` | string | The DID evaluated: the entry's `vid` at the response block |
+| `did` | string | The identifier evaluated: the entry's `vid` at the response block, a DID or another URI ([IDX-VT-EVAL-9]) |
 | `vsId` | string | The entry |
 | `corporationId` | string | Owner of the entry |
 | `match` | enum \| null | `CURRENT`, `FORMER`, or `null` when the DID matches no entry at the evaluated time (see [Identifier History and Matching](#identifier-history-and-matching)). Always `CURRENT` in `trust_data`, which evaluates the entry's current identifier |
@@ -845,10 +1010,16 @@ The `trust_data` field that some methods add to an object that carries a `vs_id`
 | `trusted` | boolean | Overall result of the resolution |
 | `evaluatedAtTime` | timestamp | Evaluated time: the response block's time |
 | `evaluatedAtBlock` | string | The response block |
-| `expiresAtTime` | timestamp \| null | Earliest time at which the result can change without an event |
+| `expiresAtTime` | timestamp \| null | Earliest time at which the result can change without an event or a fetch |
 | `credentials` | array | `trust_data=full` only: the per-credential results, the `credentials` array of the Resolve response |
+| `identity` | object | Section `identity` only: `service` and `controller` ([`trust_sections`](#trust_sections-query-parameter)) |
+| `reasons` | object | Section `reasons` only: `verifiableService` and `credentials` |
+| `services` | array | Section `services` only: as in Resolve, narrowed by `trust_service_types` |
+| `presentations` | array | Section `services` only: as in Resolve |
+| `didDocumentFetchedAtBlock` | string \| null | Section `services` only: as in Resolve |
+| `didDocumentError` | enum \| null | Section `services` only: as in Resolve |
 
-`trust_data=summary` returns every field except `credentials`. `trust_data=full` returns them all.
+`trust_data=summary` returns every field except `credentials` and the section fields. `trust_data=full` adds `credentials`. The section fields are returned for the sections that `trust_sections` names, with either value. `trust_data` reads the persisted evaluation and fetches nothing: `status` is as at a past block ([IDX-VT-EVAL-7]).
 
 ##### Deleted and Expired Entries
 
@@ -881,10 +1052,10 @@ A `REPLACED` entry is kept as a deleted row; the new grant is a new row under th
 
 Rules:
 
-1. **Due entries.** The node treats a `VALIDATED` accreditation whose `effective_until` is at or before the block time, and a digest whose `expires` is, as absent, before its end-block sweep deletes it. The sweep handles at most 1,000 entries per block, oldest first, and can fail for good (`expire_accreditation_skipped`, `expire_digest_skipped`), leaving the entry stored. The indexer MUST end the entry at `effective_until` (digest: `expires`) regardless: `deleted_height` is the first block whose time is at or after it, `swept_height` is the block of the `expire_*` event, `null` until then and `null` for good after a skipped sweep. Note: open point, verifiable-trust-vpr-spec#201 items 3 and 5.
-2. **Ends set in the past.** When a message sets an `effective_until` already reached (`set_accreditation_effective_until`, `validate_onboarding` of a renewal), `deleted_at` is that `effective_until` and `deleted_height` is the block of that message. Note: open point, verifiable-trust-vpr-spec#201 items 4 and 8.
+1. **Due entries.** The node treats a `VALIDATED` accreditation whose `effective_until` is at or before the block time, and a digest whose `expires` is, as absent, before its end-block sweep deletes it. The sweep handles at most 1,000 entries per block, oldest first, and can fail for good (`expire_accreditation_skipped`, `expire_digest_skipped`), leaving the entry stored. The indexer MUST end the entry at `effective_until` (digest: `expires`) regardless: `deleted_height` is the first block whose time is at or after it, `swept_height` is the block of the `expire_*` event, `null` until then and `null` for good after a skipped sweep. Note: node deviation, [Accreditation](https://verana-labs.github.io/verifiable-trust-vpr-spec/#accreditation) expiry and [Digests Module](https://verana-labs.github.io/verifiable-trust-vpr-spec/#digests-module): the node deletes at most 1,000 due entries per block; verifiable-trust-vpr-spec#201 item 3 proposes a bound for the VPR. Note: VPR open point, verifiable-trust-vpr-spec#201 item 5; the VPR also names no failure of the sweep (the node keeps the entry and emits `expire_*_skipped`).
+2. **Ends set in the past.** When a message sets an `effective_until` already reached (`set_accreditation_effective_until`, `validate_onboarding` of a renewal), `deleted_at` is that `effective_until` and `deleted_height` is the block of that message.
 3. **Pending renewals.** A `PENDING` renewal (`onboarding_state` `PENDING`, `effective_from` set) is not swept: it stays listed past `effective_until` until it is validated, withdrawn or revoked.
-4. **Participation deposits.** The node deletes a `ParticipationTrustDeposit` with no event whenever it is empty: `accreditation_ids` empty, `tu`, `fiat_cost` and `unrepaid_slash` zero, `slash_count` zero, and `excluded` false. After applying each batch that changes a participation (an accreditation deletion, `set_participation_exclusion` lifting an exclusion), the indexer MUST test that predicate and mark the deposit deleted with `end_reason` `EMPTIED`. `unrepaid_fiat` is not part of the test. An accreditation that ends by time leaves `accreditation_ids` when its `expire_accreditation` event is processed, as on chain, and never after a skipped sweep. Note: open point, verifiable-trust-vpr-spec#199 item 23.
+4. **Participation deposits.** The node deletes a `ParticipationTrustDeposit` with no event whenever it is empty: `accreditation_ids` empty, `tu`, `fiat_cost` and `unrepaid_slash` zero, `slash_count` zero, and `excluded` false. After applying each batch that changes a participation (an accreditation deletion, `set_participation_exclusion` lifting an exclusion), the indexer MUST test that predicate and mark the deposit deleted with `end_reason` `EMPTIED`. `unrepaid_fiat` is not part of the test. An accreditation that ends by time leaves `accreditation_ids` when its `expire_accreditation` event is processed, as on chain, and never after a skipped sweep (rule 1). Note: node deviation, [ParticipationTrustDeposit](https://verana-labs.github.io/verifiable-trust-vpr-spec/#participationtrustdeposit): the node also requires `fiat_cost` 0, which keeps the ledger invariant; verifiable-trust-vpr-spec#199 item 23 proposes it for the VPR.
 5. **Time-expired entries that stay stored.** These carry `expired` *(indexer-computed)* and are never marked deleted by time:
    - `DelegateAuthorization`, `Sponsorship`, `FeeGrant`: `expiration` set, at or before the evaluated time, and `period` null (with a `period`, the next use starts a new cycle);
    - `ExchangeRateAuthorization`: `expiration` at or before the evaluated time;
@@ -925,7 +1096,7 @@ Flags, each *(indexer-computed)* and evaluated at T:
 | `recognized` | [Recognized](https://verana-labs.github.io/verifiable-trust-spec/#term:recognized) for trust resolution: live, window open, and neither the participation nor the corporation `excluded`. A slash debt does not matter |
 | `excluded_above` | Some validator up the entry's tree has an excluded participation or an excluded corporation ([TR-12](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)) |
 
-The walk for `excluded_above` follows `validator_accreditation_id` from the entry's validator upward, through live and deleted entries (a deleted entry keeps its participation key and validator), and stops at an entry with no validator or at an id already visited. Each visited entry contributes its participation's `excluded` and its corporation's `excluded` at T. The entry's own flags are not part of `excluded_above`. Note: open point, verifiable-trust-vpr-spec#201 item 17.
+The walk for `excluded_above` follows `validator_accreditation_id` from the entry's validator upward, through live and deleted entries (a deleted entry keeps its participation key and validator), and stops at an entry with no validator or at an id already visited. Each visited entry contributes its participation's `excluded` and its corporation's `excluded` at T. The entry's own flags are not part of `excluded_above`. Note: VPR open point, verifiable-trust-vpr-spec#201 item 17.
 
 ##### Identifier History and Matching
 
@@ -933,7 +1104,7 @@ The VPR stores only the current `vid` of a verifiable service entry. The indexer
 
 ###### Identifier history
 
-`vid_history`, one row per (identifier, entry) holding:
+`vid_history`, one row per period during which an entry holds an identifier, in event order (an entry that takes a string back gets a new row), holding:
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -949,7 +1120,7 @@ Sources:
 
 - genesis `verifiable_services[]`: a row with `acquired_at` = the entry's `created`;
 - `create_corporation` (`vs_id`, `vid`) and `register_verifiable_service` (`vs_id`, `vid`): a row with `acquired_at` = `now`;
-- `rotate_verifiable_identifier` (`vs_id`, `former`, `vid`, `transition_until`, `now`): closes the row of `former` (`replaced_at` = `now`, `transition_until`) and opens a row for `vid`.
+- `rotate_verifiable_identifier` (`vs_id`, `former`, `vid`, `transition_until`, `now`): closes the open row of `former` for `vs_id` (`replaced_at` = `now`, `transition_until`) and opens a new row for `vid`, also when an earlier row of (`vid`, `vs_id`) exists.
 
 `ecosystem_vs_history`, one row per (ecosystem, entry) period:
 
@@ -967,11 +1138,11 @@ Sources: genesis `ecosystems[]` (`from` = `created`); `create_ecosystem` (the `v
 
 A change of `Corporation.vs_id` (`update_corporation`) has no transition window; it is part of the corporation's history only.
 
-Identifiers are compared as exact, case-sensitive strings, as the chain compares them. Any normalisation is for search only. Note: open point, verifiable-trust-vpr-spec#202 item 3.
+Identifiers are compared as exact, case-sensitive strings, as the chain compares them. Any normalisation is for search only.
 
 ###### DID lookup
 
-A lookup of a DID d at the evaluated time T returns every entry that matches, each as a `VidMatch`:
+A lookup of a DID d at the evaluated time T returns one `VidMatch` per `vid_history` row that matches:
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -979,18 +1150,20 @@ A lookup of a DID d at the evaluated time T returns every entry that matches, ea
 | `corporation_id` | string | Its owner |
 | `vid` | string | d |
 | `current_vid` | string | The entry's identifier at T |
-| `match` | enum | `CURRENT` when d is the entry's identifier at T; `FORMER` when d was replaced at or before T and T is before its `transition_until` |
+| `match` | enum | `CURRENT` when the row is open at T (`replaced_at` null or after T); `FORMER` when the row's `replaced_at` is at or before T and T is before its `transition_until` |
 | `acquired_at`, `acquired_height`, `replaced_at`, `replaced_height`, `transition_until` | | From the `vid_history` row |
 
-A former identifier whose window has closed matches nothing and is not returned by a lookup; the identifier history method returns it. During a window, one string can match a `FORMER` entry and a `CURRENT` entry at once: the lookup returns both.
+A former identifier whose window has closed matches nothing and is not returned by a lookup; the identifier history method returns it. During a window one string can match several rows, of one entry or of several: the lookup returns each.
 
 ###### Matching per credential
 
-The resolver applies [TR-10](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution) to each credential with the rows of the lookup:
+The resolver applies [TR-10](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution) to each credential with the rows of the lookup. Each row is tested on its own; d matches X when one row of X matches:
 
-- **Anchored schemas** (`DIGEST`, `REVOCABLE_DIGEST`), effective issuance time t: d matches entry X when d is X's current identifier with `acquired_at` at or before t; or d is a former identifier of X with `acquired_at` at or before t, t before `replaced_at`, and T before `transition_until`.
-- **`NO_DIGEST` schemas**: d matches X when it is X's current identifier, except that an identifier X acquired while another entry's window for it is open matches X only once that window has closed; or d is a former identifier of X and T is before its `transition_until`.
+- **Anchored schemas** (`DIGEST`, `REVOCABLE_DIGEST`), effective issuance time t: a `CURRENT` row of X matches when its `acquired_at` is at or before t; a `FORMER` row of X matches when its `acquired_at` is at or before t and t is before its `replaced_at` (T is before its `transition_until`, as the lookup returns it).
+- **`NO_DIGEST` schemas**: a `CURRENT` row of X matches, except that a row X acquired while another entry's window for the string is open matches only once that window has closed; a `FORMER` row of X matches.
 - An ecosystem matches d when d matches its `vs_id` at T, or when its `ecosystem_vs_history` shows a move with T before `transition_until` and d was the former entry's identifier at the block of the move.
+
+Note: this follows [TR-10](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution) literally for an entry that takes back a string it rotated away. The string's current row is acquired at the second registration, so a credential of an anchored schema issued during the first holding matches only through the first row, and stops matching when that row's window closes, although the string is current again.
 
 ###### Channel rule
 
@@ -998,9 +1171,13 @@ For starting an exchange and acting on its first message ([VT-PROTO-8](https://v
 
 ##### Event Map
 
-The indexer builds every entity, history and derived field from the node's events together with the decoded transaction messages and the genesis state. It never diffs ledger state. Event types repeat across modules (`close_epoch` in td and ds, `update_module_parameters` in six modules), so events are identified by (`module`, `type`). poa events carry no `module` attribute and are identified as (`poa`, type). SDK events are identified by type.
+The indexer builds every entity, history and derived field from the node's events together with the decoded transaction messages, the genesis state and the expiry of exchange rates. It never diffs ledger state. Event types repeat across modules (`close_epoch` in td and ds, `update_module_parameters` in six modules), so events are identified by (`module`, `type`). poa events carry no `module` attribute and are identified as (`poa`, type). SDK events are identified by type.
 
-The names, attributes and formats in this section are those of verana-node main at the commit this specification is written against. Where an event lacks a key or a value, the map states where the indexer takes it from.
+The names, attributes and formats in this section are those of the node named in [About this Document](#about-this-document), except where a note names a node change. Where an event lacks a key or a value, the map states where the indexer takes it from.
+
+An `update_module_parameters` event (ac: `update_accreditation_module_parameters`) changes only the parameters named in the decoded message's `keys`: each takes its value from msg `params`, except x/td `tu_decay_rate` ([Get Trust Deposit Params](#idx-td-qry-2-get-trust-deposit-params)), and the others keep theirs. A message without `keys` sets every parameter from its `params`, x/td `tu_decay_rate` included, which such a message carries as the rate in force.
+
+Note: node deviation, Update Module Parameters: the node at the pinned commit takes the full parameter set, and x/td a new rate in a separate `pending_tu_decay_rate`; verana-labs/verana-node#167 makes every module take `keys`.
 
 ###### Event Origin
 
@@ -1009,7 +1186,7 @@ The names, attributes and formats in this section are those of verana-node main 
 | `GENESIS` | State seeded from the genesis `app_state`, before the first block, for the first genesis and an exported one alike. No VPR genesis emits events |
 | `TX` | Events of a transaction message, including the module-call events it causes (`mint_trust_units`, `grant_fee_allowance`, …) and the messages of an `authz` `MsgExec` |
 | `PROPOSAL` | Events of a message executed by a group proposal (corporation or council), re-emitted by x/group in the transaction that executes it, before `cosmos.group.v1.EventExec`; `proposal_id` from that `EventExec` |
-| `END_BLOCK` | Events with `mode` = `EndBlock`: expiry sweeps, epoch boundaries |
+| `END_BLOCK` | Events with `mode` = `EndBlock`: expiry sweeps, epoch boundaries. Also the expiry of an exchange rate, which has no event |
 
 No VPR module emits events at BeginBlock.
 
@@ -1038,7 +1215,7 @@ Notation for the key source: *attr* = an attribute of the event; *msg* = the dec
 | Event | Source | Origin | Entities affected | Entity key and values |
 | --- | --- | --- | --- | --- |
 | `start_onboarding` | `MsgStartOnboarding` | TX, PROPOSAL | `ACCREDITATION` created (`PENDING`); `PARTICIPATION_TRUST_DEPOSIT` created or id added | attr `accreditation_id`, `vs_id`, `schema_id`, `role`, `validator_accreditation_id`, `onboarding_fees`, `onboarding_deposit`, `onboarding_funding_account` (when present), `now`. Validation, issuance and verification fees, `vua_reward_rate`: msg |
-| `renew_onboarding` | `MsgRenewOnboarding` | TX, PROPOSAL | `ACCREDITATION` (`onboarding_state` → `PENDING`) | attr `accreditation_id`; participation: state |
+| `renew_onboarding` | `MsgRenewOnboarding` | TX, PROPOSAL | `ACCREDITATION` (`onboarding_state` → `PENDING`) | attr `accreditation_id`, `onboarding_fees`, `onboarding_deposit`, `onboarding_funding_account` (when present), `now`; participation: state |
 | `validate_onboarding` | `MsgValidateOnboarding` | TX, PROPOSAL | `ACCREDITATION` (→ `VALIDATED`, window) | attr `accreditation_id`, `effective_from`, `effective_until`, `onboarding_exp`, `validator_fees`, `validator_funding_account` (when present), `validator_deposit`, `applicant_deposit`, `now`. Fees, discounts, `onboarding_summary_digest`: msg. Participation: state |
 | `withdraw_onboarding_request` | `MsgWithdrawOnboardingRequest` | TX, PROPOSAL | `ACCREDITATION` deleted (`outcome` = `deleted`) or back to `VALIDATED` (`validated`); `PARTICIPATION_TRUST_DEPOSIT` (may be emptied) | attr `accreditation_id`, `vs_id`, `schema_id`, `role`, `outcome` |
 | `create_root_accreditation` | `MsgCreateRootAccreditation` | TX, PROPOSAL | `ACCREDITATION` created (`ECOSYSTEM`, `VALIDATED`); `CREDENTIAL_SCHEMA` (`root_accreditation_ids`); `PARTICIPATION_TRUST_DEPOSIT` | attr `accreditation_id`, `schema_id`, `vs_id`, `now`. `effective_from`: attr when defaulted, else msg. `effective_until`, fees: msg |
@@ -1052,7 +1229,7 @@ Notation for the key source: *attr* = an attribute of the event; *msg* = the dec
 | `credential_presentation` | `MsgRecordCredentialPresentation` | TX | `EXCHANGE_RECORD` created | attr `exchange_id`, `schema_id`, `verifier_accreditation_id` or `verifier_vs_id`, `issuer_accreditation_id` or `issuer_vs_id`, `vua_issuer_accreditation_id`, `presentation_digest`, `now`. Payer `vs_id`: `verifier_vs_id`, else state `vs_id` of `verifier_accreditation_id`. Signer: msg `signer` |
 | `expire_accreditation` | ac end-block sweep | END_BLOCK | `ACCREDITATION` (`swept_height`; already ended at `effective_until`); `PARTICIPATION_TRUST_DEPOSIT`; `CREDENTIAL_SCHEMA` for a root | attr `accreditation_id`, `vs_id`, `schema_id`, `role`, `effective_until` |
 | `expire_accreditation_skipped` | ac end-block sweep, failed delete | END_BLOCK | `ACCREDITATION` (stays stored, ended at `effective_until`, `swept_height` null) | attr `accreditation_id`, `error` |
-| `update_accreditation_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `ac` | msg |
+| `update_accreditation_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `ac` | msg `keys` and `params` |
 
 The two exchange events never carry `msg`: the node refuses them on the group path, so they always come from a transaction signed by a VS account.
 
@@ -1073,7 +1250,7 @@ The two exchange events never carry `msg`: the node refuses them on the group pa
 | `create_credential_schema` | `MsgCreateCredentialSchema` | TX, PROPOSAL | `CREDENTIAL_SCHEMA` created | attr `schema_id`, `json_schema`, `now`; `credential_anchoring` only when defaulted. `ecosystem_id` and every other field: msg |
 | `update_credential_schema` | `MsgUpdateCredentialSchema` | TX, PROPOSAL | `CREDENTIAL_SCHEMA` | attr `schema_id` and the full post-update values: the five `*_accreditation_validity_period` (days), `presentation_validity_period` (seconds), `verifier_credential_schema_ids` (comma-joined; absent = empty list) |
 | `archive_credential_schema` | `MsgArchiveCredentialSchema` | TX, PROPOSAL | `CREDENTIAL_SCHEMA` (`archived`) | attr `schema_id`; direction: msg `archive` |
-| `update_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `cs` | msg |
+| `update_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `cs` | msg `keys` and `params` |
 
 **de**: `/verana.de.v1.`
 
@@ -1095,7 +1272,7 @@ The `remaining_spend` carried by `set_vs_account_authorization` is a value at th
 
 | Event | Source | Origin | Entities affected | Entity key and values |
 | --- | --- | --- | --- | --- |
-| `store_digest` | `MsgStoreDigest` | TX, PROPOSAL | `DIGEST` created (`schema_id` null) | attr `digest`, `vs_id`, `expires`, `now` |
+| `store_digest` | `MsgStoreDigest` | TX, PROPOSAL | `DIGEST` created (`schema_id` `null`) | attr `digest`, `vs_id`, `expires`, `now` |
 | `revoke_digest` | `MsgRevokeDigest` | TX, PROPOSAL | `DIGEST` (`revoked` = `now`) | attr `digest`, `vs_id`, `schema_id`, `accreditation_id` (VS-account path), `now`; revoking corporation: msg `corporation` |
 | `expire_digest` | di end-block sweep; module call of `MsgStoreDigest` or `MsgRecordCredentialIssuance` replacing a due entry (trailing after `credential_issuance`) | END_BLOCK, TX, PROPOSAL | `DIGEST` (`swept_height`; already ended at `expires`) | attr `digest`, `vs_id`, `schema_id`, `expires` |
 | `expire_digest_skipped` | di end-block sweep, failed delete | END_BLOCK | `DIGEST` (stays stored, ended at `expires`, `swept_height` null) | attr `digest`, `error` |
@@ -1106,7 +1283,7 @@ The `remaining_spend` carried by `set_vs_account_authorization` is a value at th
 | --- | --- | --- | --- | --- |
 | `close_epoch` | td end block, epoch boundary | END_BLOCK | `EPOCH` (payout part) | attr `epoch`, `epoch_blocks`, `skipped`; when not skipped `council_payout`, `foundation_payout`, `burned` and the `*_error` attributes |
 | `pay_validator` | td end block, epoch boundary, once per validator | END_BLOCK | `EPOCH`; `VALIDATOR` | attr `epoch`, `validator` (account form), `signed_blocks`, `member_blocks`, `validator_payout`, `payout_error` |
-| `update_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `ds` | msg. The indexer is the only reader of ds params: genesis plus these events |
+| `update_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `ds` | msg `keys` and `params`. The indexer is the only reader of ds params: genesis plus these events |
 
 When the payout of an epoch fails as a whole, the ds events of that epoch are discarded and only td `close_epoch.payout_error` remains.
 
@@ -1129,7 +1306,7 @@ When the payout of an epoch fails as a whole, the ds events of that epoch are di
 | same type, attr `network` = `true` | same message, network path | PROPOSAL | `GOVERNANCE_FRAMEWORK_VERSION` (`active_since`); `NETWORK_GOVERNANCE` (`ngf_acceptance_deadline`) | attr `network`, `gfv_id`, `version`, `active_since`, `acceptance_deadline` |
 | `accept_governance_framework_version` | `MsgAcceptGovernanceFrameworkVersion` | TX, PROPOSAL | network: `CORPORATION` (`accepted_ngf_version`); ecosystem: `ECOSYSTEM_ACCEPTANCE` upserted (`accepted` = `now`) | attr `corporation_id`, `network` or `ecosystem_id`, `version`, `now` |
 | `accept_corporation_governance_framework` | `MsgAcceptCorporationGovernanceFramework` | TX, PROPOSAL | `DELEGATE_AUTHORIZATION` (`accepted_cgf_version`) | attr `corporation_id`, `signer` (the delegate), `version`, `now`; key (`corporation_id`, `signer`). `signer` is emitted as signed (either bech32 case) and is matched to `delegate` by decoded address bytes |
-| `update_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `gf` | msg |
+| `update_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `gf` | msg `keys` and `params` |
 
 **poa**: `/verana.poa.v1.`, no `module` attribute
 
@@ -1147,7 +1324,7 @@ When the payout of an epoch fails as a whole, the ds events of that epoch are di
 | `repay_slash` | `MsgRepaySlash` | TX, PROPOSAL | `TRUST_DEPOSIT`; `PARTICIPATION_TRUST_DEPOSIT` (participation form); `ECOSYSTEM_BAR` when `bar_change` is present | attr `corporation_id`, `vs_id` + `schema_id` + `role` (participation form), `debt_tu`, `debt_fiat`, `repay_amount` + `funding_account` (amount > 0), `ecosystem_id` + `bar_change`, `now` |
 | `set_corporation_exclusion` | `MsgSetCorporationExclusion` | PROPOSAL | `TRUST_DEPOSIT` (`excluded`; created when absent) | attr `corporation_id`, `excluded`, `now` |
 | `close_epoch` | td end block, once per ended epoch (several per block when catching up) | END_BLOCK | `EPOCH`; `MODULE_PARAMS` `td` when `applied_tu_decay_rate` is present | attr `epoch`, `tu_peg_value`, `tu_decay_rate`, `applied_tu_decay_rate`, `payout_error`, `network_gas_price_native`, `network_gas_price_native_target`, `network_gas_price_error` |
-| `update_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `td` | msg; attr `pending_tu_decay_rate` when a pending rate is stored |
+| `update_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `td` | msg `keys` and `params`: the named keys only (all when it carries no `keys`); a named `tu_decay_rate` as the pending rate (a message without `keys` carries the rate in force); attr `pending_tu_decay_rate` when a pending rate is stored |
 
 Epochs are keyed by `epoch`, not by block. Peg value, applied decay rate, gas price and payouts are taken from these events and never recomputed.
 
@@ -1158,18 +1335,23 @@ Epochs are keyed by `epoch`, not by block. Peg value, applied decay rate, gas pr
 | `register_verifiable_service` | `MsgRegisterVerifiableService` | TX, PROPOSAL | `VERIFIABLE_SERVICE` created; `vid_history` | attr `vs_id`, `vid`, `corporation_id`, `vs_account`, `deposit`, `funding_account`, `now`. `vs_account_msg_types`, `vs_account_spend_limit`, `vs_account_fee_spend_limit`, `vs_account_period`: msg |
 | `update_verifiable_service` | `MsgUpdateVerifiableService` | TX, PROPOSAL | `VERIFIABLE_SERVICE` (`vs_account`, terms) | attr `vs_id`, `vs_account` (absent = cleared), `now`; terms: msg; corporation: state |
 | `rotate_verifiable_identifier` | `MsgRotateVerifiableIdentifier` | PROPOSAL | `VERIFIABLE_SERVICE` (`vid`); `vid_history` | attr `vs_id`, `former`, `vid`, `transition_until`, `now` |
-| `update_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `vs` | msg |
+| `update_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `vs` | msg `keys` and `params` |
 
 **xr**: `/verana.xr.v1.`
 
 | Event | Source | Origin | Entities affected | Entity key and values |
 | --- | --- | --- | --- | --- |
 | `create_exchange_rate` | `MsgCreateExchangeRate` | PROPOSAL | `EXCHANGE_RATE` created (`state` false) | attr `xr_id`, `updated`, `expires`; pair, `rate`, `rate_scale`, `validity_duration`: msg |
-| `update_exchange_rate` | `MsgUpdateExchangeRate` | TX; PROPOSAL (with `msg`) when the feeder is a group policy | `EXCHANGE_RATE` (`rate`, `updated`, `expires`) | attr `xr_id`, `updated`, `expires`; `rate` and the feeder (`signer`): msg |
-| `set_exchange_rate_state` | `MsgSetExchangeRateState` | PROPOSAL | `EXCHANGE_RATE` (`state`) | attr `xr_id`; value: msg `state` |
+| `update_exchange_rate` | `MsgUpdateExchangeRate` | TX; PROPOSAL (with `msg`) when the feeder is a group policy | `EXCHANGE_RATE` (`rate`, `updated`, `expires`; `expired` and `usable` when they change) | attr `xr_id`, `updated`, `expires`; `rate` and the feeder (`signer`): msg |
+| `set_exchange_rate_state` | `MsgSetExchangeRateState` | PROPOSAL | `EXCHANGE_RATE` (`state`; `usable` when it changes) | attr `xr_id`; value: msg `state` |
 | `grant_exchange_rate_authorization` | `MsgGrantExchangeRateAuthorization` | PROPOSAL | `EXCHANGE_RATE_AUTHORIZATION` created or replaced | attr `xr_id`, `feeder`; `expiration`, `min_interval`, `max_deviation_bps`: msg |
 | `revoke_exchange_rate_authorization` | `MsgRevokeExchangeRateAuthorization` | PROPOSAL | `EXCHANGE_RATE_AUTHORIZATION` deleted | attr `xr_id`, `feeder` |
-| `update_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `xr` | msg |
+| `update_module_parameters` | `MsgUpdateParams` | PROPOSAL | `MODULE_PARAMS` `xr` | msg `keys` and `params` |
+| (none) | Block time reaching the rate's `expires` | END_BLOCK | `EXCHANGE_RATE` (`expired`; `usable` when it changes) | state `xr_id`, `expires` |
+
+x/xr emits no event when a rate expires. The indexer produces an item for it, on the `EXCHANGE_RATE` entity, at the end of the first block whose block time is at or after the rate's `expires` as stored at the end of that block: once per stored value of `expires`, and none for a value already reached when the rate is seeded from genesis. The item has `origin` `END_BLOCK`, `event` null, `attributes` `{}` and `changes` `{ "expired": true }`, with `"usable": false` added when `state` is `true`. The expiry items of a block come after its end-block events, one per rate, in `xr_id` order. They are linked to no entry, so they are network-scope events ([Subscribe Indexer Events](#idx-indexer-sub-1-subscribe-indexer-events)).
+
+On every other item of a rate, "`expired` and `usable` when they change" compares their values after the item with those before it, `expired` being evaluated both times at the block time of the item's block. An update whose block time is at or after the previous `expires` therefore carries `"expired": false` and `"usable": true`, even when no expiry item came before it, as when the update falls in the block where that `expires` is reached.
 
 **SDK events the indexer consumes**
 
@@ -1178,7 +1360,7 @@ Epochs are keyed by `epoch`, not by block. Peg value, applied decay rate, gas pr
 | `message` (`action`, `sender`, `module`) | Top-level message of a `msg_index`. Absent for inner messages |
 | `cosmos.group.v1.EventCreateGroup`, `EventCreateGroupPolicy`, `EventUpdateGroup`, `EventUpdateGroupPolicy`, `EventSubmitProposal`, `EventVote`, `EventWithdrawProposal`, `EventExec`, `EventProposalPruned`, `EventTallyError`, `EventLeaveGroup` | Corporation and council groups, proposals, votes. Attribute values are JSON-encoded (quoted numbers and enums). Member lists and proposal messages are only in the transaction messages; votes are in `MsgVote`, plus the implicit `VOTE_OPTION_YES` votes of the proposers of a `MsgSubmitProposal` with `EXEC_TRY` (one per entry of `proposers`, each with its `EventVote`). Items: `EventCreateGroup`, `EventUpdateGroup`, `EventCreateGroupPolicy`, `EventUpdateGroupPolicy` and `EventLeaveGroup` produce `GROUP` items (key `group_id`); `EventSubmitProposal`, `EventVote`, `EventWithdrawProposal`, `EventExec`, `EventProposalPruned` and `EventTallyError` produce `GROUP_PROPOSAL` items (key `proposal_id`); corporation and council groups only. `create_corporation` is preceded by `EventCreateGroup`, `EventCreateGroupPolicy`, `EventUpdateGroup` and `EventUpdateGroupPolicy` |
 | x/feegrant `set_feegrant`, `revoke_feegrant`, `use_feegrant`, `update_feegrant` (`granter`, `grantee`) | Presence of the x/feegrant allowance behind a `FeeGrant`, and the only signal of a sponsorship fee allowance (`covers_fees`: granter = sponsor policy, grantee = sponsored policy). `revoke_feegrant` followed by `use_feegrant` for the same pair in a transaction's fee events marks an exhausted allowance. A `revoke_feegrant` or `set_feegrant` with no de event can also come from a granter's own x/feegrant message, which the node does not refuse; such an event changes `allowance_present` only |
-| `tx` (`fee`, `fee_payer`) | Network fee of a transaction and who paid it: signer, fee-granter corporation or sponsor policy. Fees go to the `ds` module account |
+| `tx` (`fee`, `fee_payer`) | Network fee of a transaction and who paid it: signer, fee-granter corporation or sponsor policy. Fees go to the `ds` module account. Served by [List Fee Payments](#idx-de-qry-7-list-fee-payments) for the transactions that name a fee granter |
 | x/bank `transfer`, `coin_spent`, `coin_received`, `burn` | Deposits, escrow and refunds, validator fees, exchange fee transfers to beneficiaries (no VPR event carries those amounts), ds payouts and burns |
 | x/staking `create_validator`, `complete_unbonding` | Validator set changes after poa add and remove |
 | x/slashing `slash` with a `jailed` attribute (a consensus address), and the decoded `/cosmos.slashing.v1beta1.MsgUnjail` | Jail state of a validator; the consensus address is matched through the public key of the decoded `MsgAddValidator` or the genesis validator |
@@ -1195,12 +1377,14 @@ State that changes with no event, and how the indexer handles it:
 | x/feegrant consumption | Proxied. Exhaustion is signalled by `revoke_feegrant` followed by `use_feegrant`; the x/feegrant end-block prune (at most 200 allowances per block) and `MsgPruneAllowances` (`prune_feegrant` names no pair) remove expired allowances silently; both are inferred from `expiration` |
 | ds per-validator block counters of the open epoch | Not served; per-epoch values come from `pay_validator` |
 | Bonded status and tokens of validators (council members without a bonded validator, validators holding tokens without a seat) | Proxied |
-| Time expiry with no sweep: delegate authorizations, sponsorships, fee grants, exchange-rate authorizations, exchange rates, GF acceptance deadlines | Inferred from the stored time and the block time (`expired`, `in_grace`) |
+| Time expiry with no sweep: delegate authorizations, sponsorships, fee grants, exchange-rate authorizations, exchange rates, GF acceptance deadlines | Inferred from the stored time and the block time (`expired`, `in_grace`). The expiry of an exchange rate also produces one `END_BLOCK` item ([Event table](#event-table), xr) |
 | Due accreditations and digests before their sweep | Inferred, see [Deleted and Expired Entries](#deleted-and-expired-entries) |
-| `ParticipationTrustDeposit` deletion | Inferred from the `Empty()` predicate |
+| `ParticipationTrustDeposit` deletion | Inferred from the emptiness test of [Deleted and Expired Entries](#deleted-and-expired-entries), rule 4 |
 | Creations carried by a parent event: the corporation's own `VerifiableService` entry, initial GF version and document of a corporation or ecosystem, `REVOCABLE_DIGEST` digest entries of `credential_issuance`, participation deposits (start onboarding, root and self create, first mint, exclusion), `TrustDeposit` entries (first mint, exclusion), schema `root_accreditation_ids`, `EcosystemBar` entries | Inferred from the parent event in the table. A `credential_issuance` creates a digest only when no live entry exists, which the indexer MUST check itself |
 | Corporation `active_version`, `acceptance_deadline`, `accepted_ngf_version`, and the sponsor cleared by a revoked sponsorship | From the gf and de events listed above |
 | Group membership | From the decoded `MsgUpdateGroupMembers` (transaction or captured proposal), the `MsgCreateCorporation` members and `EventLeaveGroup` (`address`); `EventUpdateGroup` carries no member list |
+| x/group proposal status: accepted or rejected by the end blocker after `voting_period_end`; aborted when the policy is updated | Inferred, see [List Proposals](#idx-gr-qry-3-list-proposals) (`status`) |
+| `json_schema` `$id` and `json_schema_id` of every schema on a restart under a new chain-id | Applied when the exported genesis is seeded ([Credential Schema methods](#credential-schema-methods)) |
 | Genesis state of every module | Seeded with origin `GENESIS` |
 
 ##### Membership by Verifiable Service Entry
@@ -1229,18 +1413,18 @@ Filters by `vs_ids` (and `vids`, resolved to entries at the event's block) selec
 
 ##### Chain-Proxied Fields
 
-Running balances change with no event. The indexer MUST NOT historise them. It serves them by querying the node at the response block, on the routes below only, passing the height in the `x-cosmos-block-height` header.
+Running balances change with no event: the node computes each debit and cycle reset when a message runs ([AUTHZ-CHECK-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#authz-check-1-delegate-authorization-checks), [AUTHZ-CHECK-3](https://verana-labs.github.io/verifiable-trust-vpr-spec/#authz-check-3-vs-account-authorization-checks), [FUND-CHECK-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#fund-check-1-debit)), and x/feegrant does so when a fee is paid. The indexer serves them from the node rather than re-computing them, so that the value served is the one the node acts on. It serves them by querying the node at the response block, on the routes below only, passing the height in the `x-cosmos-block-height` header.
 
 | Field | Entity | Route |
 | --- | --- | --- |
 | `budget` (`spend_limit`, `remaining_spend`, `expiration`) | `VerifiableService` | `GET /vs/v1/get?id={vs_id}` (the node shows a finished cycle as reset) |
-| `remaining_spend`, `expiration` | `DelegateAuthorization` | `GET /de/v1/authz/get?corporation_id={corporation_id}&delegate={delegate}` (stored values, a finished cycle not reset) |
-| `remaining_spend`, `expiration` | `Sponsorship` | `GET /de/v1/sponsorship/get?sponsor_corporation_id={id}&sponsored_corporation_id={id}` (stored values, a finished cycle not reset) |
+| `remaining_spend`; `expiration` when `period` is set | `DelegateAuthorization` | `GET /de/v1/authz/get?corporation_id={corporation_id}&delegate={delegate}` (stored values, a finished cycle not reset) |
+| `remaining_spend`; `expiration` when `period` is set | `Sponsorship` | `GET /de/v1/sponsorship/get?sponsor_corporation_id={id}&sponsored_corporation_id={id}` (stored values, a finished cycle not reset) |
 | `allowance` (the x/feegrant allowance object) | `FeeGrant` | `GET /cosmos/feegrant/v1beta1/allowance/{granter}/{grantee}`, granter = the grantor corporation's `policy_address` |
 | beneficiaries | [Find Beneficiaries](#idx-ac-qry-4-find-beneficiaries) | `GET /ac/v1/beneficiaries` |
 | `members_without_validator`, `validators_without_seat` | Council ([Get Council](#idx-council-qry-1-get-council)) | `GET /poa/v1/council` (the node reads each validator's bonded status and tokens) |
 
-When the node cannot answer for that block (state pruned, node unreachable) or holds no such entry at that block, the field is `null` and the response is still HTTP 200; [Find Beneficiaries](#idx-ac-qry-4-find-beneficiaries) states its own NotFound case. Proxied datetimes keep the node's rendering, sub-second part included ([Datetime](#datetime)). The budget and sponsorship rows serve the values the node stores or shows, not a recomputed cycle. Note: open point, verifiable-trust-vpr-spec#200 item 24. The terms of a grant (`spend_limit`, `period`, `msg_types`) are indexed from events and are never proxied. ds has no query service: its counters are not served. Note: open point, verifiable-trust-vpr-spec#203 item 8.
+When the node cannot answer for that block (state pruned, node unreachable) or holds no such entry at that block, the field is `null` and the response is still HTTP 200; [Find Beneficiaries](#idx-ac-qry-4-find-beneficiaries) states its own NotFound case. Proxied datetimes keep the node's rendering, sub-second part included ([Datetime](#datetime)). The budget and sponsorship rows serve the values the node stores or shows, not a recomputed cycle. Note: VPR open point, verifiable-trust-vpr-spec#200 item 24. The terms of a grant (`spend_limit`, `period`, `msg_types`) are indexed from events and are never proxied. ds has no query service: its counters are not served. Note: VPR open point, verifiable-trust-vpr-spec#203 item 8.
 
 Deployment requirement: an indexer that serves proxied fields or Find Beneficiaries for past blocks MUST query a node that keeps state for those blocks (an archive node). Without one, these fields are `null` for any block the node no longer holds.
 
@@ -1267,15 +1451,21 @@ The `VerifiableService` object returned by these methods carries:
 | `former_vids` | object[] | *(indexer-computed)* The entry's former identifiers whose transition window is open at the response block: the `vid_history` rows of the entry with `replaced_at` set and `transition_until` after the response block's time, each with `vid`, `acquired_at`, `acquired_height`, `replaced_at`, `replaced_height`, `transition_until`; newest first |
 | `roles` | object[] | *(indexer-computed)* One item per live [ParticipationTrustDeposit](https://verana-labs.github.io/verifiable-trust-vpr-spec/#participationtrustdeposit) of the entry at the response block: `schema_id`, `ecosystem_id`, `role` (`AccreditationRole` name), `accreditation_ids` (as stored on chain); ordered by `schema_id`, then `role` |
 | `budget` | object \| null | *(proxied)* The entry's [VsAccountBudget](https://verana-labs.github.io/verifiable-trust-vpr-spec/#vsaccountbudget) (`vs_id`, `spend_limit`, `remaining_spend`, `expiration`), see [Chain-Proxied Fields](#chain-proxied-fields); `null` when the entry has no budget or the node cannot answer for the response block |
+| `fee_allowance` | [FeeGrant](#idx-de-qry-3-list-fee-grants) \| null | *(indexer-computed)* The live `FeeGrant` of `kind` `VS_ACCOUNT` keyed (`corporation_id`, `vs_account`) at the response block, as [List Fee Grants](#idx-de-qry-3-list-fee-grants) returns it, `vs_ids`, `allowance` and `available_fee_spend` included. The entries of the corporation that share this `vs_account` share the grant: its `spend_limit` is the sum of their `fee_spend_limit`, and `vs_ids` lists those that contribute. `null` when `vs_account` is `""` or no such grant is live |
+| `issued` | number | *(indexer-computed)* `credential_issuance` records whose issuer entry is this entry: the record's `issuer_vs_id`, or the `vs_id` of its `issuer_accreditation_id` (the `issuer` of [Get Exchange Record](#idx-ex-qry-1-get-exchange-record)) |
+| `verified` | number | *(indexer-computed)* `credential_presentation` records whose verifier entry is this entry: the record's `verifier_vs_id`, or the `vs_id` of its `verifier_accreditation_id` (the `verifier` of [Get Exchange Record](#idx-ex-qry-1-get-exchange-record)) |
+| `resolved_names` | object \| null | *(indexer-computed)* The [resolved names](#resolved-names) of the entry at the response block |
 | `trust_data` | object | Present only when requested, see [`trust_data` query parameter](#trust_data-query-parameter) and [VT Summary Envelope](#vt-summary-envelope) |
+
+`issued` and `verified` count every record at or before the response block, as the counters of [Standard List Filters](#standard-list-filters) do, entry-less issuers and verifiers included. Each event carries exactly one of its two issuer references, and a presentation exactly one of its two verifier references, so a record counts for one entry.
 
 Sources of the on-chain fields:
 
 - `register_verifiable_service`: `id` = `vs_id`, `corporation_id`, `vid`, `vs_account` (absent = `""`), `created` = `now`. When the decoded message's `vs_account_msg_types` is non-empty, `msg_types` = `vs_account_msg_types`, `fee_spend_limit` = `vs_account_fee_spend_limit`, `period` = `vs_account_period`; otherwise `[]`, `[]`, `null`.
-- `create_corporation`: the corporation's own entry, which emits no `register_verifiable_service`. Same rules with `vs_id`, `corporation_id`, `vid`, `vs_account`, `now` from the event and the configuration from the decoded `MsgCreateCorporation` (`vs_account_msg_types`, `vs_account_fee_spend_limit`, `vs_account_period`). Note: open point, verifiable-trust-vpr-spec#204 item 17.
+- `create_corporation`: the corporation's own entry, which emits no `register_verifiable_service`. Same rules with `vs_id`, `corporation_id`, `vid`, `vs_account`, `now` from the event and the configuration from the decoded `MsgCreateCorporation` (`vs_account_msg_types`, `vs_account_fee_spend_limit`, `vs_account_period`). Note: VPR open point, verifiable-trust-vpr-spec#204 item 17.
 - `update_verifiable_service`: `vs_account` = the attribute (absent = cleared, `""`). When the new `vs_account` is empty or the decoded message's `vs_account_msg_types` is empty, the configuration is cleared (`[]`, `[]`, `null`); otherwise it is replaced by the message's. The event has no `corporation_id`: the owner is the indexed owner of `vs_id`.
 - `rotate_verifiable_identifier`: `vid` = the attribute `vid`; the `vid_history` rows per [Identifier history](#identifier-history).
-- Genesis `verifiable_services[]`: every field as exported, `created` included. Note: open point, verifiable-trust-vpr-spec#203 item 11.
+- Genesis `verifiable_services[]`: every field as exported, `created` included. Note: VPR open point, verifiable-trust-vpr-spec#203 item 11.
 
 The `remaining_spend` that `set_vs_account_authorization` carries is not served (see [Chain-Proxied Fields](#chain-proxied-fields)).
 
@@ -1283,13 +1473,15 @@ The `remaining_spend` that `set_vs_account_authorization` carries is not served 
 
 `GET /v5/verifiable-service/get/{id}`, `GET /v5/verifiable-service/get?vid=`
 
-Retrieve one verifiable service entry by its id, or by an identifier string. By identifier, the method returns the entry whose current `vid` is the string and every entry for which the string is a former identifier still inside its transition window: during a window, one string can identify two entries. *Aligned with VPR [[MOD-VS-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-vs-qry-1-get-verifiable-service).*
+Retrieve one verifiable service entry by its id, or by an identifier string. By identifier, the method returns the entry whose current `vid` is the string and every entry for which the string is a former identifier still inside its transition window: during a window, one string can identify several entries, and the entry that holds it can also be listed, for an earlier period, among the former holders. *Aligned with VPR [[MOD-VS-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-vs-qry-1-get-verifiable-service).*
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` (path) | uint64 | conditional | The entry id. Exactly one of `id` and `vid` |
 | `vid` (query) | string | conditional | An identifier string, URL-encoded, compared exactly as stored. Exactly one of `id` and `vid` |
 | `trust_data` (query) | enum | no | `summary` \| `full`, see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` (query) | enum[] | no | Sections added to `trust_data`, see [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` (query) | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
 
 **Response by id:** `{ verifiable_service: VerifiableService, block_height }`.
 
@@ -1302,9 +1494,7 @@ A former identifier whose window has closed matches nothing here; [Get Identifie
 
 **Errors:** 400 when both or neither of `id` and `vid` are given, or `id` is `0`. 404 when no entry has that id at the response block, or when the string has neither a current holder nor a former holder with an open window.
 
-Note: open point, verifiable-trust-vpr-spec#202 item 3.
-Note: open point, verifiable-trust-vpr-spec#204 item 14.
-Note: open point, verifiable-trust-vpr-spec#200 item 24.
+Note: VPR open point, verifiable-trust-vpr-spec#200 item 24.
 
 **Example.** `GET /v5/verifiable-service/get/7` with `At-Block-Height: 12001`:
 
@@ -1336,7 +1526,15 @@ Note: open point, verifiable-trust-vpr-spec#200 item 24.
     "roles": [
       { "schema_id": "3", "ecosystem_id": "2", "role": "HOLDER", "accreditation_ids": ["7"] }
     ],
-    "budget": null
+    "budget": null,
+    "fee_allowance": null,
+    "issued": 1,
+    "verified": 0,
+    "resolved_names": {
+      "service_name": "Zenith Repairs",
+      "controller_name": "Zenith Repairs",
+      "controller_kind": "ORGANIZATION"
+    }
   },
   "block_height": "12001"
 }
@@ -1382,10 +1580,14 @@ Retrieve a paginated, filtered list of verifiable service entries. The chain lis
 | `schema_id` | uint64 | no | Entries with a live participation or a live accreditation under this schema |
 | `ecosystem_id` | uint64 | no | Entries with a live participation or a live accreditation under a schema of this ecosystem, or that are the ecosystem's `vs_id` |
 | `has_accreditations` | boolean | no | `true`: entries with at least one live `Accreditation` entry; `false`: entries with none |
+| `q` | string | no | Text search on the [resolved names](#resolved-names) and the identifier of the entry, as defined there |
+| `trusted` | boolean | no | Filter on the trust result of the entry's current identifier, see the [`trusted` filter](#trust_data-query-parameter) |
 | `modified_after` | timestamp | no | Entries whose `modified` is strictly after this time |
 | `trust_data` | enum | no | `summary` \| `full`, see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
 
-Supports pagination through `max_id`, `min_id`, `limit` and `sort`, as explained in [Pagination](#pagination).
+Filters combine with AND and are evaluated at the response block. Supports pagination through `max_id`, `min_id`, `limit` and `sort`, as explained in [Pagination](#pagination).
 
 **Response:** `{ verifiable_services: VerifiableService[], block_height }`, each as in [Get Verifiable Service](#idx-vs-qry-1-get-verifiable-service).
 
@@ -1442,6 +1644,7 @@ A `trigger_resolver` item has `changes` `{}`: it signals that the DID material o
       "proposal_id": "2",
       "msg": "MsgRotateVerifiableIdentifier",
       "msg_type_url": "/verana.vs.v1.MsgRotateVerifiableIdentifier",
+      "msg_type": null,
       "message": {
         "signer": "verana1f6fyc0ptxh7padqr3hnrw6sm8wjfr93w6cgv39jwm00nd6kh08esdak22l",
         "vs_id": "7",
@@ -1463,6 +1666,10 @@ A `trigger_resolver` item has `changes` `{}`: it signals that the DID material o
       "changes": {
         "vid": "did:web:zenith.demos.testnet.verana.network",
         "modified": "2026-12-01T13:53:20Z"
+      },
+      "previous": {
+        "vid": "did:web:zenith-repairs.demos.testnet.verana.network",
+        "modified": "2026-12-01T06:40:00Z"
       }
     }
   ]
@@ -1477,7 +1684,7 @@ Retrieve the vs module parameters in force at the response block. *Aligned with 
 
 (No method-specific parameters.)
 
-**Response:** `{ params: { vs_registration_deposit, ecosystem_creation_deposit, vid_rotation_max_transition, vs_account_fee_period }, block_height }`. `vs_registration_deposit` and `ecosystem_creation_deposit` are decimal strings in minor units of `main_fiat_currency`; the two durations are `"<seconds>s"`. Source: genesis, then the `params` of the decoded message of each (`vs`, `update_module_parameters`) event, which replace the whole set.
+**Response:** `{ params: { vs_registration_deposit, ecosystem_creation_deposit, vid_rotation_max_transition, vs_account_fee_period }, block_height }`. `vs_registration_deposit` and `ecosystem_creation_deposit` are decimal strings in minor units of `main_fiat_currency`; the two durations are `"<seconds>s"`. Source: genesis, then each (`vs`, `update_module_parameters`) event: the parameters named in its decoded message's `keys` (all of them when it carries no `keys`) take their values from its `params`.
 
 #### [IDX-VS-QRY-5] Get Identifier History
 
@@ -1490,7 +1697,7 @@ Retrieve the `vid_history` rows of one identifier string (every entry that has h
 | `vid` | string | conditional | An identifier string, compared exactly. Exactly one of `vid` and `vs_id` |
 | `vs_id` | uint64 | conditional | An entry. Exactly one of `vid` and `vs_id` |
 
-**Response:** `{ rows: IdentifierHistoryRow[], block_height }`, ordered by `acquired_height` ascending, then `vs_id`. Every row known at the response block is returned; the result is not paginated (a string or an entry has few rows). Each row carries the fields of [Identifier history](#identifier-history) (`vid`, `vs_id`, `acquired_at`, `acquired_height`, `replaced_at`, `replaced_height`, `transition_until`) plus:
+**Response:** `{ rows: IdentifierHistoryRow[], block_height }`, ordered by `acquired_height` ascending, then `vs_id`, then event order. A string an entry held twice has one row per period. Every row known at the response block is returned; the result is not paginated (a string or an entry has few rows). Each row carries the fields of [Identifier history](#identifier-history) (`vid`, `vs_id`, `acquired_at`, `acquired_height`, `replaced_at`, `replaced_height`, `transition_until`) plus:
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -1549,7 +1756,7 @@ The `Corporation` object returned by these methods carries:
 | `created` | timestamp | Creation time |
 | `language` | string | Primary language tag, immutable |
 | `active_version` | number | Active CGF version |
-| `sponsor_corporation_id` | string | Elected sponsor, `"0"` when none |
+| `sponsor_corporation_id` | string \| null | Elected sponsor, `null` when none |
 | `accepted_ngf_version` | number | NGF version the corporation accepted |
 | `acceptance_deadline` | timestamp \| null | End of the grace period of the last CGF activation |
 | `vs_id` | string | The corporation's own verifiable service entry |
@@ -1559,21 +1766,26 @@ The `Corporation` object returned by these methods carries:
 | `council_member` | boolean | *(indexer-computed)* `policy_address` is a member of the council group (the group whose policy is the `council_account`) at the response block, from the decoded `MsgUpdateGroupMembers` of that group and genesis |
 | `ngf_pending` | boolean | *(indexer-computed)* `accepted_ngf_version` differs from the NGF version in force at the response block |
 | `ngf_in_grace` | boolean | *(indexer-computed)* `ngf_pending`, and the response block's time is before the `ngf_acceptance_deadline` ([GF-CHECK-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#gf-check-1-network-governance-framework-acceptance) step 2) |
-| `sponsorship_active` | boolean | *(indexer-computed)* `sponsor_corporation_id` is not `"0"` and the `Sponsorship` (`sponsor_corporation_id`, `id`) is `active` as [Get Sponsorship](#idx-de-qry-4-get-sponsorship) defines it |
+| `sponsorship_active` | boolean | *(indexer-computed)* `sponsor_corporation_id` is not `null` and the `Sponsorship` (`sponsor_corporation_id`, `id`) is `active` as [Get Sponsorship](#idx-de-qry-4-get-sponsorship) defines it |
 | `verifiable_service_count` | number | *(indexer-computed)* Entries owned by the corporation |
 | `controlled_ecosystem_ids` | string[] | *(indexer-computed)* Ecosystems whose `vs_id` entry the corporation owns |
 | `accreditations`, `accreditations_ecosystem`, `accreditations_issuer_grantor`, `accreditations_issuer`, `accreditations_verifier_grantor`, `accreditations_verifier`, `accreditations_holder` | number | *(indexer-computed)* Active `Accreditation` entries of the corporation's entries, in total and per role, per [Active Accreditation Count Semantics](#active-accreditation-count-semantics) |
 | `participations`, `participations_ecosystem`, `participations_issuer_grantor`, `participations_issuer`, `participations_verifier_grantor`, `participations_verifier`, `participations_holder` | number | *(indexer-computed)* Live `ParticipationTrustDeposit` entries of the corporation's entries, in total and per role, per [Participation counts](#participation-counts) |
+| `group` | object | *(indexer-computed)* Summary of the corporation's group at the response block, from [Get Corporation Group](#idx-gr-qry-1-get-corporation-group): `member_count` (number, the length of its `members`), `total_weight` (decimal string), `decision_policy` (the `decision_policy` of its policy, proto JSON with its `@type`) |
+| `open_proposals` | number | *(indexer-computed)* Proposals whose `group_policy_address` is `policy_address`, with `status` `PROPOSAL_STATUS_SUBMITTED` at the response block and `voting_period_end` after T: those that can still receive votes, `x/group` refusing a vote after `voting_period_end` ([List Proposals](#idx-gr-qry-3-list-proposals)) |
+| `delegate_count` | number | *(indexer-computed)* Live `DelegateAuthorization` entries of the corporation at the response block, expired ones included: the entries [List Delegate Authorizations](#idx-de-qry-1-list-delegate-authorizations) returns for its `corporation_id` |
+| `pending_validations` | number | *(indexer-computed)* The validation tasks of the corporation at the response block, as [Pending Flat](#idx-ac-qry-5-pending-flat) defines them: the sum of its `pending_tasks` over every ecosystem |
 | `trust_deposit` | [TrustDepositSummary](#trustdepositsummary) \| null | The corporation's trust deposit |
 | `versions` | GovernanceFrameworkVersion[] | The CGF versions, as in [Get Governance Framework Version](#idx-gf-qry-1-get-governance-framework-version), per `gf_data` |
+| `resolved_names` | object \| null | *(indexer-computed)* The [resolved names](#resolved-names) of `vs_id` at the response block |
 | `trust_data` | object | Present only when requested ([VT Summary Envelope](#vt-summary-envelope)), for the identifier of `vs_id` |
 
 Sources of the on-chain fields:
 
-- `create_corporation`: `id` = `corporation_id`, `policy_address`, `accepted_ngf_version`, `vs_id`, `created` = `now`; `language` from the decoded message; `active_version` 1, `sponsor_corporation_id` `"0"`, `acceptance_deadline` null. The same batch creates the corporation's own verifiable service entry ([Verifiable Service methods](#verifiable-service-methods)) and CGF version 1 with its document ([Governance Framework methods](#governance-framework-methods)), which have no event of their own.
+- `create_corporation`: `id` = `corporation_id`, `policy_address`, `accepted_ngf_version`, `vs_id`, `created` = `now`; `language` from the decoded message; `active_version` 1, `sponsor_corporation_id` `null`, `acceptance_deadline` null. The same batch creates the corporation's own verifiable service entry ([Verifiable Service methods](#verifiable-service-methods)) and CGF version 1 with its document ([Governance Framework methods](#governance-framework-methods)), which have no event of their own.
 - `update_corporation`: `vs_id`. A change of `vs_id` opens no transition window.
-- `set_sponsor`: `sponsor_corporation_id` = the decoded message's `sponsor_corporation_id` (`0` clears it); the event carries no value.
-- `revoke_sponsorship` with `sponsor_cleared` = `true`: `sponsor_corporation_id` of the `sponsored_corporation_id` becomes `"0"`.
+- `set_sponsor`: `sponsor_corporation_id` = the decoded message's `sponsor_corporation_id` (`0` clears it to `null`); the event carries no value.
+- `revoke_sponsorship` with `sponsor_cleared` = `true`: `sponsor_corporation_id` of the `sponsored_corporation_id` becomes `null`.
 - `increase_active_governance_framework_version` without `ecosystem_id` and without `network`: `active_version` = `version`, `acceptance_deadline` = `acceptance_deadline`.
 - `accept_governance_framework_version` with `network` = `true`: `accepted_ngf_version` = `version`.
 - Genesis `corporations[]`.
@@ -1590,12 +1802,12 @@ Retrieve one corporation. *Aligned with VPR [[MOD-CO-QRY-1]](https://verana-labs
 | `gf_data` | enum | no | `NONE` \| `ACTIVE_ONLY` \| `ALL`: CGF versions returned in `versions` (none, the active version only, all versions in version order). Default `ACTIVE_ONLY` |
 | `preferred_language` | string | no | Return one document per version: the one in this language, else in the corporation's `language`, else the earliest. Without it, every document |
 | `trust_data` | enum | no | `summary` \| `full`, see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
 
 **Response:** `{ corporation: Corporation, block_height }`. With `gf_data` = `NONE`, `versions` is omitted.
 
 **Errors:** 404 when no corporation has that id at the response block.
-
-Note: open point, verifiable-trust-vpr-spec#204 item 2.
 
 **Example.** `GET /v5/corporation/get/3?gf_data=NONE` with `At-Block-Height: 17281`:
 
@@ -1604,17 +1816,17 @@ Note: open point, verifiable-trust-vpr-spec#204 item 2.
   "corporation": {
     "id": "3",
     "policy_address": "verana17pmq7hp4upvmmveqexzuhzu64v36re3w3447n7dt46uwp594wtps7npxm4",
-    "created": "2026-12-01T05:00:00Z",
+    "created": "2026-12-01T00:00:00Z",
     "language": "en",
     "active_version": 1,
-    "sponsor_corporation_id": "0",
+    "sponsor_corporation_id": null,
     "accepted_ngf_version": 1,
     "acceptance_deadline": null,
     "vs_id": "6",
     "vid": "did:web:helvetia-trust.demos.testnet.verana.network",
-    "modified": "2026-12-01T05:00:00Z",
+    "modified": "2026-12-01T00:00:00Z",
     "group_id": "4",
-    "council_member": false,
+    "council_member": true,
     "ngf_pending": false,
     "ngf_in_grace": false,
     "sponsorship_active": false,
@@ -1634,6 +1846,18 @@ Note: open point, verifiable-trust-vpr-spec#204 item 2.
     "participations_verifier_grantor": 0,
     "participations_verifier": 0,
     "participations_holder": 0,
+    "group": {
+      "member_count": 1,
+      "total_weight": "1",
+      "decision_policy": {
+        "@type": "/cosmos.group.v1.ThresholdDecisionPolicy",
+        "threshold": "1",
+        "windows": { "voting_period": "3600s", "min_execution_period": "0s" }
+      }
+    },
+    "open_proposals": 0,
+    "delegate_count": 0,
+    "pending_validations": 0,
     "trust_deposit": {
       "corporation_id": "3",
       "tu": "0.050000000000000000",
@@ -1645,6 +1869,11 @@ Note: open point, verifiable-trust-vpr-spec#204 item 2.
       "slash_count": 0,
       "excluded": false,
       "barred": false
+    },
+    "resolved_names": {
+      "service_name": "Helvetia Trust",
+      "controller_name": "Helvetia Trust",
+      "controller_kind": "ORGANIZATION"
     }
   },
   "block_height": "17281"
@@ -1670,19 +1899,21 @@ Retrieve a paginated, filtered list of corporations. The chain has no list query
 | `barred` | boolean | no | Filter on `trust_deposit.barred`; a corporation with no `TrustDeposit` is not barred |
 | `excluded` | boolean | no | Filter on `trust_deposit.excluded` |
 | `ngf_pending` | boolean | no | `true`: corporations that have not accepted the NGF version in force (`ngf_pending`) |
+| `q` | string | no | Text search on the [resolved names](#resolved-names) and the identifier of the corporation's `vs_id`, as defined there |
+| `trusted` | boolean | no | Filter on the trust result of the current identifier of `vs_id`, see the [`trusted` filter](#trust_data-query-parameter) |
 | `modified_after` | timestamp | no | Corporations whose `modified` is strictly after this time |
 | `trust_data` | enum | no | `summary` \| `full`, see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
 | `cursor` | string | no | With `sort` on `tu`: the `next_cursor` of the previous page |
 
-Supports pagination through `max_id`, `min_id`, `limit` and `sort`, as explained in [Pagination](#pagination). In addition, `tu` is a declared sort column ([`sort` query parameter](#sort-query-parameter)): `sort=tu`, `sort=%2Btu` or `sort=-tu` orders corporations by `trust_deposit.tu` (no deposit counts as 0), ties by `id` in the same direction, and pages with `cursor` / `next_cursor`. This order serves trust-deposit rankings.
+Filters combine with AND and are evaluated at the response block. Supports pagination through `max_id`, `min_id`, `limit` and `sort`, as explained in [Pagination](#pagination). In addition, `tu` is a declared sort column ([`sort` query parameter](#sort-query-parameter)): `sort=tu`, `sort=%2Btu` or `sort=-tu` orders corporations by `trust_deposit.tu` (no deposit counts as 0), ties by `id` in the same direction, and pages with `cursor` / `next_cursor`. This order serves trust-deposit rankings.
 
 **Response:** `{ corporations: Corporation[], block_height }`, each as in [Get Corporation](#idx-co-qry-1-get-corporation); with `sort` on `tu`, also `next_cursor`.
 
 **Errors:** 400 when `policy_address` has more than 64 entries or an invalid address, or when `cursor` is used without `sort` on `tu` or does not match the request.
 
 > Use case for `policy_address`: a client that knows the x/group policy accounts an account can act for (from `GroupsByMember` and `GroupPoliciesByGroup`, or [List Corporations By Member](#idx-gr-qry-2-list-corporations-by-member)) resolves them to corporations in one call. The delegate-side counterpart is [List Delegate Authorizations](#idx-de-qry-1-list-delegate-authorizations) with `delegate`.
-
-Note: open point, verifiable-trust-vpr-spec#204 item 18.
 
 #### [IDX-CO-QRY-3] Get Corporation History
 
@@ -1744,13 +1975,16 @@ The `Ecosystem` object returned by these methods carries:
 | `barred_corporations` | number | *(indexer-computed)* Live `EcosystemBar` entries of the ecosystem |
 | `active_schemas`, `archived_schemas` | number | *(indexer-computed)* Credential schemas of the ecosystem, not archived and archived |
 | counters | number, `tu` decimal | *(indexer-computed)* The `Ecosystem` counter fields of [Standard List Filters](#standard-list-filters), scoped to the schemas of the ecosystem: `accreditations` and its per-role fields ([Active Accreditation Count Semantics](#active-accreditation-count-semantics)), `participations` and its per-role fields ([Participation counts](#participation-counts)), `tu`, `issued`, `verified`, `ecosystem_slash_events` |
+| `fiat_value` | string (decimal) | *(indexer-computed)* `tu` × `tu_peg_value` in force at the response block, rounded down to 18 fractional digits, as in [TrustDepositSummary](#trustdepositsummary) |
+| `participant_corporations` | number | *(indexer-computed)* The parties of the ecosystem at the response block: the corporations other than the controller that hold a live `Accreditation` entry or a live `ParticipationTrustDeposit` under one of its schemas. A party is defined as in the pending mode of [List Acceptances](#idx-gf-qry-4-list-acceptances); the parties are the rows of [List Ecosystem Participants](#idx-es-qry-4-list-ecosystem-participants) |
 | `versions` | GovernanceFrameworkVersion[] | The EGF versions, as in [Get Governance Framework Version](#idx-gf-qry-1-get-governance-framework-version), per `gf_data` |
+| `resolved_names` | object \| null | *(indexer-computed)* The [resolved names](#resolved-names) of `vs_id` at the response block |
 | `trust_data` | object | Present only when requested ([VT Summary Envelope](#vt-summary-envelope)), for the identifier of `vs_id` |
 
 Sources of the on-chain fields:
 
 - `create_ecosystem`: `id` = `ecosystem_id`, `created` = `now`; `vs_id` and `language` from the decoded message (the event carries neither); `archived` false, `active_version` 1, `acceptance_deadline` null. The same batch creates EGF version 1 (`gfv_id`) and its document (`gfd_id`) with no gf event. The controller is the indexed owner of the message's `vs_id`.
-- `update_ecosystem`: `vs_id`; closes the open `ecosystem_vs_history` row (`until` = `now`, `transition_until`) and opens one for the new `vs_id`. Note: open point, verifiable-trust-vpr-spec#202 item 7.
+- `update_ecosystem`: `vs_id`; closes the open `ecosystem_vs_history` row (`until` = `now`, `transition_until`) and opens one for the new `vs_id`.
 - `archive_ecosystem`: `archived` = the decoded message's `archive`; the event carries no value.
 - `increase_active_governance_framework_version` with `ecosystem_id`: `active_version` = `version`, `acceptance_deadline` = `acceptance_deadline`.
 - Genesis `ecosystems[]`.
@@ -1767,12 +2001,12 @@ Retrieve one ecosystem. *Aligned with VPR [[MOD-ES-QRY-1]](https://verana-labs.g
 | `gf_data` | enum | no | `NONE` \| `ACTIVE_ONLY` \| `ALL`: EGF versions returned in `versions`. Default `ACTIVE_ONLY` |
 | `preferred_language` | string | no | One document per version: this language, else the ecosystem's `language`, else the earliest. Without it, every document |
 | `trust_data` | enum | no | `summary` \| `full`, see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
 
 **Response:** `{ ecosystem: Ecosystem, block_height }`. With `gf_data` = `NONE`, `versions` is omitted.
 
 **Errors:** 404 when no ecosystem has that id at the response block.
-
-Note: open point, verifiable-trust-vpr-spec#204 item 2.
 
 #### [IDX-ES-QRY-2] List Ecosystems
 
@@ -1793,13 +2027,18 @@ Retrieve a paginated, filtered list of ecosystems. *Indexer-specific ([[MOD-ES-Q
 | `modified_after` | timestamp | no | Ecosystems whose `modified` is strictly after this time |
 | `min_active_schemas` / `max_active_schemas` | integer | no | Bounds on `active_schemas` (lower inclusive, upper exclusive) |
 | *(standard list filters)* | | no | See [Standard List Filters](#standard-list-filters) |
+| `q` | string | no | Text search on the [resolved names](#resolved-names) and the identifier of the ecosystem's `vs_id`, as defined there |
+| `trusted` | boolean | no | Filter on the trust result of the current identifier of `vs_id`, see the [`trusted` filter](#trust_data-query-parameter) |
 | `trust_data` | enum | no | `summary` \| `full`, see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
+| `cursor` | string | no | With `sort` on `tu`: the `next_cursor` of the previous page |
 
-Supports pagination through `max_id`, `min_id`, `limit` and `sort`, as explained in [Pagination](#pagination).
+Filters combine with AND and are evaluated at the response block. Supports pagination through `max_id`, `min_id`, `limit` and `sort`, as explained in [Pagination](#pagination). In addition, `tu` is a declared sort column ([`sort` query parameter](#sort-query-parameter)): `sort=tu`, `sort=%2Btu` or `sort=-tu` orders ecosystems by their `tu` counter at the response block, ties by `id` in the same direction, and pages with `cursor` / `next_cursor`, as [List Corporations](#idx-co-qry-2-list-corporations) does.
 
-**Response:** `{ ecosystems: Ecosystem[], block_height }`, each as in [Get Ecosystem](#idx-es-qry-1-get-ecosystem).
+**Response:** `{ ecosystems: Ecosystem[], block_height }`, each as in [Get Ecosystem](#idx-es-qry-1-get-ecosystem); with `sort` on `tu`, also `next_cursor`.
 
-Note: open point, verifiable-trust-vpr-spec#204 items 15 and 16.
+**Errors:** 400 when `cursor` is used without `sort` on `tu` or does not match the request.
 
 #### [IDX-ES-QRY-3] Get Ecosystem History
 
@@ -1829,17 +2068,56 @@ Vocabulary, as emitted:
 
 **Errors:** 404 when no ecosystem has that id at the response block.
 
+#### [IDX-ES-QRY-4] List Ecosystem Participants
+
+`GET /v5/ecosystem/participants`
+
+Retrieve the parties of an ecosystem, one row per corporation, with their participations under its schemas, their sanctions and their acceptance of the EGF. A party is a corporation other than the controller that holds a live `Accreditation` entry or a live `ParticipationTrustDeposit` under one of the ecosystem's schemas (an entry-less `OPEN` or `CREDENTIAL` party included), as in the pending mode of [List Acceptances](#idx-gf-qry-4-list-acceptances). The controller accepts nothing and the bar of its own ecosystem does not apply to it ([Check Acceptance](#idx-gf-qry-6-check-acceptance)): it is not a party. *Indexer-specific.*
+
+| Name | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `ecosystem_id` | uint64 | yes | The ecosystem |
+| `schema_id` | uint64 | no | Parties with a live entry or a live deposit under this schema |
+| `role` | enum | no | Parties with a live entry or a live deposit of this `AccreditationRole`; with `schema_id`, under that schema |
+| `barred` | boolean | no | `true`: parties with a live `EcosystemBar` in the ecosystem; `false`: parties with none |
+| `excluded` | boolean | no | `true`: parties with at least one excluded participation in this ecosystem (`participations`); `false`: parties with none |
+| `acceptance_pending` | boolean | no | `true`: parties that have not accepted the EGF version in force (`acceptance` null or not `current`), the parties the pending mode of [List Acceptances](#idx-gf-qry-4-list-acceptances) returns; `false`: the others |
+| `trust_data` | enum | no | `summary` \| `full`, for the identifier of each party's `vs_id`, see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
+
+Filters combine with AND and are evaluated at the response block. Supports [Pagination](#pagination); the cursor key is `corporation_id`.
+
+**Response:** `{ participants: EcosystemParticipant[], block_height }`. Each `EcosystemParticipant` carries, *(indexer-computed)* at the response block:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `corporation_id` | string | The party |
+| `vs_id` | string | The corporation's own entry, `Corporation.vs_id` |
+| `vid` | string | Current identifier of `vs_id` |
+| `participations` | [ParticipationSummary](#participationsummary)[] | The live `ParticipationTrustDeposit` entries of the corporation's entries under the schemas of the ecosystem, ordered by `schema_id`, then `vs_id`, then `role` |
+| `tu` | string (decimal) | Sum of the `tu` of `participations` |
+| `fiat_value` | string (decimal) | `tu` × `tu_peg_value` in force, rounded down to 18 fractional digits, as in [TrustDepositSummary](#trustdepositsummary) |
+| `trust_deposit` | [TrustDepositSummary](#trustdepositsummary) \| null | The corporation's trust deposit, with its network debt (`unrepaid_slash`), `excluded` and `barred` |
+| `ecosystem_bar` | object \| null | The live `EcosystemBar` of (ecosystem, corporation), as in [Get Ecosystem Bar](#idx-td-qry-7-get-ecosystem-bar); `null` when the corporation is not barred in the ecosystem |
+| `acceptance` | object \| null | The corporation's `EcosystemAcceptance` for the ecosystem, as in [Get Ecosystem Acceptance](#idx-gf-qry-3-get-ecosystem-acceptance) (`version`, `accepted`, `version_in_force`, `current`, `in_grace`); `null` when it has accepted no version |
+| `trust_data` | object | Present only when requested ([VT Summary Envelope](#vt-summary-envelope)), for the identifier of `vs_id` |
+
+The number of parties, unfiltered, is the ecosystem's `participant_corporations`.
+
+**Errors:** 400 when `ecosystem_id` is missing or malformed, or `role` is not an `AccreditationRole` name. 404 when no ecosystem has that id at the response block.
+
 ### Governance Framework methods
 
-A [GovernanceFrameworkVersion](https://verana-labs.github.io/verifiable-trust-vpr-spec/#governanceframeworkversion) belongs to an ecosystem (EGF, `ecosystem_id` set), to a corporation (CGF, `corporation_id` set), or to neither: a version with no owner is a version of the network governance framework (NGF), listed in `network_governance_framework_versions`. As on the node, the absent owner is rendered `"0"`. Documents are returned nested in their version only. Versions and documents are never deleted.
+A [GovernanceFrameworkVersion](https://verana-labs.github.io/verifiable-trust-vpr-spec/#governanceframeworkversion) belongs to an ecosystem (EGF, `ecosystem_id` set), to a corporation (CGF, `corporation_id` set), or to neither: a version with no owner is a version of the network governance framework (NGF), listed in `network_governance_framework_versions`. The absent owner is `null` ([Integers](#integers)). Documents are returned nested in their version only. Versions and documents are never deleted.
 
 The `GovernanceFrameworkVersion` object returned by these methods carries:
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | string | Key |
-| `ecosystem_id` | string | Owning ecosystem, `"0"` for a CGF or NGF version |
-| `corporation_id` | string | Owning corporation, `"0"` for an EGF or NGF version |
+| `ecosystem_id` | string \| null | Owning ecosystem, `null` for a CGF or NGF version |
+| `corporation_id` | string \| null | Owning corporation, `null` for an EGF or NGF version |
 | `created` | timestamp | Creation time |
 | `version` | number | Version number, from 1 |
 | `active_since` | timestamp \| null | Activation time; `null` for a draft |
@@ -1859,8 +2137,8 @@ The subject stores only the deadline of its last activation, and a later activat
 
 Sources of versions and documents:
 
-- `create_corporation` (`gfv_id`, `gfd_id`) and `create_ecosystem` (`gfv_id`, `gfd_id`), which emit no gf event: version 1 of the new subject, `created` and `active_since` = the block time; one document with `created` = the block time, `language`, `url` = `doc_url` and `digest_sri` = `doc_digest_sri` from the decoded message.
-- `add_governance_framework_document` (`gfv_id`, `gfd_id`, `corporation_id` absent on the network path): when `gfv_id` is new, a version with `created` = the block time, `version` from the decoded message, `active_since` null, owned by the decoded message's `ecosystem_id`, or by the acting `corporation_id` when `ecosystem_id` is `0`, or by the network when `network` is `true` (then appended to `network_governance_framework_versions`). When `gfd_id` is new, a document with `created` = the block time and `language` = `doc_language`; otherwise the existing document of that (`gfv_id`, `language`) gets the new `url` and `digest_sri`. `url` and `digest_sri` come from `doc_url` and `doc_digest_sri`.
+- `create_corporation` (`gfv_id`, `gfd_id`) and `create_ecosystem` (`gfv_id`, `gfd_id`), which emit no gf event: version 1 of the new subject, `created` and `active_since` = the block time truncated to whole seconds; one document with `created` = the same time, `language`, `url` = `doc_url` and `digest_sri` = `doc_digest_sri` from the decoded message.
+- `add_governance_framework_document` (`gfv_id`, `gfd_id`, `corporation_id` absent on the network path): when `gfv_id` is new, a version with `created` = the block time truncated to whole seconds, `version` from the decoded message, `active_since` null, owned by the decoded message's `ecosystem_id`, or by the acting `corporation_id` when `ecosystem_id` is `0`, or by the network when `network` is `true` (then appended to `network_governance_framework_versions`). When `gfd_id` is new, a document with `created` = the same time and `language` = `doc_language`; otherwise the document `gfd_id` gets the new `url` and `digest_sri` and keeps its `language`. `url` and `digest_sri` come from `doc_url` and `doc_digest_sri`.
 - `increase_active_governance_framework_version`: as above.
 - Genesis `versions[]`, `documents[]`, `network_governance`.
 
@@ -1875,7 +2153,7 @@ Retrieve one governance framework version with its documents. *Aligned with VPR 
 | `id` (path) | uint64 | yes | The version id (`gfv_id`) |
 | `preferred_language` | string | no | Return one document: the one in this language, else in the owner's `language`, else the earliest (for the NGF, which has no owner language: this language, else the earliest). Without it, every document |
 
-Languages are compared case-insensitively, as the node does; the earliest document is the one with the lowest `created`, then the lowest `id`. The same selection applies wherever `preferred_language` refers to this method.
+Language tags are compared without regard to ASCII case ([BCP 47](https://www.rfc-editor.org/info/bcp47)): a version holds one document per language, and a document added in `EN` to a version that has an `en` document updates that document, which keeps its `language`. Where several documents of a version match a language, the earliest of them serves; the earliest document is the one with the lowest `created`, then the lowest `id`. The same selection applies wherever `preferred_language` refers to this method. Note: node deviation, [[MOD-GF-MSG-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-gf-msg-1-add-governance-framework-document): the node at the pinned commit keys documents by the exact tag, so tags that differ in case make separate documents; verana-labs/verana-node#167 compares them without ASCII case.
 
 **Response:** `{ version: GovernanceFrameworkVersion, block_height }`.
 
@@ -1954,7 +2232,7 @@ List governance framework acceptances of one kind, as current state or as histor
 | `ecosystem_id` | string \| null | `ECOSYSTEM` only |
 | `corporation_id` | string | The accepting corporation (`ECOSYSTEM`, `NETWORK`), or the corporation whose CGF the delegate accepts (`CORPORATION`) |
 | `delegate` | string \| null | `CORPORATION` only |
-| `version` | number \| null | Accepted version; `null` when the party has accepted none (a pending row, or a delegate whose `accepted_cgf_version` is `0`) |
+| `version` | number \| null | Accepted version; `null` when the party has accepted none (a pending row, or a delegate whose `accepted_cgf_version` is `null`) |
 | `accepted` | timestamp \| null | Block time of the acceptance: `EcosystemAcceptance.accepted`; for `NETWORK` and `CORPORATION`, the `now` of the latest acceptance event (for `NETWORK`, the corporation's creation when it has accepted nothing since); `null` when unknown (genesis) or none |
 | `version_in_force` | number \| null | *(indexer-computed)* Version in force of the subject at the response block; `null` on history rows |
 | `current` | boolean \| null | *(indexer-computed)* `version` = `version_in_force`; `null` on history rows |
@@ -1989,14 +2267,14 @@ Retrieve the gf module parameters and the network governance variables in force 
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `params` | object | `{ gf_acceptance_grace_min }`, a duration: from genesis, then the `params` of the decoded message of each (`gf`, `update_module_parameters`) event |
+| `params` | object | `{ gf_acceptance_grace_min }`, a duration: from genesis, then from the `params` of the decoded message of each (`gf`, `update_module_parameters`) event that names it in `keys` or carries no `keys` |
 | `council_account` | string | The council group policy account: the x/group policy derived from policy sequence 1, fixed for the chain and required in the x/group genesis (`GET /gf/v1/params` returns it) |
 | `network_governance_framework_versions` | string[] | Ids of the NGF versions, in version order |
 | `ngf_acceptance_deadline` | timestamp \| null | End of the grace period of the last NGF activation |
 | `ngf_version` | number | The NGF version in force: the last listed version whose `active_since` is set |
 | `block_height` | string | The response block |
 
-Note: open point, verifiable-trust-vpr-spec#200 item 13.
+Note: VPR open point, verifiable-trust-vpr-spec#200 item 13.
 
 #### [IDX-GF-QRY-6] Check Acceptance
 
@@ -2012,12 +2290,12 @@ Answer, for a corporation, an ecosystem and a time t, whether the corporation co
 
 **Evaluation.** Let H be the last block whose time is at or before t, e the ecosystem and c the corporation at H:
 
-1. `controller_corporation_id` = the owner of `e.vs_id`; `is_controller` = it is c. The controller accepts nothing and is never barred in its own ecosystem.
+1. `controller_corporation_id` = the owner of `e.vs_id`; `is_controller` = it is c. The controller accepts nothing, and the ecosystem bar does not apply to it ([BAR-CHECK-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#bar-check-1-ecosystem-bar)).
 2. The version in force at t is `e.active_version` at H; its `acceptance_deadline` is the one kept for that version ([Governance Framework methods](#governance-framework-methods)), which equals `e.acceptance_deadline` at H.
 3. `acc` = `EcosystemAcceptance[(e, c)]` at H. `accepted` = `acc` exists and its `version` is the version in force.
 4. `in_grace` = not `accepted`, `acc` exists, the deadline is set and t is before it.
 5. `passes` = `is_controller` or `accepted` or `in_grace` (GF-CHECK-3 at t).
-6. `barred_in_ecosystem` = an `EcosystemBar` for (e, c) is live at H ([Get Ecosystem Bar](#idx-td-qry-7-get-ecosystem-bar)); always `false` for the controller.
+6. `barred_in_ecosystem` = an `EcosystemBar` for (e, c) is live at H ([Get Ecosystem Bar](#idx-td-qry-7-get-ecosystem-bar)), reported for the controller too; [BAR-CHECK-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#bar-check-1-ecosystem-bar) does not apply to the controller (step 7).
 7. `may_act` = `is_controller`, or `passes` and not `barred_in_ecosystem`.
 
 **Response:**
@@ -2101,6 +2379,9 @@ The `CredentialSchema` object returned by these methods carries:
 | `digest_algorithm` | string | `sha384` or `sha512` |
 | `root_accreditation_ids` | string[] | Root `ECOSYSTEM` entries, as stored on chain |
 | `json_schema_id` | string | *(indexer-computed)* The schema's `vpr:` reference, `vpr:verana:<chain-id>:cs:<id>`, the `$id` of `json_schema` |
+| `title`, `description` | string | *(indexer-computed)* The top-level `title` and `description` of `json_schema`, as [Pending Flat](#idx-ac-qry-5-pending-flat) returns them. The node requires both as non-empty strings, at creation and in genesis |
+| `json_schema_digest_sri` | string | *(indexer-computed)* The digest of `json_schema` as [ECS-EC](https://verana-labs.github.io/verifiable-trust-spec/#ecs-ec-essential-credential-schemas-ecosystem) computes it, in SRI form `sha384-<base64>`: the `$id` property removed, the rest canonicalized with JCS (RFC 8785), SHA-384. Unlike `json_schema` and `json_schema_id`, it does not depend on the chain-id, so it names the same schema content on every network |
+| `ecs_kind` | enum \| null | *(indexer-computed)* `SERVICE`, `ORGANIZATION`, `PERSONA`, `USER_AGENT` or `BADGE` when `json_schema_digest_sri` equals the reference digest of that essential schema in [ECS-EC](https://verana-labs.github.io/verifiable-trust-spec/#ecs-ec-essential-credential-schemas-ecosystem), else `null`: the comparison by which [Resolve](#idx-vt-qry-1-resolve) sets `ecsKind` |
 | `active_root_accreditation_id` | string \| null | *(indexer-computed)* The entry of `root_accreditation_ids` whose `accreditation_state` is `ACTIVE` at the response block (at most one), else `null` |
 | `modified` | timestamp | *(indexer-computed)* Block time of the latest [ActivityItem](#activityitem) with `entity_type` `CREDENTIAL_SCHEMA` and this key; `created` when there is none |
 | `archived_at` | timestamp \| null | *(indexer-computed)* Block time of the `archive_credential_schema` that set `archived` to `true`; `null` while not archived, and for a schema archived in the genesis state |
@@ -2111,12 +2392,11 @@ Sources:
 - `create_credential_schema`: `id` = `schema_id`, `created` = `now`, `json_schema` = the attribute (already canonical with its `$id`); `credential_anchoring` = the attribute when present (defaulted to `CREDENTIAL_ANCHORING_NO_DIGEST`), else the decoded message's. Every other field, `ecosystem_id` included, from the decoded message: the five validity periods (`value` of each, `0` when absent), the enums (sent as numbers, mapped to their names), `verifier_credential_schema_ids`, `presentation_validity_period` (`"0s"` when absent), `pricing_asset_type`, `pricing_asset`, `digest_algorithm`. `archived` false, `root_accreditation_ids` `[]`.
 - `update_credential_schema`: the attributes carry the full state after the update: the five validity periods (days), `presentation_validity_period` (bare seconds, rendered `"<seconds>s"`), `verifier_credential_schema_ids` (comma-joined ids; an absent attribute is the empty list).
 - `archive_credential_schema`: `archived` = the decoded message's `archive`; the event carries no value.
-- `create_root_accreditation`: appends `accreditation_id` to `root_accreditation_ids`. `revoke_accreditation` and `expire_accreditation` of an entry of role `ECOSYSTEM`: remove it. An `ECOSYSTEM` entry that ends by time leaves `root_accreditation_ids` when its `expire_accreditation` is processed, as on chain, and never after `expire_accreditation_skipped`. Note: open point, verifiable-trust-vpr-spec#201 item 12.
+- `create_root_accreditation`: appends `accreditation_id` to `root_accreditation_ids`. `revoke_accreditation` and `expire_accreditation` of an entry of role `ECOSYSTEM`: remove it. An `ECOSYSTEM` entry that ends by time leaves `root_accreditation_ids` when its `expire_accreditation` is processed, as on chain, and never after `expire_accreditation_skipped` ([Deleted and Expired Entries](#deleted-and-expired-entries), rule 1). Note: VPR open point, verifiable-trust-vpr-spec#201 item 12.
 - Genesis `credential_schemas[]`: every field as given, except `json_schema`. The node stores it as it stores a created schema: `$id` set to `vpr:verana:<chain-id>:cs:<id>` with the chain-id of the chain being initialised, then JCS-canonicalized (RFC 8785, numbers as IEEE 754 doubles). The indexer MUST apply the same transformation. A restart from an export under a new chain-id therefore changes the `$id` (and `json_schema_id`) of every schema, with no event.
+- `title`, `description`, `json_schema_digest_sri` and `ecs_kind`: computed once, when the schema is created or seeded from genesis. `json_schema` never changes after creation ([[MOD-CS-MSG-2]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-cs-msg-2-update-credential-schema) does not update it), and a restart under a new chain-id changes only its `$id`, which none of the four depends on.
 
 The value of `presentation_validity_period` or `verifier_credential_schema_ids` in force at a time t is read with `At-Block-Height` at the last block whose time is at or before t, or from [Get Credential Schema History](#idx-cs-qry-5-get-credential-schema-history). For a transaction, the value in force is the one when that transaction executed: an `update_credential_schema` later in the same block does not apply to it, and the history gives the order within the block.
-
-Note: open point, verifiable-trust-vpr-spec#202 items 9 and 10.
 
 #### [IDX-CS-QRY-1] Get Credential Schema
 
@@ -2131,8 +2411,6 @@ Retrieve one credential schema. *Aligned with VPR [[MOD-CS-QRY-2]](https://veran
 **Response:** `{ schema: CredentialSchema, block_height }`.
 
 **Errors:** 404 when no schema has that id at the response block.
-
-Note: open point, verifiable-trust-vpr-spec#204 item 2.
 
 #### [IDX-CS-QRY-2] List Credential Schemas
 
@@ -2153,6 +2431,8 @@ Retrieve a paginated, filtered list of credential schemas. The chain lists schem
 | `credential_anchoring` | enum | no | `CredentialAnchoring` name |
 | `verifier_credential_schema_id` | uint64 | no | Schemas whose `verifier_credential_schema_ids` contains this id |
 | `participant_corporation_id` | uint64 | no | Schemas on which this corporation holds a live `Accreditation` entry or a live `ParticipationTrustDeposit` (an entry-less `OPEN` or `CREDENTIAL` party included) |
+| `json_schema_digest_sri` | string | no | Schemas whose `json_schema_digest_sri` is this SRI string, compared exactly; percent-encoded in the query ([Bytes and digests](#bytes-and-digests)) |
+| `ecs_kind` | enum | no | Schemas whose `ecs_kind` is this value |
 | `modified_after` | timestamp | no | Schemas whose `modified` is strictly after this time |
 | *(standard list filters)* | | no | See [Standard List Filters](#standard-list-filters) |
 
@@ -2172,12 +2452,9 @@ Retrieve the JSON Schema document of a credential schema: the stored canonical s
 | --- | --- | --- | --- |
 | `id` (path) | uint64 | yes | The schema id |
 
-**Response:** the `json_schema` string as stored, byte for byte, with `Content-Type: application/json`. The indexer MUST NOT re-canonicalize, reformat or rewrite it.
+**Response:** the `json_schema` string as stored, byte for byte, with `Content-Type: application/schema+json`. The indexer MUST NOT re-canonicalize, reformat or rewrite it.
 
 **Errors:** 404 when no schema has that id at the response block.
-
-Note: open point, verifiable-trust-vpr-spec#202 item 2.
-Note: open point, verifiable-trust-vpr-spec#204 item 2.
 
 #### [IDX-CS-QRY-4] Get Credential Schema Params
 
@@ -2187,7 +2464,7 @@ Retrieve the cs module parameters in force at the response block. *Aligned with 
 
 (No method-specific parameters.)
 
-**Response:** `{ params: { credential_schema_schema_max_size, credential_schema_issuer_grantor_accreditation_validity_period_max_days, credential_schema_verifier_grantor_accreditation_validity_period_max_days, credential_schema_issuer_accreditation_validity_period_max_days, credential_schema_verifier_accreditation_validity_period_max_days, credential_schema_holder_accreditation_validity_period_max_days, credential_schema_presentation_validity_period_max_days }, block_height }`. `credential_schema_schema_max_size` (bytes) is a decimal string; the six maximums (days) are numbers. Source: genesis, then the `params` of the decoded message of each (`cs`, `update_module_parameters`) event, which replace the whole set.
+**Response:** `{ params: { credential_schema_schema_max_size, credential_schema_issuer_grantor_accreditation_validity_period_max_days, credential_schema_verifier_grantor_accreditation_validity_period_max_days, credential_schema_issuer_accreditation_validity_period_max_days, credential_schema_verifier_accreditation_validity_period_max_days, credential_schema_holder_accreditation_validity_period_max_days, credential_schema_presentation_validity_period_max_days }, block_height }`. `credential_schema_schema_max_size` (bytes) is a decimal string; the six maximums (days) are numbers. Source: genesis, then each (`cs`, `update_module_parameters`) event: the parameters named in its decoded message's `keys` (all of them when it carries no `keys`) take their values from its `params`.
 
 #### [IDX-CS-QRY-5] Get Credential Schema History
 
@@ -2233,27 +2510,36 @@ Retrieve one `Accreditation` entry by id, live or deleted, with its derived stat
 | --- | --- | --- | --- |
 | `id` (path) | uint64 | yes | The accreditation id |
 | `trust_data` | enum | no | `summary` \| `full`; see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
+| `for_corporation_id` | uint64 | no | Adds `available_actions` and `unavailable_actions` for this corporation, see [Available Actions Semantics](#available-actions-semantics) |
 
 **Response:** `{ "block_height": string, "accreditation": Accreditation }`. The `Accreditation` object carries:
 
-- **On-chain fields**, with the node's names and rendering ([`Accreditation`](https://verana-labs.github.io/verifiable-trust-vpr-spec/#accreditation)): `id`, `schema_id`, `role` (`ISSUER`, `VERIFIER`, `ISSUER_GRANTOR`, `VERIFIER_GRANTOR`, `ECOSYSTEM`, `HOLDER`), `vs_id`, `created`, `effective_from` (null until the first validation), `effective_until` (null = no end), `validation_fees`, `issuance_fees`, `verification_fees` (integer strings in the pricing unit of the schema), `validator_accreditation_id` (`"0"` for a root entry), `onboarding_state` (`PENDING`, `VALIDATED`), `onboarding_exp` (nullable), `onboarding_last_state_change`, `onboarding_fees`, `onboarding_deposit` (integer strings), `onboarding_funding_account` (`""` when nothing is escrowed), `onboarding_summary_digest` (SRI string, `""` when none), `issuance_fee_discount`, `verification_fee_discount` (decimals between `0` and `1`), `vua_reward_rate` (decimal, `null` = the td `vua_reward_rate` applies). For a deleted entry these are the values it had when it ended.
+- **On-chain fields**, with the node's names and rendering ([`Accreditation`](https://verana-labs.github.io/verifiable-trust-vpr-spec/#accreditation)): `id`, `schema_id`, `role` (`ISSUER`, `VERIFIER`, `ISSUER_GRANTOR`, `VERIFIER_GRANTOR`, `ECOSYSTEM`, `HOLDER`), `vs_id`, `created`, `effective_from` (null until the first validation), `effective_until` (null = no end), `validation_fees`, `issuance_fees`, `verification_fees` (integer strings in the pricing unit of the schema), `validator_accreditation_id` (`null` for a root entry, [Integers](#integers)), `onboarding_state` (`PENDING`, `VALIDATED`), `onboarding_exp` (nullable), `onboarding_last_state_change`, `onboarding_fees`, `onboarding_deposit` (integer strings), `onboarding_funding_account` (`""` when nothing is escrowed), `onboarding_summary_digest` (SRI string, `""` when none), `issuance_fee_discount`, `verification_fee_discount` (decimals between `0` and `1`), `vua_reward_rate` (decimal, `null` = the td `vua_reward_rate` applies). For a deleted entry these are the values it had when it ended.
 - **Identity** *(indexer-computed)*:
   - `vid`: the identifier of `vs_id` at the response block ([VidRef](#vidref));
   - `corporation_id`: the owner of `vs_id`;
   - `ecosystem_id`: the ecosystem of `schema_id`;
-  - `validator_vs_id`, `validator_corporation_id`: the `vs_id` of the validator entry and its owner; `null` for a root entry. The validator entry may be deleted: its last state gives both values.
+  - `validator_vs_id`, `validator_corporation_id`: the `vs_id` of the validator entry and its owner; `null` for a root entry. The validator entry may be deleted: its last state gives both values;
+  - `resolved_names`: the [resolved names](#resolved-names) of `vs_id` at the response block.
 - **Activity** *(indexer-computed)*: `modified`, the block time of the latest [ActivityItem](#activityitem) of the entry (`entity_type` `ACCREDITATION`) at or before the response block; `adjusted`, the block time of the latest `set_accreditation_effective_until` of the entry, `null` when none.
 - **State** *(indexer-computed, at the time of the response block)*: `accreditation_state`, `renewal_pending`, `active`, `recognized`, `excluded_above`, as defined in [Accreditation State](#accreditation-state); `barred` (boolean): the participation or the corporation is barred.
-- **Deletion** *(indexer-computed)*: `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason` ([DeletedMarker](#deletedmarker)).
+- **Deletion** *(indexer-computed)*: `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason`, `deleted_tx_hash` ([DeletedMarker](#deletedmarker)).
 - `participation`: the [ParticipationSummary](#participationsummary) of (`vs_id`, `schema_id`, `role`) at the response block: the live deposit when one exists, else its latest deleted row.
 - `creation_path`, `corporation_available_actions[]`, `validator_available_actions[]`, `controller_available_actions[]` *(indexer-computed)*: see [Available Actions Semantics](#available-actions-semantics). A deleted entry keeps its `creation_path` and carries only participation actions ([Actions on deleted entries](#actions-on-deleted-entries)).
+- `available_actions`, `unavailable_actions` *(indexer-computed)*: present only with `for_corporation_id`: the actions of that corporation on the entry, and those it cannot take, with their reasons; see [Available Actions Semantics](#available-actions-semantics) and [Unavailable action reasons](#unavailable-action-reasons).
+- `onboarding_eligibility` *(indexer-computed)*: present only in [List Accreditations](#idx-ac-qry-2-list-accreditations) with `applicant_vs_id` and `applicant_role`: whether that service entry can start an onboarding in that role with this entry as validator, see [Onboarding eligibility](#onboarding-eligibility).
 - **Counters** *(indexer-computed)*: the `Accreditation` counter fields of [Standard List Filters](#standard-list-filters):
   - `accreditations` and its six per-role fields: active entries of the entry's sub-tree, per [Active Accreditation Count Semantics](#active-accreditation-count-semantics);
   - `tu`: the `tu` of the entry's own participation (`"0.000000000000000000"` when it has no deposit);
   - `issued`: `credential_issuance` records whose `issuer_accreditation_id` is `id`;
   - `verified`: `credential_presentation` records whose `verifier_accreditation_id` is `id`;
   - `ecosystem_slash_events`: `slash_participation_trust_deposit` events on the entry's own participation.
+- **Children** *(indexer-computed)*: `children` (number) and its five per-role fields `children_issuer_grantor`, `children_issuer`, `children_verifier_grantor`, `children_verifier`, `children_holder`: the live entries whose `validator_accreditation_id` is this entry at the response block, in every [`accreditation_state`](#accreditation-state) a live entry can have (`PENDING`, `FUTURE`, `ACTIVE`, `BARRED`, and `EXPIRED` for a stored pending renewal). Unlike `accreditations`, they count direct children only, pending and barred ones included. An `ECOSYSTEM` entry has no validator, so it is never a child.
 - `trust_data`: when requested, the [VT Summary Envelope](#vt-summary-envelope) for `vid`.
+
+The indexer keeps the children counts per (entry, role) as height-versioned values, as it keeps the counter log of [Active Accreditation Count Semantics](#active-accreditation-count-semantics): +1 at the block that creates a child (`start_onboarding`, `self_create_accreditation`, or genesis at the initial height), −1 at the child's `deleted_height` ([Deleted and Expired Entries](#deleted-and-expired-entries)). For a child that ends by time, that block is found by the time-driven trigger of [Per-block evaluation](#per-block-evaluation). A child's validator never changes, and a deleted entry keeps the count of its live children.
 
 The indexer maintains the on-chain fields from the events of the [Event table](#event-table) and the decoded messages, never by reading `/ac/v1/get`:
 
@@ -2264,7 +2550,7 @@ The indexer maintains the on-chain fields from the events of the [Event table](#
 | `renew_onboarding` | `onboarding_state` `PENDING`; `onboarding_last_state_change` = `now`; `onboarding_fees`, `onboarding_deposit`, `onboarding_funding_account` as for `start_onboarding` |
 | `validate_onboarding` | `onboarding_state` `VALIDATED`; `onboarding_last_state_change` = `now`; `effective_from`, `effective_until`, `onboarding_exp` from the event (an absent attribute = null); `onboarding_fees`, `onboarding_deposit` `0`, `onboarding_funding_account` `""`; `onboarding_summary_digest` from the message when it is not empty. On a first validation (`effective_from` was null) also the three fees and the two discounts from the message |
 | `withdraw_onboarding_request` | `outcome` = `validated`: `onboarding_state` `VALIDATED`, `onboarding_last_state_change` = `now`, escrow fields cleared as above. `outcome` = `deleted`: the entry ends |
-| `create_root_accreditation` | Creates a `VALIDATED` `ECOSYSTEM` entry with `validator_accreditation_id` `"0"`; `effective_from` from the event when present, else from the message; `effective_until` and the three fees from the message; `created` and `onboarding_last_state_change` = `now` |
+| `create_root_accreditation` | Creates a `VALIDATED` `ECOSYSTEM` entry with `validator_accreditation_id` `null`; `effective_from` from the event when present, else from the message; `effective_until` and the three fees from the message; `created` and `onboarding_last_state_change` = `now` |
 | `self_create_accreditation` | Creates a `VALIDATED` entry; `effective_from` as for a root; `effective_until` from the message; `validation_fees` and `verification_fees` from the message when `role` is `ISSUER`, else `0`; `issuance_fees` `0` |
 | `set_accreditation_effective_until` | `effective_until` from the event |
 | `revoke_accreditation`, `expire_accreditation`, `expire_accreditation_skipped` | The entry ends ([Deleted and Expired Entries](#deleted-and-expired-entries)) |
@@ -2303,6 +2589,11 @@ Example (entry `"6"`, Helvetia Trust, at block 12001; `trust_data` omitted). Cor
     "ecosystem_id": "1",
     "validator_vs_id": "1",
     "validator_corporation_id": "1",
+    "resolved_names": {
+      "service_name": "Helvetia Trust",
+      "controller_name": "Helvetia Trust",
+      "controller_kind": "ORGANIZATION"
+    },
     "modified": "2026-12-01T05:20:00Z",
     "adjusted": null,
     "accreditation_state": "ACTIVE",
@@ -2316,6 +2607,7 @@ Example (entry `"6"`, Helvetia Trust, at block 12001; `trust_data` omitted). Cor
     "deleted_height": null,
     "swept_height": null,
     "end_reason": null,
+    "deleted_tx_hash": null,
     "creation_path": "ONBOARDING",
     "corporation_available_actions": ["MSG_TYPE_RENEW_ONBOARDING", "MSG_TYPE_REVOKE_ACCREDITATION"],
     "validator_available_actions": ["MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL", "MSG_TYPE_REVOKE_ACCREDITATION", "MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT"],
@@ -2331,6 +2623,12 @@ Example (entry `"6"`, Helvetia Trust, at block 12001; `trust_data` omitted). Cor
     "issued": 1,
     "verified": 0,
     "ecosystem_slash_events": 0,
+    "children": 0,
+    "children_issuer_grantor": 0,
+    "children_issuer": 0,
+    "children_verifier_grantor": 0,
+    "children_verifier": 0,
+    "children_holder": 0,
     "participation": {
       "vs_id": "6",
       "schema_id": "2",
@@ -2350,7 +2648,8 @@ Example (entry `"6"`, Helvetia Trust, at block 12001; `trust_data` omitted). Cor
       "deleted_at": null,
       "deleted_height": null,
       "swept_height": null,
-      "end_reason": null
+      "end_reason": null,
+      "deleted_tx_hash": null
     }
   }
 }
@@ -2374,19 +2673,28 @@ Retrieve a paginated, filtered list of `Accreditation` entries across the networ
 | `onboarding_state` | enum | no | `PENDING` \| `VALIDATED` |
 | `renewal_pending` | boolean | no | Filter on `renewal_pending` |
 | `validator_accreditation_id` | uint64 | no | Entries whose validator is this entry; `0` selects root entries |
+| `validator_corporation_id` | uint64 | no | Entries whose `validator_corporation_id` is this corporation; root entries never match |
 | `only_valid` | boolean | no | `true` keeps only entries with `active` = `true`, as the node's `only_valid` |
 | `barred` | boolean | no | Filter on `barred` |
 | `when` | timestamp | no | Entries whose window contains this time: `effective_from` at or before it, `effective_until` null or after it |
+| `min_effective_until` / `max_effective_until` | timestamp | no | Bounds on `effective_until` (lower inclusive, upper exclusive); an entry whose `effective_until` is null never matches |
 | `modified_after` | timestamp | no | Entries whose `modified` is strictly after this time |
 | `include_deleted` | boolean | no | Default `false`. `true` includes deleted entries |
+| `q` | string | no | Text search on the [resolved names](#resolved-names) and the identifier of each entry's `vs_id`, as defined there. With `schema_id`, it searches the tree of one schema |
+| `trusted` | boolean | no | Filter on the trust result of the current identifier of `vs_id`, see the [`trusted` filter](#trust_data-query-parameter) |
 | `trust_data` | enum | no | `summary` \| `full` |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
+| `for_corporation_id` | uint64 | no | Adds `available_actions` and `unavailable_actions` for this corporation to each entry, see [Available Actions Semantics](#available-actions-semantics) |
+| `applicant_vs_id` | uint64 | conditional | With `applicant_role`: adds `onboarding_eligibility` to each entry, for an onboarding of this service entry with the entry as validator ([Get Accreditation](#idx-ac-qry-1-get-accreditation)). Both or neither |
+| `applicant_role` | enum | conditional | The role the applicant asks for: `ISSUER_GRANTOR` \| `VERIFIER_GRANTOR` \| `ISSUER` \| `VERIFIER` \| `HOLDER`, the roles of [[MOD-AC-MSG-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-1-start-onboarding). Both or neither. It does not filter: `role` filters the returned entries |
 | *(standard list filters)* | | no | See [Standard List Filters](#standard-list-filters) |
 
 Filters combine with AND. State filters are evaluated at the time of the response block. Supports `limit`, `min_id`, `max_id` and `sort` on `id` ([Pagination](#pagination), [`sort` query parameter](#sort-query-parameter)).
 
 **Response:** `{ "block_height": string, "accreditations": Accreditation[] }`, each entry as in [Get Accreditation](#idx-ac-qry-1-get-accreditation).
 
-Errors: 400 for a malformed or unknown filter value.
+Errors: 400 for a malformed or unknown filter value, or when only one of `applicant_vs_id` and `applicant_role` is given; 404 when `applicant_vs_id` names no verifiable service entry at the response block.
 
 #### [IDX-AC-QRY-3] Get Accreditation History
 
@@ -2421,9 +2729,7 @@ Items, as emitted (`event` = `{module, type}`; `msg` = the message that caused i
 
 Each window change (`validate_onboarding`, `set_accreditation_effective_until`) is an item with the height and block time at which it was recorded, so that a client can tell an act done under the earlier window from one done after the change. An entry that reaches `effective_until` before the sweep runs is already deleted at `deleted_height` ([Deleted and Expired Entries](#deleted-and-expired-entries)); its item appears when the sweep event is processed. Changes of the participation (slash, exclusion, repayment, mints) change `accreditation_state` without an item here: they are in [Get Participation Trust Deposit History](#idx-td-qry-6-get-participation-trust-deposit-history). A `trigger_resolver` event is an item of the verifiable service entry ([Get Verifiable Service History](#idx-vs-qry-3-get-verifiable-service-history)), not of the accreditation.
 
-Note: open point, verifiable-trust-vpr-spec#201 item 8.
-
-Note: open point, verifiable-trust-vpr-spec#204 item 5.
+Note: VPR open point, verifiable-trust-vpr-spec#204 item 5.
 
 Errors: 400 for a malformed `id`; 404 when no entry with that id was ever indexed at or before the requested block.
 
@@ -2440,6 +2746,7 @@ Example item (entry `"7"` validated at block 5041 by the VS account of `vs_id` `
   "proposal_id": null,
   "msg": "MsgValidateOnboarding",
   "msg_type_url": "/verana.ac.v1.MsgValidateOnboarding",
+  "msg_type": "MSG_TYPE_VALIDATE_ONBOARDING",
   "message": {
     "corporation": "verana1c799jddmlz7segvg6jrw6w2k6svwafganjdznard3tc74n7td7rqn2lclw",
     "signer": "verana1m2676tfaccvw4tx5zz7f65u9y7v5gy23qznk37",
@@ -2476,6 +2783,16 @@ Example item (entry `"7"` validated at block 5041 by the VS account of `vs_id` `
     "onboarding_fees": "0",
     "onboarding_deposit": "0",
     "onboarding_funding_account": ""
+  },
+  "previous": {
+    "onboarding_state": "PENDING",
+    "onboarding_last_state_change": "2026-12-01T06:50:00Z",
+    "effective_from": null,
+    "effective_until": null,
+    "onboarding_exp": null,
+    "onboarding_fees": "0",
+    "onboarding_deposit": "0",
+    "onboarding_funding_account": ""
   }
 }
 ```
@@ -2486,7 +2803,7 @@ Example item (entry `"7"` validated at block 5041 by the VS account of `vs_id` `
 
 Return the entries that an exchange pays: the issuer branch and, for a presentation, the issuer entry and the verifier branch, up to the active root of the schema, barred entries left out. Holders and verifiers use it to compute the fees of an exchange before they accept it. *Aligned with VPR [[MOD-AC-QRY-4]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-qry-4-find-beneficiaries).*
 
-The indexer MUST NOT compute the set itself. It proxies the node's `GET /ac/v1/beneficiaries` at the response block ([Chain-Proxied Fields](#chain-proxied-fields)), passing the request parameters unchanged and the height in the `x-cosmos-block-height` header.
+The indexer MUST NOT compute the set itself. It proxies the node's `GET /ac/v1/beneficiaries` at the response block ([Chain-Proxied Fields](#chain-proxied-fields)), passing the node's request parameters unchanged and the height in the `x-cosmos-block-height` header.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -2496,12 +2813,15 @@ The indexer MUST NOT compute the set itself. It proxies the node's `GET /ac/v1/b
 | `issuer_vs_id` | uint64 | conditional | The issuer's service entry, when it holds no active entry |
 | `verifier_accreditation_id` | uint64 | conditional | The verifier's `VERIFIER` entry, which MUST be active. Presentation only; at most one of the two verifier references |
 | `verifier_vs_id` | uint64 | conditional | The verifier's service entry, when it holds no active entry. No verifier reference at all denotes a Verifiable User Agent |
+| `trust_data` | enum | no | `summary` \| `full`, for the identifier of each returned entry's `vs_id`, see [`trust_data` query parameter](#trust_data-query-parameter). Not passed to the node |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter). Not passed to the node |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). Not passed to the node |
 
-**Response:** `{ "block_height": string, "accreditations": Accreditation[] | null }`: the node's entries, ordered by id, each completed with the identity fields of [Get Accreditation](#idx-ac-qry-1-get-accreditation) (`vid`, `corporation_id`, `ecosystem_id`, `validator_vs_id`, `validator_corporation_id`) from the indexer's state at that block. `accreditations` is `null` when the node cannot answer for that block (state pruned, node unreachable).
+**Response:** `{ "block_height": string, "accreditations": Accreditation[] | null }`: the node's entries, ordered by id, each completed with the identity fields of [Get Accreditation](#idx-ac-qry-1-get-accreditation) (`vid`, `corporation_id`, `ecosystem_id`, `validator_vs_id`, `validator_corporation_id`, `resolved_names`) from the indexer's state at that block, and with `trust_data` when requested. `accreditations` is `null` when the node cannot answer for that block (state pruned, node unreachable).
 
 The set at block H reflects the state after H. The amounts an exchange actually paid are those of its record's settlement ([Get Exchange Record](#idx-ex-qry-1-get-exchange-record)), not a later call to this method.
 
-Note: open point, verifiable-trust-vpr-spec#201 items 1, 2, 15 and 26.
+Note: VPR open point, verifiable-trust-vpr-spec#201 items 15 and 26.
 
 Errors: 400 when the reference form is wrong (no or two issuer references, a verifier reference with `verification=false`, two verifier references) or when the node answers InvalidArgument (an inactive verifier entry, an entry of another schema or role, a service-entry reference for a party that holds an active entry); 404 with the node's message when the node answers NotFound (unknown schema, entry or service entry).
 
@@ -2517,6 +2837,7 @@ Scoping is by corporation. Which accounts may act on a task is not part of the a
 | --- | --- | --- | --- |
 | `corporation_id` | uint64 | yes | The corporation that owns the validator entries |
 | `trust_data` | enum | no | `summary` \| `full`, applied to each pending entry |
+| `for_corporation_id` | uint64 | no | Adds `available_actions` and `unavailable_actions` for this corporation to each pending entry, see [Available Actions Semantics](#available-actions-semantics) |
 | `limit` | integer | no | 1..1024, default 64; caps the number of ecosystems returned. `min_id` / `max_id` bound the ecosystem id, so the next page starts at the last ecosystem id + 1 |
 
 **Response:** `{ "block_height": string, "ecosystems": EcosystemPending[] }`, ordered by ecosystem id. Each `EcosystemPending` carries:
@@ -2526,8 +2847,6 @@ Scoping is by corporation. Which accounts may act on a task is not part of the a
 - `schemas[]: CredentialSchemaPending[]`, ordered by schema id. Each carries `id`, `title` and `description` *(indexer-computed, from the JSON Schema `title` and `description`)*, `pending_tasks` (number), and `pending_accreditations[]`: the pending entries of the schema, ordered by id, each an `Accreditation` as in [Get Accreditation](#idx-ac-qry-1-get-accreditation).
 
 A pending renewal past its `effective_until` stays a task until it is validated, withdrawn or revoked ([Deleted and Expired Entries](#deleted-and-expired-entries), rule 3). An entry whose validator entry is deleted is not a task: it can no longer be validated, only withdrawn. One validator entry can hold several pending entries.
-
-Note: open point, verifiable-trust-vpr-spec#201 item 9.
 
 Errors: 400 when `corporation_id` is missing or malformed, or `limit` is out of range; 404 when no corporation with that id exists at the requested block.
 
@@ -2539,11 +2858,11 @@ Retrieve the accreditation module parameters. *Aligned with VPR [[MOD-AC-QRY-6]]
 
 No method-specific parameters.
 
-**Response:** `{ "block_height": string, "params": { "accreditation_max_entries_per_participation": number } }`, as the node's `/ac/v1/params`. Source: the genesis `ac.params`, replaced by the `params` of the decoded message of each `ac` `update_accreditation_module_parameters` event (the event type of this module differs from the `update_module_parameters` of the others).
+**Response:** `{ "block_height": string, "params": { "accreditation_max_entries_per_participation": number } }`, as the node's `/ac/v1/params`. Source: the genesis `ac.params`, then each `ac` `update_accreditation_module_parameters` event whose decoded message names the parameter in `keys` or carries no `keys`, with the value from its `params` (the event type of this module differs from the `update_module_parameters` of the others).
 
 ### Trust Deposit methods
 
-A corporation has one `TrustDeposit`, which the chain never deletes, and one `ParticipationTrustDeposit` per participation (`vs_id`, `schema_id`, `role`), which it deletes with no event when it is empty. Trust units are decimals with 18 fractional digits. Fiat amounts are decimals in minor units of `main_fiat_currency`. The fiat value of a balance at a time T is `tu × tu_peg_value` at T ([Trust Unit Index](https://verana-labs.github.io/verifiable-trust-vpr-spec/#trust-unit-index)). Apart from `fiat_value` and the first-genesis gas price of [Get Network Gas Price](#idx-td-qry-9-get-network-gas-price), every amount is taken from the events as emitted, never recomputed. Note: open point, verifiable-trust-vpr-spec#200 item 19.
+A corporation has one `TrustDeposit`, which the chain never deletes, and one `ParticipationTrustDeposit` per participation (`vs_id`, `schema_id`, `role`), which it deletes with no event when it is empty. Trust units are decimals with 18 fractional digits. Fiat amounts are decimals in minor units of `main_fiat_currency`. The fiat value of a balance at a time T is `tu × tu_peg_value` at T ([Trust Unit Index](https://verana-labs.github.io/verifiable-trust-vpr-spec/#trust-unit-index)). Apart from `fiat_value` and the first-genesis gas price of [Get Network Gas Price](#idx-td-qry-9-get-network-gas-price), every amount is taken from the events as emitted, never recomputed.
 
 The indexer maintains the ledger from these events (no event of the trust deposit module records an ecosystem slash: [MOD-TD-MSG-7](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-td-msg-7-record-ecosystem-slash) emits nothing, and the accreditation module's slash event carries its values):
 
@@ -2560,9 +2879,18 @@ The indexer maintains the ledger from these events (no event of the trust deposi
 | `ac` `start_onboarding`, `create_root_accreditation`, `self_create_accreditation` | Untouched | `accreditation_id` appended to `accreditation_ids`; created when absent |
 | `ac` `revoke_accreditation`, `expire_accreditation`, `withdraw_onboarding_request` with `outcome` `deleted` | Untouched | `accreditation_id` removed; may become empty |
 
-`slash_participation_trust_deposit` names the owning corporation in `corporation_id`. `set_participation_exclusion` carries `corporation_id` only with a bar change; otherwise the corporation is the owner of `vs_id`. After each batch, the indexer tests every participation the batch touched for emptiness and marks an empty one deleted with `end_reason` `EMPTIED` ([Deleted and Expired Entries](#deleted-and-expired-entries), rule 4). A mint whose units round to 0 leaves a cost basis and keeps the deposit. Note: open point, verifiable-trust-vpr-spec#199 item 23. Note: open point, verifiable-trust-vpr-spec#201 item 18.
+`slash_participation_trust_deposit` names the owning corporation in `corporation_id`. `set_participation_exclusion` carries `corporation_id` only with a bar change; otherwise the corporation is the owner of `vs_id`. After each batch, the indexer tests every participation the batch touched for emptiness and marks an empty one deleted with `end_reason` `EMPTIED` ([Deleted and Expired Entries](#deleted-and-expired-entries), rule 4). A mint whose units round to 0 leaves a cost basis and keeps the deposit. Note: node deviation, [ParticipationTrustDeposit](https://verana-labs.github.io/verifiable-trust-vpr-spec/#participationtrustdeposit): the node also requires `fiat_cost` 0, which keeps the ledger invariant; verifiable-trust-vpr-spec#199 item 23 proposes it for the VPR.
 
 `EcosystemBar` entries follow the `bar_change` attribute (`added` or `removed`) of `ac` `slash_participation_trust_deposit`, `ac` `set_participation_exclusion` and `td` `repay_slash`, with `ecosystem_id` and `corporation_id` from the same event: `added` appends the event's participation key, `removed` removes it, and the entry is deleted with its last key ([BAR-CHECK-2](https://verana-labs.github.io/verifiable-trust-vpr-spec/#bar-check-2-maintenance)). Genesis `td.ecosystem_bars[]` seeds them.
+
+#### Repay Amount
+
+`TrustDeposit` and `ParticipationTrustDeposit` carry `repay_amount` ([Coin](#coin) \| null) *(indexer-computed)*: what [[MOD-TD-MSG-6]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-td-msg-6-repay-slash) would debit at T to repay the deposit's debt. It is computed as the node computes it, from `unrepaid_fiat` and the exchange rate entry of [[XRG]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#xrg-genesis-exchange-rate) (base FIAT `main_fiat_currency`, quote COIN `uvna`, [Get Exchange Rate](#idx-xr-qry-1-get-exchange-rate)) at the response block:
+
+- P = 10^`rate_scale` / `rate`, rounded down to 18 fractional digits: the price of one `uvna` in minor fiat units;
+- `repay_amount` = `unrepaid_fiat` / P, rounded up to an integer number of `uvna`. It is `{ "denom": "uvna", "amount": "0" }` when `unrepaid_fiat` is 0: the repayment then transfers nothing.
+
+`repay_amount` is `null` when `unrepaid_slash` is 0, on a deleted deposit, and when the node would refuse the repayment for its price: the rate entry is disabled or expired at T, or P or the `tu_peg_value` in force is 0. A repayment pays the amount computed in its own block, so a rate update after the response block changes it.
 
 #### [IDX-TD-QRY-1] Get Trust Deposit
 
@@ -2580,7 +2908,8 @@ Retrieve the trust deposit of a corporation, with its last network slash and rep
 - `last_repaid`, `last_repaid_height`: the same for the latest network-form `td` `repay_slash`; `null` when none;
 - `participations` (number): live `ParticipationTrustDeposit` rows of the corporation's service entries;
 - `barred_participations` (number): those of them that are barred;
-- `ecosystem_bars` (number): live `EcosystemBar` entries of the corporation.
+- `ecosystem_bars` (number): live `EcosystemBar` entries of the corporation;
+- `repay_amount` ([Coin](#coin) \| null): the amount that repays the network debt at T ([Repay Amount](#repay-amount)).
 
 Network slashes and repayments are on this entry; ecosystem slashes and their repayments are on the participations ([Get Participation Trust Deposit](#idx-td-qry-4-get-participation-trust-deposit)).
 
@@ -2608,7 +2937,8 @@ Example (corporation `"3"`, Helvetia Trust, at block 12001):
     "last_repaid_height": null,
     "participations": 1,
     "barred_participations": 0,
-    "ecosystem_bars": 0
+    "ecosystem_bars": 0,
+    "repay_amount": null
   }
 }
 ```
@@ -2626,14 +2956,14 @@ No method-specific parameters.
 Sources:
 
 - genesis `td.params` and `td.pending_tu_decay_rate`;
-- each `td` `update_module_parameters`: `params` from the decoded message; `pending_tu_decay_rate` = the event's `pending_tu_decay_rate` attribute, or `null` when it is absent (no rate pending after the update);
+- each `td` `update_module_parameters`: each parameter named in the decoded message's `keys` (every parameter when it carries no `keys`, its `tu_decay_rate` being the rate in force) takes its value from msg `params`, except `tu_decay_rate`, which keeps its value: a named `tu_decay_rate` is stored as the pending rate ([[MOD-TD-MSG-4-3]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-td-msg-4-3-update-module-parameters-execution)). `pending_tu_decay_rate` = the event's `pending_tu_decay_rate` attribute, or `null` when it is absent (no rate pending after the update; naming the rate in force clears it);
 - each `td` `close_epoch` carrying `applied_tu_decay_rate`: `tu_decay_rate` = that value, `pending_tu_decay_rate` = `null`.
 
 `tu_decay_rate` is the rate the next boundary applies. A pending rate is applied after the decline of the boundary that applies it, so it first governs the following boundary.
 
-Note: open point, verifiable-trust-vpr-spec#199 item 8.
+Note: VPR open point, verifiable-trust-vpr-spec#199 item 8.
 
-Note: open point, verifiable-trust-vpr-spec#199 item 26.
+Note: VPR open point, verifiable-trust-vpr-spec#199 item 26.
 
 #### [IDX-TD-QRY-3] Get Trust Deposit History
 
@@ -2675,6 +3005,7 @@ Retrieve the deposit of one participation, live or deleted. A party acting under
 | `vs_id` | uint64 | yes | The participation's service entry |
 | `schema_id` | uint64 | yes | Its schema |
 | `role` | enum | yes | Its role, `AccreditationRole` name |
+| `for_corporation_id` | uint64 | no | Adds `available_actions` and `unavailable_actions` for this corporation, see [Participation actions](#participation-actions) |
 
 **Response:** `{ "block_height": string, "participation_trust_deposit": ParticipationTrustDeposit, "tu_peg_value": string }`. `ParticipationTrustDeposit` is the [ParticipationSummary](#participationsummary) plus, *(indexer-computed)*:
 
@@ -2685,11 +3016,13 @@ Retrieve the deposit of one participation, live or deleted. A party acting under
 - `slashed_tu`, `slashed_fiat`: the sums of `tu_amount` and `slashed_fiat` of the `ac` `slash_participation_trust_deposit` events of this deposit row;
 - `repaid_tu`, `repaid_fiat`: the sums of `debt_tu` and `debt_fiat` of its participation-form `td` `repay_slash` events;
 - `corporation_barred` (boolean): the `TrustDeposit` of `corporation_id` is barred;
-- `ecosystem_barred` (boolean): an `EcosystemBar` exists for (`ecosystem_id`, `corporation_id`).
+- `ecosystem_barred` (boolean): an `EcosystemBar` exists for (`ecosystem_id`, `corporation_id`);
+- `repay_amount` ([Coin](#coin) \| null): the amount that repays the participation's debt at T ([Repay Amount](#repay-amount));
+- `available_actions`, `unavailable_actions`: present only with `for_corporation_id`, see [Participation actions](#participation-actions).
 
 The key is reusable: the method returns the live deposit when one exists, else the latest deleted one. The chain answers NotFound for an absent deposit, which means neither barred nor excluded.
 
-Errors: 400 when a key parameter is missing or malformed; 404 when the participation never had a deposit at or before the requested block.
+Errors: 400 when a key parameter is missing or malformed, or `for_corporation_id` is malformed; 404 when the participation never had a deposit at or before the requested block.
 
 Example (the deposit of entry `"8"`, emptied when the entry was revoked; `At-Block-Height: 7000`):
 
@@ -2717,6 +3050,7 @@ Example (the deposit of entry `"8"`, emptied when the entry was revoked; `At-Blo
     "deleted_height": "6121",
     "swept_height": null,
     "end_reason": "EMPTIED",
+    "deleted_tx_hash": "1BD0186238316057611D33D2101F0030FD5585260CFED7262E89ACC074735A9E",
     "vid": "did:web:zenith-repairs.demos.testnet.verana.network",
     "last_slashed": null,
     "last_slashed_height": null,
@@ -2727,7 +3061,8 @@ Example (the deposit of entry `"8"`, emptied when the entry was revoked; `At-Blo
     "repaid_tu": "0.000000000000000000",
     "repaid_fiat": "0.000000000000000000",
     "corporation_barred": false,
-    "ecosystem_barred": false
+    "ecosystem_barred": false,
+    "repay_amount": null
   },
   "tu_peg_value": "100.000000000000000000"
 }
@@ -2752,12 +3087,16 @@ Retrieve participation deposits across the network. The chain reads them by full
 | `has_accreditations` | boolean | no | `true`: `accreditation_ids` not empty; `false`: entry-less participations |
 | `min_tu` / `max_tu` | decimal | no | `tu` lower bound (inclusive) and upper bound (exclusive) |
 | `include_deleted` | boolean | no | Default `false` |
+| `trust_data` | enum | no | `summary` \| `full`, see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
+| `for_corporation_id` | uint64 | no | Adds `available_actions` and `unavailable_actions` for this corporation to each deposit, see [Participation actions](#participation-actions) |
 
 Supports `limit`, `min_id`, `max_id` and `sort` on the row `id` ([Pagination](#pagination)).
 
-**Response:** `{ "block_height": string, "participation_trust_deposits": ParticipationTrustDeposit[] }`, each as in [Get Participation Trust Deposit](#idx-td-qry-4-get-participation-trust-deposit), with `tu_peg_value` once at the top level.
+**Response:** `{ "block_height": string, "participation_trust_deposits": ParticipationTrustDeposit[] }`, each as in [Get Participation Trust Deposit](#idx-td-qry-4-get-participation-trust-deposit), with `tu_peg_value` once at the top level. With `trust_data`, each deposit gets a `trust_data` field for the current identifier of its `vs_id`.
 
-Errors: 400 for a malformed filter value.
+Errors: 400 for a malformed filter value, or a `trust_data` or `trust_sections` value that is not listed.
 
 #### [IDX-TD-QRY-6] Get Participation Trust Deposit History
 
@@ -2803,12 +3142,15 @@ Retrieve the `EcosystemBar` of a corporation in an ecosystem: the barred partici
 | --- | --- | --- | --- |
 | `ecosystem_id` | uint64 | yes | The ecosystem |
 | `corporation_id` | uint64 | yes | The corporation |
+| `expand` | enum | no | `participations`: each item of `participations[]` becomes the [ParticipationSummary](#participationsummary) of its key |
 
 **Response:** `{ "block_height": string, "ecosystem_bar": EcosystemBar }`. `EcosystemBar` carries `id` *(indexer-computed: the indexer row id; a bar created again after it was cleared is a new row)*, the on-chain `ecosystem_id`, `corporation_id` and `participations[]` (`{ "vs_id", "schema_id", "role" }`, in the order they were added), and the [DeletedMarker](#deletedmarker) fields (`end_reason` `CLEARED` or `GENESIS_REMOVED`). A cleared entry returns the list as it was before the removal that cleared it. The key is reusable: the live entry when one exists, else the latest cleared one.
 
+With `expand=participations`, each item is the [ParticipationSummary](#participationsummary) of its key at the response block, the deposit [Get Participation Trust Deposit](#idx-td-qry-4-get-participation-trust-deposit) returns for it (the live deposit, else the latest deleted one), in the same order. Its `unrepaid_slash` and `excluded` say why the participation is barred.
+
 An `EcosystemBar` never feeds `accreditation_state`, `active` or `recognized` ([Accreditation State](#accreditation-state)).
 
-Errors: 400 when a parameter is missing or malformed; 404 when the corporation was never barred in the ecosystem at or before the requested block (the chain answers NotFound when it is not barred).
+Errors: 400 when a parameter is missing or malformed, or `expand` is not `participations`; 404 when the corporation was never barred in the ecosystem at or before the requested block (the chain answers NotFound when it is not barred).
 
 #### [IDX-TD-QRY-8] List Ecosystem Bars
 
@@ -2821,14 +3163,13 @@ List the bars of an ecosystem or of a corporation. The chain reads them by full 
 | `ecosystem_id` | uint64 | conditional | Bars in this ecosystem |
 | `corporation_id` | uint64 | conditional | Bars of this corporation. At least one of the two |
 | `include_deleted` | boolean | no | Default `false`; `true` includes cleared entries |
+| `expand` | enum | no | `participations`, as in [Get Ecosystem Bar](#idx-td-qry-7-get-ecosystem-bar) |
 
 Supports `limit`, `min_id`, `max_id` and `sort` on the row `id` ([Pagination](#pagination)).
 
 **Response:** `{ "block_height": string, "ecosystem_bars": EcosystemBar[] }`, each as in [Get Ecosystem Bar](#idx-td-qry-7-get-ecosystem-bar).
 
-Note: open point, verifiable-trust-vpr-spec#204 item 11.
-
-Errors: 400 when neither filter is given or a value is malformed.
+Errors: 400 when neither filter is given, a value is malformed, or `expand` is not `participations`.
 
 #### [IDX-TD-QRY-9] Get Network Gas Price
 
@@ -2849,9 +3190,9 @@ No method-specific parameters.
 | `epoch_ends` | timestamp | `epoch_origin` + (`epoch` + 1) × `epoch_length` *(indexer-computed)* |
 | `max_gas_per_msg_type` | array | td param in force, `{ "msg_type_url", "max_gas" }` |
 
-The genesis value of `network_gas_price_native` is the td genesis `network_gas_price_native` when present (an exported genesis). At a first genesis it is absent and the node computes it once; the indexer computes it the same way, `network_gas_price` × `rate` / 10^`rate_scale` of the genesis exchange rate entry (base FIAT `main_fiat_currency`, quote COIN `uvna`), rounded down to 18 fractional digits ([NET-FEE-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#net-fee-1-network-gas-price)). `epoch_origin` is the td genesis `epoch_origin`, or, when absent, the genesis time truncated to whole seconds. An absent `last_closed_epoch` means no epoch has closed. Note: open point, verifiable-trust-vpr-spec#199 item 13.
+The genesis value of `network_gas_price_native` is the td genesis `network_gas_price_native` when present (an exported genesis). At a first genesis it is absent and the node computes it once; the indexer computes it the same way, `network_gas_price` × `rate` / 10^`rate_scale` of the genesis exchange rate entry (base FIAT `main_fiat_currency`, quote COIN `uvna`), rounded down to 18 fractional digits ([NET-FEE-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#net-fee-1-network-gas-price)). `epoch_origin` is the td genesis `epoch_origin`, or, when absent, the genesis time truncated to whole seconds. An absent `last_closed_epoch` means no epoch has closed. Note: VPR open point, verifiable-trust-vpr-spec#199 item 13.
 
-The price does not change inside an epoch. On a boundary whose recomputation failed (`network_gas_price_error` present), the event repeats the ending price, which stays. Note: open point, verifiable-trust-vpr-spec#199 item 2.
+The price does not change inside an epoch. On a boundary whose recomputation failed (`network_gas_price_error` present), the event repeats the ending price, which stays. Note: VPR open point, verifiable-trust-vpr-spec#199 item 2.
 
 Example (block 86401, after epoch 4 closed; list truncated):
 
@@ -2900,7 +3241,7 @@ Pagination uses `epoch` as the cursor key (`limit`, `min_id`, `max_id` and `sort
 
 The `ds` events of an epoch come before its `td` `close_epoch` in the same end block; the indexer pairs them by `epoch`. The payout amounts are in [List Epoch Payouts](#idx-ds-qry-2-list-epoch-payouts). An exported genesis carries the latest closed epoch and the peg without the epochs closed before it: those have no row unless the indexer kept them from before the export.
 
-Note: open point, verifiable-trust-vpr-spec#199 item 1.
+Note: VPR open point, verifiable-trust-vpr-spec#199 item 1.
 
 Errors: 400 for a malformed bound or an unknown `payout_status`.
 
@@ -2943,8 +3284,14 @@ Return the [trust unit peg value](https://verana-labs.github.io/verifiable-trust
 | `tu_peg_value` | string (decimal) | The peg after the last block whose time is at or before `at` ([TrustDepositSummary](#trustdepositsummary)) |
 | `last_closed_epoch` | string \| null | The epoch whose close set that value; `null` for the genesis value |
 | `updated_height`, `updated_at` | string, timestamp | The block that set it (the boundary block, or the first block for the genesis value) and its time |
+| `next_tu_peg_value` | string (decimal) | The value the next epoch close after `at` sets: `tu_peg_value` × (1 − `tu_decay_rate` in force at `at`), rounded down to 18 fractional digits *(indexer-computed)* |
+| `next_epoch_ends` | timestamp | The end of the epoch n whose close sets `next_tu_peg_value`: `epoch_origin` + (n + 1) × `epoch_length` *(indexer-computed)* |
 
 The value comes from the genesis `td.tu_peg_value` and each `td` `close_epoch.tu_peg_value`; when one block closes several epochs, the value after the block is that of its last `close_epoch`. The transactions of a boundary block mint at the value before the close: the peg a mint applied is its own `tu_peg_value` ([List Mints](#idx-td-qry-12-list-mints)).
+
+`next_tu_peg_value` is the decline of step (3) of the boundary ([Trust Unit Index](https://verana-labs.github.io/verifiable-trust-vpr-spec/#trust-unit-index)), computed as the node computes it. That close is the close of the epoch after the chain's last closed epoch (the genesis `last_closed_epoch` included): the `epoch` of [Get Network Gas Price](#idx-td-qry-9-get-network-gas-price) at the last block whose time is at or before `at`. It happens at the first block whose time is at or after `next_epoch_ends`, the `epoch_ends` of Get Network Gas Price at that block. A pending decay rate is applied at step (4), after the decline, so it does not change this value ([Get Trust Deposit Params](#idx-td-qry-2-get-trust-deposit-params)). A block that closes several epochs applies one decline per epoch; `next_tu_peg_value` is the first of them.
+
+When no block's time is at or before `at` (an `at` from the genesis time to before the time of the first block), the genesis state stands for that block: `tu_peg_value` is the genesis value, `last_closed_epoch` is `null`, and the next close is that of the epoch after the genesis `last_closed_epoch`, with `tu_decay_rate` the genesis value.
 
 Errors: 400 when `at` is malformed, before the genesis time, or after the time of the response block.
 
@@ -3010,6 +3357,46 @@ Example (the payer mint of the primary exchange):
 
 Errors: 400 for a malformed filter value.
 
+#### [IDX-TD-QRY-13] List Sanctions
+
+`GET /v5/trust-deposit/sanctions`
+
+List the slashes, exclusions and repayments of trust deposits, network-wide, by ecosystem or by corporation: one row per `ac` `slash_participation_trust_deposit`, `ac` `set_participation_exclusion`, `td` `slash_trust_deposit`, `td` `set_corporation_exclusion` and `td` `repay_slash` event. *Indexer-specific.*
+
+| Name | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `kind` | enum | no | `ECOSYSTEM_SLASH`, `PARTICIPATION_EXCLUSION`, `NETWORK_SLASH`, `CORPORATION_EXCLUSION` or `REPAYMENT` |
+| `corporation_id` | uint64 | no | Rows whose `corporation_id` is this corporation |
+| `ecosystem_id` | uint64 | no | Rows of participations of the schemas of this ecosystem; rows without a participation never match |
+| `min_time` / `max_time` | timestamp | no | Block time lower bound (inclusive) and upper bound (exclusive) |
+
+Supports `limit`, `min_id`, `max_id` and `sort` on the row `id` ([Pagination](#pagination)).
+
+**Response:** `{ "block_height": string, "sanctions": Sanction[] }`, the rows of events at or before the response block. Each `Sanction`:
+
+| Field | Type | Source |
+| --- | --- | --- |
+| `id` | string | Indexer row id |
+| `kind` | enum | *(indexer-computed)* from the event: `ECOSYSTEM_SLASH` (`ac` `slash_participation_trust_deposit`), `PARTICIPATION_EXCLUSION` (`ac` `set_participation_exclusion`), `NETWORK_SLASH` (`td` `slash_trust_deposit`), `CORPORATION_EXCLUSION` (`td` `set_corporation_exclusion`), `REPAYMENT` (`td` `repay_slash`, both forms) |
+| `origin`, `height`, `time`, `tx_hash`, `msg_index`, `proposal_id`, `msg`, `msg_type_url`, `msg_type`, `signer` | | As in [ActivityItem](#activityitem), for the event |
+| `acting_corporation_id` | string \| null | *(indexer-computed)* The acting corporation, as `corporation_id` of [ActivityItem](#activityitem): the ecosystem controller or validator ancestor that slashed, the controller that excluded, the corporation that repaid. `null` when the council acted; `proposal_id` is then the council proposal |
+| `corporation_id` | string | The corporation whose deposit the row concerns: event `corporation_id`; for a `set_participation_exclusion` without `bar_change`, the owner of `vs_id` |
+| `vs_id`, `schema_id`, `role` | | The participation, from the event; `null` for `NETWORK_SLASH`, `CORPORATION_EXCLUSION` and a network-form `REPAYMENT` |
+| `vid`, `ecosystem_id` | string \| null | *(indexer-computed)*: the identifier of `vs_id` at that block; the ecosystem of `schema_id`; `null` without a participation |
+| `percent` | string (decimal) \| null | Slashes: msg `percent`, the fraction of the units slashed |
+| `exclude` | boolean \| null | Slashes: event `exclude` |
+| `excluded` | boolean \| null | Exclusions: event `excluded`; `false` lifts an exclusion |
+| `tu_amount` | string (decimal) \| null | Slashes: event `tu_amount` |
+| `slashed_fiat` | string (decimal) \| null | Slashes: event `slashed_fiat` (`ac`) or `fiat_amount` (`td`) |
+| `debt_tu`, `debt_fiat` | string (decimal) \| null | `REPAYMENT`: event attributes |
+| `repay_amount` | [Coin](#coin) \| null | `REPAYMENT`: event `repay_amount` (bare uvna integer); `{ "denom": "uvna", "amount": "0" }` when the event has none, nothing being transferred |
+| `funding_account` | string \| null | `REPAYMENT`: event `funding_account`; `null` when absent |
+| `bar_change` | string \| null | Event `bar_change` (`added` or `removed`); `null` when absent |
+
+A field that does not apply to the row's `kind` is `null`. Every value is taken from the event or its decoded message, never recomputed. A debt or an exclusion seeded from genesis has no row. The same events are items of [Get Trust Deposit History](#idx-td-qry-3-get-trust-deposit-history) and [Get Participation Trust Deposit History](#idx-td-qry-6-get-participation-trust-deposit-history).
+
+Errors: 400 for a malformed filter value or an unknown `kind`.
+
 ### Distribution methods
 
 At each epoch boundary the [distribution pool](https://verana-labs.github.io/verifiable-trust-vpr-spec/#term:distribution-pool) pays the validators, the council and the foundation, and burns the rest ([DIST-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#dist-1-epoch-payout-order)). The distribution module has no query service: the indexer is the only reader of its parameters and payouts. The per-validator block counters of the open epoch change every block with no event and are not served; each epoch's counters are known from its `pay_validator` events. The pool balance is the bank balance of the `ds` module account (`/cosmos/bank/v1beta1/balances/{address}`) and has no indexer method.
@@ -3024,9 +3411,9 @@ No method-specific parameters.
 
 **Response:** `{ "block_height": string, "params": Params }`. `Params` carries the node's `verana.ds.v1.Params` fields: `validator_node_budget`, `council_budget`, `foundation_budget` (decimals, minor fiat units per epoch), `validator_target_uptime`, `validator_min_uptime` (decimals), `foundation_account` (bech32), `vna_holder_max_yield_rate` (decimal, yearly), `unbonding_period` (`"<seconds>s"`), `bonding_enabled` (boolean).
 
-Sources: the genesis `ds.params`, replaced by the `params` of the decoded message of each `ds` `update_module_parameters` event (the message carries the full set). The values in force in a boundary block apply to that block's payout.
+Sources: the genesis `ds.params`, then each `ds` `update_module_parameters` event: the parameters named in its decoded message's `keys` (all of them when it carries no `keys`) take their values from its `params`. The values in force in a boundary block apply to that block's payout.
 
-Note: open point, verifiable-trust-vpr-spec#204 item 6.
+Note: VPR open point, verifiable-trust-vpr-spec#204 item 6.
 
 #### [IDX-DS-QRY-2] List Epoch Payouts
 
@@ -3054,11 +3441,11 @@ Pagination uses `epoch` as the cursor key (`limit`, `min_id`, `max_id` and `sort
 | `validators` | number | *(indexer-computed)* `pay_validator` events of the epoch |
 | `validator_payout_total` | [Coin](#coin) \| null | *(indexer-computed)* sum of their `validator_payout`; `null` unless `PAID` |
 
-Every amount is the one emitted: a shortfall pro-rates the validators' payouts, and the council and foundation receive at most what remains. Note: open point, verifiable-trust-vpr-spec#199 item 10. Bonded-holder yield is not paid by the node (no bonding mechanism exists), so the remainder after the three payments is burned.
+Every amount is the one emitted: a shortfall pro-rates the validators' payouts, and the council and foundation receive at most what remains. Note: VPR open point, verifiable-trust-vpr-spec#199 item 10. Bonded-holder yield is not paid by the node (no bonding mechanism exists), so the remainder after the three payments is burned.
 
-Note: open point, verifiable-trust-vpr-spec#199 item 1.
+Note: VPR open point, verifiable-trust-vpr-spec#199 item 1.
 
-Note: open point, verifiable-trust-vpr-spec#199 item 12.
+Note: VPR open point, verifiable-trust-vpr-spec#199 item 12.
 
 Errors: 400 for a malformed bound or an unknown `payout_status`.
 
@@ -3088,17 +3475,17 @@ Supports `limit`, `min_id`, `max_id` and `sort` on the row `id` ([Pagination](#p
 | `validator_payout` | [Coin](#coin) | Event `validator_payout` (bare uvna integer; `0` for a validator under `validator_min_uptime` or a failed payment) |
 | `payout_error` | string \| null | Event `payout_error` |
 
-A skipped or failed epoch has no rows. A validator with no member block in the epoch has no row. Note: open point, verifiable-trust-vpr-spec#199 item 11. Note: open point, verifiable-trust-vpr-spec#203 item 6.
+A skipped or failed epoch has no rows. A validator with no member block in the epoch has no row. Note: VPR open point, verifiable-trust-vpr-spec#199 item 11. Note: VPR open point, verifiable-trust-vpr-spec#203 item 6.
 
 Errors: 400 for a malformed `validator` or bound.
 
 ### Delegation methods
 
-The Delegation module surfaces three entities of the `de` module: [DelegateAuthorization](https://verana-labs.github.io/verifiable-trust-vpr-spec/#delegateauthorization) (a corporation authorizes a delegate account for some message types), [FeeGrant](https://verana-labs.github.io/verifiable-trust-vpr-spec/#feegrant) (a corporation pays the network fees of an account) and [Sponsorship](https://verana-labs.github.io/verifiable-trust-vpr-spec/#sponsorship) (a sponsor corporation pays the fund movements of another corporation), plus the record of sponsor payment failures. The chain lists delegate authorizations only by corporation and sponsorships only by sponsor, and has no query for fee grants: these methods are the only complete listing. The VS account and its terms are fields of the verifiable service entry ([Get Verifiable Service](#idx-vs-qry-1-get-verifiable-service)).
+The Delegation module surfaces three entities of the `de` module: [DelegateAuthorization](https://verana-labs.github.io/verifiable-trust-vpr-spec/#delegateauthorization) (a corporation authorizes a delegate account for some message types), [FeeGrant](https://verana-labs.github.io/verifiable-trust-vpr-spec/#feegrant) (a corporation pays the network fees of an account) and [Sponsorship](https://verana-labs.github.io/verifiable-trust-vpr-spec/#sponsorship) (a sponsor corporation pays the fund movements of another corporation), plus the record of sponsor payment failures and the fees paid through a fee granter. The chain lists delegate authorizations only by corporation and sponsorships only by sponsor, and has no query for fee grants: these methods are the only complete listing. The VS account and its terms are fields of the verifiable service entry ([Get Verifiable Service](#idx-vs-qry-1-get-verifiable-service)).
 
 Running balances (`remaining_spend`, the current cycle end of a periodic entry, the x/feegrant allowance) change with no event. They are served by the node at the response block, as specified in [Chain-Proxied Fields](#chain-proxied-fields). The terms of a grant are indexed from events and decoded messages and never proxied. Times of this module keep the sub-second part the node stores ([Datetime](#datetime)): the indexer takes them from the decoded message and the block header time, not from the event attributes, which carry them truncated to the second.
 
-Accounts (`delegate`, `grantee`) are stored and returned as lower-case bech32. Filters accept either case and compare the decoded address bytes. Note: open point, verifiable-trust-vpr-spec#200 item 12.
+Accounts (`delegate`, `grantee`) are stored and returned as lower-case bech32. Filters accept either case and compare the decoded address bytes. Note: VPR open point, verifiable-trust-vpr-spec#200 item 12.
 
 #### [IDX-DE-QRY-1] List Delegate Authorizations
 
@@ -3145,18 +3532,20 @@ Retrieve the `DelegateAuthorization` of (`corporation_id`, `delegate`), live or 
 | `msg_types` | enum[] | `MsgType` names, from msg `msg_types` |
 | `spend_limit` | Coin[] | From msg `authz_spend_limit`; `[]` when unlimited |
 | `remaining_spend` | Coin[] \| null | Proxied from `GET /de/v1/authz/get` at the response block: the stored value. When `period` is set and the stored `expiration` is at or before the block time, the cycle has ended but is not yet reset, and the delegate's next authorized message starts from `spend_limit` |
-| `expiration` | timestamp \| null | Proxied from the same route, stored value. With a `period` it is the end of the last cycle the node started. The node moves it to block time + `period` only when the delegate next acts, so it can be in the past |
+| `expiration` | timestamp \| null | Without a `period`: as granted, from msg `expiration` or the genesis entry; the node never moves it, and a deleted row keeps it. With a `period`: proxied from the same route, the stored end of the last cycle the node started, which the node moves to block time + `period` only when the delegate next acts, so it can be in the past; `null` on a deleted row |
 | `period` | duration \| null | From msg `authz_spend_limit_period`, only when `authz_spend_limit` is set (the node ignores it otherwise) |
-| `accepted_cgf_version` | number | Last CGF version the delegate accepted, from `accept_corporation_governance_framework` (`version`, key (`corporation_id`, `signer`)). Kept by a grant on a live key; a grant after a revocation starts at `0`; `0` until accepted. `signer` is emitted as signed (either bech32 case) and is matched to `delegate` by decoded address bytes |
-| `cgf_accepted` | boolean | [GF-CHECK-2](https://verana-labs.github.io/verifiable-trust-vpr-spec/#gf-check-2-corporation-governance-framework-acceptance-by-a-delegate) at the response block: `accepted_cgf_version` equals the corporation's `active_version`, or `accepted_cgf_version` is not `0` and the block time is before the corporation's `acceptance_deadline` *(indexer-computed)* |
+| `available_spend` | Coin[] \| null | What the delegate's next authorized message can consume at T ([AUTHZ-CHECK-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#authz-check-1-delegate-authorization-checks) steps 2 and 3): `spend_limit` when `period` is set and `expiration` is at or before T, the node then starting a new cycle; else `remaining_spend`. `null` when `spend_limit` is empty (no limit), when a proxied value it needs is `null`, and on a deleted row *(indexer-computed)* |
+| `accepted_cgf_version` | number \| null | Last CGF version the delegate accepted, from `accept_corporation_governance_framework` (`version`, key (`corporation_id`, `signer`)). Kept by a grant on a live key; a grant after a revocation starts at `null`; `null` until accepted. A stored `0` (genesis, or a grant before any acceptance) is rendered `null`. `signer` is emitted as signed (either bech32 case) and is matched to `delegate` by decoded address bytes |
+| `cgf_accepted` | boolean | [GF-CHECK-2](https://verana-labs.github.io/verifiable-trust-vpr-spec/#gf-check-2-corporation-governance-framework-acceptance-by-a-delegate) at the response block: `accepted_cgf_version` equals the corporation's `active_version`, or `accepted_cgf_version` is not `null` and the block time is before the corporation's `acceptance_deadline` *(indexer-computed)* |
+| `delegate_status` | enum \| null | At T, the first that applies: `EXPIRED` when `expired`; `USABLE` when `accepted_cgf_version` equals the corporation's `active_version`; `ACCEPTANCE_DUE` when `accepted_cgf_version` is not `null` and T is before the corporation's `acceptance_deadline` (the grace period of [GF-CHECK-2](https://verana-labs.github.io/verifiable-trust-vpr-spec/#gf-check-2-corporation-governance-framework-acceptance-by-a-delegate)); `ACCEPTANCE_REQUIRED` otherwise. `null` on a deleted row *(indexer-computed)* |
 | `fee_grant` | boolean | A live `DELEGATE` fee grant exists for the same key ([List Fee Grants](#idx-de-qry-3-list-fee-grants)) *(indexer-computed)* |
-| `expired` | boolean | `expiration` as granted is at or before the block time and `period` is null *(indexer-computed)* |
+| `expired` | boolean | `expiration` is at or before the block time and `period` is null *(indexer-computed)* |
 | `granted_at`, `granted_height` | timestamp, string | Block of the grant that started this row *(indexer-computed)* |
-| `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason` | | [DeletedMarker](#deletedmarker); `end_reason` `REVOKED`, `REPLACED` or `GENESIS_REMOVED` |
+| `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason`, `deleted_tx_hash` | | [DeletedMarker](#deletedmarker); `end_reason` `REVOKED`, `REPLACED` or `GENESIS_REMOVED` |
 
 Sources: genesis `de.delegate_authorizations[]`; `grant_delegate_authorization` (`corporation_id`, `delegate`) with the decoded message; `revoke_delegate_authorization`; gf `accept_corporation_governance_framework`. The grant event carries no `now`: the block time is used.
 
-`expired` and `only_active` use the expiration as granted, which the node never moves when `period` is null. A deleted row has `remaining_spend` and `expiration` `null` at any block after its deletion.
+`expired` and `only_active` use `expiration` when `period` is null. A deleted row has `remaining_spend` `null`, and `expiration` `null` when `period` is set, at any block after its deletion.
 
 **Errors:** 400 when a parameter is missing or malformed; 404 when no entry with that key exists at or before the requested block.
 
@@ -3173,8 +3562,10 @@ Sources: genesis `de.delegate_authorizations[]`; `grant_delegate_authorization` 
     "remaining_spend": [],
     "expiration": null,
     "period": null,
+    "available_spend": null,
     "accepted_cgf_version": 1,
     "cgf_accepted": true,
+    "delegate_status": "USABLE",
     "fee_grant": false,
     "expired": false,
     "granted_at": "2026-12-01T01:31:40Z",
@@ -3183,7 +3574,8 @@ Sources: genesis `de.delegate_authorizations[]`; `grant_delegate_authorization` 
     "deleted_at": null,
     "deleted_height": null,
     "swept_height": null,
-    "end_reason": null
+    "end_reason": null,
+    "deleted_tx_hash": null
   },
   "block_height": "12001"
 }
@@ -3228,10 +3620,11 @@ Supports [Pagination](#pagination) on the row `id`.
 | `vs_ids` | string[] | `VS_ACCOUNT` only: the grantor's entries whose `vs_account` is the grantee and whose `fee_spend_limit` is not empty, whose sum is `spend_limit` *(indexer-computed)*; `[]` for the other kinds |
 | `sponsored_corporation_id` | string \| null | `SPONSORSHIP` only: the corporation whose `policy_address` is the grantee *(indexer-computed)* |
 | `allowance_present` | boolean | The x/feegrant slot (`granter`, `grantee`) holds an allowance at the response block *(indexer-computed, rules below)* |
-| `allowance` | object \| null | Proxied: the `allowance` of `GET /cosmos/feegrant/v1beta1/allowance/{granter}/{grantee}` at the response block: the stored running balance and `period_reset` |
+| `allowance` | object \| null | Proxied: the `allowance` of `GET /cosmos/feegrant/v1beta1/allowance/{granter}/{grantee}` at the response block: the stored running balance and `period_reset`, in the node's proto JSON, with `@type`. The node creates a `/cosmos.feegrant.v1beta1.AllowedMsgAllowance` over a `PeriodicAllowance` or a `BasicAllowance`; the slot can hold any allowance x/feegrant accepts |
+| `available_fee_spend` | Coin[] \| null | What the allowance can still pay in fees at T *(indexer-computed, rules below)* |
 | `expired` | boolean | `expiration` is at or before the block time and `period` is null *(indexer-computed)* |
 | `granted_at`, `granted_height` | timestamp, string | Block that started this row *(indexer-computed)* |
-| `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason` | | [DeletedMarker](#deletedmarker); `end_reason` `REVOKED`, `REPLACED` or `GENESIS_REMOVED` |
+| `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason`, `deleted_tx_hash` | | [DeletedMarker](#deletedmarker); `end_reason` `REVOKED`, `REPLACED` or `GENESIS_REMOVED` |
 
 The node stores a `remaining_spend` on its `FeeGrant` entry but never debits it: fees are drawn from the x/feegrant allowance. The indexer does not serve that field; the balance is in `allowance`.
 
@@ -3243,17 +3636,25 @@ Sources per `kind`:
 | `VS_ACCOUNT` | The `vs_account` of one or more entries of the grantor | `grant_fee_allowance` and `revoke_fee_allowance` in the batch of a `MsgCreateCorporation`, `MsgRegisterVerifiableService` or `MsgUpdateVerifiableService`, next to `set_vs_account_authorization` or `revoke_vs_account_authorization` | `msg_types` = the event's `msg_types` (every MsgType value with a message on the chain, in enum order); event attributes: `spend_limit` = the summed `fee_spend_limit`, `period` = vs `vs_account_fee_period`, `expiration` = block time (with its sub-second part) + `period` |
 | `SPONSORSHIP` | The sponsored corporation's `policy_address` | `grant_sponsorship` whose decoded message has `covers_fees` true; `revoke_sponsorship` | From the message, as the node builds the allowance: `spend_limit` = `fee_spend_limit`; with `fee_spend_limit` and `period` set, `period` = `period` and `expiration` = `expiration`; otherwise `period` null and `expiration` = `expiration` when the sponsorship has no `period`, else null |
 
-A `grant_fee_allowance` on a live key ends the current row with `REPLACED` and starts a new one; `revoke_fee_allowance` ends it with `REVOKED`. A `SPONSORSHIP` grant follows its sponsorship. A raise (`grant_sponsorship` without `now`) of a sponsorship with a live `SPONSORSHIP` row updates that row in place with the new terms. A raise that sets `covers_fees` on a sponsorship without one starts the row. `revoke_sponsorship` ends it with `REVOKED`. Genesis: de `fee_grants[]`, as `DELEGATE` when de `delegate_authorizations[]` holds the same key and as `VS_ACCOUNT` otherwise; de `sponsorships[]` with `covers_fees` true, as `SPONSORSHIP`. A key never holds two kinds: the node refuses a delegate as VS account, a VS account as delegate, and either one in the slot of a sponsorship. Note: open point, verifiable-trust-vpr-spec#200 item 9.
+A `grant_fee_allowance` on a live key ends the current row with `REPLACED` and starts a new one; `revoke_fee_allowance` ends it with `REVOKED`. A `SPONSORSHIP` grant follows its sponsorship. A raise (`grant_sponsorship` without `now`) of a sponsorship with a live `SPONSORSHIP` row updates that row in place with the new terms. A raise that sets `covers_fees` on a sponsorship without one starts the row. `revoke_sponsorship` ends it with `REVOKED`. Genesis: de `fee_grants[]`, as `DELEGATE` when de `delegate_authorizations[]` holds the same key and as `VS_ACCOUNT` otherwise; de `sponsorships[]` with `covers_fees` true, as `SPONSORSHIP`. A key never holds two kinds: the node refuses a delegate as VS account, a VS account as delegate, and either one in the slot of a sponsorship.
 
 `allowance_present` follows the x/feegrant events of the slot, matched by the decoded `granter` and `grantee`:
 
-1. `set_feegrant` sets it `true`; `revoke_feegrant` sets it `false`, whatever emitted it: a de grant or revocation, a sponsorship, the corporation's own x/feegrant message, or x/feegrant itself when a fee payment exhausts the allowance (an event of the transaction's fee deduction, with no `msg_index`). In the last two cases the de entry stays live.
-2. An allowance without a `period` and with an `expiration` is pruned with no event naming the slot, by the x/feegrant end blocker or by `MsgPruneAllowances` (its `prune_feegrant` event names no slot): `allowance_present` is `false` from the first block whose time is at or after `expiration`. The end blocker prunes at most 200 due allowances per block; an allowance still stored after its `expiration` is treated as absent. Note: open point, verifiable-trust-vpr-spec#200 item 22.
+1. `set_feegrant` sets it `true`; `revoke_feegrant` sets it `false`, whatever emitted it: a de grant or revocation, a sponsorship, the corporation's own x/feegrant message, or x/feegrant itself when a fee payment exhausts the allowance (an event of the transaction's fee deduction, with no `msg_index`, kept when the transaction's messages fail). In the last two cases the de entry stays live.
+2. An allowance without a `period` and with an `expiration` is pruned with no event naming the slot, by the x/feegrant end blocker or by `MsgPruneAllowances` (its `prune_feegrant` event names no slot): `allowance_present` is `false` from the first block whose time is at or after `expiration`. The end blocker prunes at most 200 due allowances per block; an allowance still stored after its `expiration` is treated as absent. Note: VPR open point, verifiable-trust-vpr-spec#200 item 22.
 3. An allowance with a `period` is never pruned and never removed by exhaustion: x/feegrant builds it as a periodic allowance with no absolute expiration and no total limit, and moves `period_reset` with no event. Every `VS_ACCOUNT` grant is of this form, so its presence changes only with rule 1.
 4. Genesis: x/feegrant `allowances[]`.
 5. A deleted row has `allowance_present` `false`.
 
-The flag reports whether the slot holds an allowance, not who created it: the node treats any allowance in the slot of a live de entry as its own. Note: open point, verifiable-trust-vpr-spec#200 item 21. `revoke_sponsorship` revokes whatever allowance the slot holds. Note: open point, verifiable-trust-vpr-spec#200 item 5.
+The flag reports whether the slot holds an allowance, not who created it: the node treats any allowance in the slot of a live de entry as its own. Note: VPR open point, verifiable-trust-vpr-spec#200 item 21. `revoke_sponsorship` revokes whatever allowance the slot holds.
+
+`available_fee_spend` is read from the fee allowance that the proxied `allowance` holds (its `allowance` field), by its `@type`, as x/feegrant accepts a fee at T:
+
+1. `/cosmos.feegrant.v1beta1.BasicAllowance`: its `spend_limit`.
+2. `/cosmos.feegrant.v1beta1.PeriodicAllowance`: `period_can_spend`; when `period_reset` is at or before T, the value x/feegrant resets it to at the next fee instead: `basic.spend_limit` when that is not empty and does not cover `period_spend_limit` in every denom, else `period_spend_limit`. When `basic.spend_limit` is not empty, each amount is then capped at the amount of its denom in `basic.spend_limit`, a denom it does not list being dropped: x/feegrant deducts every fee from both.
+3. `/cosmos.feegrant.v1beta1.AllowedMsgAllowance`: the value of its inner `allowance`, by these rules. The message filter is not applied.
+
+`available_fee_spend` is `null` when the allowance sets no limit (a `BasicAllowance` with an empty `spend_limit`), when x/feegrant refuses every fee as expired (the `expiration` of the `BasicAllowance`, or `basic.expiration` of the `PeriodicAllowance`, is before T), when `allowance` is `null`, and when `allowance_present` is `false`.
 
 **Errors:** 400 when `kind` or `msg_type` is not a known name, or `grantee` is not a bech32 account.
 
@@ -3280,21 +3681,22 @@ Retrieve the `Sponsorship` of (`sponsor_corporation_id`, `sponsored_corporation_
 | `msg_types` | enum[] | From msg `msg_types`; `[]` means every paying message type of the sponsorship |
 | `spend_limit` | Coin[] | From msg `spend_limit`; `[]` when unlimited |
 | `remaining_spend` | Coin[] \| null | Proxied from `GET /de/v1/sponsorship/get` at the response block: the stored value, a finished cycle not yet reset |
-| `expiration` | timestamp \| null | Proxied from the same route, stored value |
+| `expiration` | timestamp \| null | Without a `period`: as granted or as last raised, from msg `expiration` of the last `grant_sponsorship` or the genesis entry; a deleted row keeps it. With a `period`: proxied from the same route, the stored end of the last cycle the node started; `null` on a deleted row |
 | `period` | duration \| null | From msg `period` |
+| `available_spend` | Coin[] \| null | What the sponsorship can still pay for the sponsored corporation at T ([FUND-CHECK](https://verana-labs.github.io/verifiable-trust-vpr-spec/#fund-check-funding-account-resolution)): `spend_limit` when `period` is set and `expiration` is at or before T, the node resetting the cycle at its next use; else `remaining_spend`. `null` when `spend_limit` is empty (no limit), when a proxied value it needs is `null`, and on a deleted row *(indexer-computed)* |
 | `covers_fees` | boolean | From msg `covers_fees` |
 | `fee_spend_limit` | Coin[] | From msg `fee_spend_limit` when `covers_fees` is true, else `[]` |
 | `created` | timestamp | The block time of the first `grant_sponsorship`, with its sub-second part (its `now` is truncated); kept by a raise |
 | `elected` | boolean | The sponsored corporation's `sponsor_corporation_id` equals `sponsor_corporation_id` *(indexer-computed)* |
-| `active` | boolean | `elected`, live, and `period` set or the expiration as granted null or after the block time: the full test of [[FUND-CHECK]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#fund-check-funding-account-resolution), as the node's List Sponsorships computes it *(indexer-computed)* |
-| `expired` | boolean | The expiration as granted is at or before the block time and `period` is null *(indexer-computed)* |
+| `active` | boolean | `elected`, live, and `period` set or `expiration` null or after the block time: the full test of [[FUND-CHECK]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#fund-check-funding-account-resolution), as the node's List Sponsorships computes it *(indexer-computed)* |
+| `expired` | boolean | `expiration` is at or before the block time and `period` is null *(indexer-computed)* |
 | `fee_allowance_present` | boolean \| null | `allowance_present` of the `SPONSORSHIP` fee grant of this key; `null` when `covers_fees` is false *(indexer-computed)* |
 | `last_raised_at`, `last_raised_height` | timestamp \| null, string \| null | Block of the last raise *(indexer-computed)* |
-| `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason` | | [DeletedMarker](#deletedmarker); `end_reason` `REVOKED` or `GENESIS_REMOVED` |
+| `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason`, `deleted_tx_hash` | | [DeletedMarker](#deletedmarker); `end_reason` `REVOKED` or `GENESIS_REMOVED` |
 
-Sources: genesis de `sponsorships[]` and co `corporations[].sponsor_corporation_id`; `grant_sponsorship`, a creation when it carries `now` and a raise when it does not, with the terms of the decoded message (proposal `msg`) in both cases; `revoke_sponsorship`, which also clears the sponsored corporation's election when `sponsor_cleared` is `true`; co `set_sponsor` (the elected sponsor is msg `sponsor_corporation_id`, `0` = none). On a raise the node recomputes `remaining_spend`; the indexer serves it only through the proxy. Note: open point, verifiable-trust-vpr-spec#200 items 4 and 14.
+Sources: genesis de `sponsorships[]` and co `corporations[].sponsor_corporation_id`; `grant_sponsorship`, a creation when it carries `now` and a raise when it does not, with the terms of the decoded message (proposal `msg`) in both cases; `revoke_sponsorship`, which also clears the sponsored corporation's election when `sponsor_cleared` is `true`; co `set_sponsor` (the elected sponsor is msg `sponsor_corporation_id`, `0` = none). On a raise the node recomputes `remaining_spend`; the indexer serves it only through the proxy. Note: VPR open point, verifiable-trust-vpr-spec#200 item 4.
 
-An expired sponsorship without a `period` stays stored on chain: it is live, not `active`, and `expired`. Note: open point, verifiable-trust-vpr-spec#200 item 16.
+An expired sponsorship without a `period` stays stored on chain: it is live, not `active`, and `expired`.
 
 **Errors:** 400 when a parameter is missing or `0`; 404 when no entry with that key exists at or before the requested block.
 
@@ -3347,11 +3749,52 @@ Supports [Pagination](#pagination) on the row `id`.
 | `height`, `time`, `tx_hash`, `msg_index`, `proposal_id` | | As in [ActivityItem](#activityitem) |
 | `msg`, `msg_type_url` | string | The message of the batch that emitted it |
 
-The node emits the event when the active sponsor does not list the message type, its `remaining_spend` does not cover the totals, or its account cannot pay them. The record exists only when the message then succeeded: an aborted transaction keeps no events. Note: open point, verifiable-trust-vpr-spec#200 items 11 and 15.
+The node emits the event when the active sponsor does not list the message type, its `remaining_spend` does not cover the totals, or its account cannot pay them. The record exists only when the message then succeeded: an aborted transaction keeps only the events of its ante handler.
+
+#### [IDX-DE-QRY-7] List Fee Payments
+
+`GET /v5/delegation/fee-payments`
+
+Retrieve the network fees of the transactions that name a fee `granter`, paid by that granter (a corporation for its delegates and VS accounts, for example) or by its sponsor when the sponsorship `covers_fees` ([Delegation Module](https://verana-labs.github.io/verifiable-trust-vpr-spec/#delegation-module), sponsored fees). A transaction that names no fee granter has no row: its fee payer paid it. *Indexer-specific: the VPR keeps no fee ledger.*
+
+| Name | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `fee_payer` | string | no | Account that paid the fee |
+| `payer_corporation_id` | uint64 | no | Corporation whose `policy_address` paid the fee |
+| `granter_corporation_id` | uint64 | no | Corporation whose `policy_address` is the fee granter |
+| `sponsor_corporation_id` | uint64 | no | Rows whose `sponsor_corporation_id` is this corporation, paid or not |
+| `grantee` | string | no | Account whose fee was granted |
+| `min_time` / `max_time` | timestamp | no | Block time, lower bound inclusive, upper bound exclusive |
+
+Supports [Pagination](#pagination) on the row `id`. Rows are those of blocks at or before the response block.
+
+**Response:** `{ fee_payments: FeePayment[], block_height }`.
+
+`FeePayment`:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | string | Indexer row id *(indexer-computed)* |
+| `height`, `time`, `tx_hash` | string, timestamp, string | The transaction, as in [ActivityItem](#activityitem) |
+| `fee` | Coin[] | From the `tx` event that carries `fee`; `[]` when zero |
+| `fee_payer` | string | From the `tx` event that carries `fee`: the fee granter, or its sponsor's `policy_address` |
+| `payer_corporation_id` | string \| null | The corporation whose `policy_address` is `fee_payer` *(indexer-computed)* |
+| `fee_granter` | string | The fee `granter` of the decoded transaction |
+| `granter_corporation_id` | string \| null | The corporation whose `policy_address` is `fee_granter`, `null` when none *(indexer-computed)* |
+| `sponsor_corporation_id` | string \| null | The corporation whose sponsorship of the corporation of `fee_granter` was `active` and `covers_fees` before the transaction ([Get Sponsorship](#idx-de-qry-4-get-sponsorship)); `null` when none *(indexer-computed)* |
+| `sponsor_paid` | boolean | `fee_payer` is the `policy_address` of `sponsor_corporation_id`; `false` when `sponsor_corporation_id` is `null` *(indexer-computed)* |
+| `grantee` | string | The fee payer the transaction declares: its first signer unless the fee sets `payer` |
+| `failed` | boolean | The transaction's result code is not 0 *(indexer-computed)* |
+
+A transaction whose messages fail keeps the events of its ante handler, fee deduction included, so it has a row with `failed` `true`: the fee was paid. A transaction its ante handler rejects, before or after the fee deduction, pays no fee, emits no event and has no row.
+
+A row with `sponsor_corporation_id` set and `sponsor_paid` `false` is a sponsored fee the sponsor did not pay: the corporation of `fee_granter` paid it.
+
+**Errors:** 400 when `fee_payer` or `grantee` is not a bech32 account.
 
 ### Digest methods
 
-A [Digest](https://verana-labs.github.io/verifiable-trust-vpr-spec/#digest) entry exists on chain in two cases: the credential digest of a schema whose `credential_anchoring` is `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST`, created by its `credential_issuance` with no event of its own, and a notarization of `MsgStoreDigest` (`schema_id` `0`). The chain deletes it at `expires`. A credential of a schema whose `credential_anchoring` is `CREDENTIAL_ANCHORING_DIGEST` is anchored in its `credential_issuance` event only, with no entry: [List Digest Anchorings](#idx-di-qry-3-list-digest-anchorings) serves it. [Get Digest](#idx-di-qry-1-get-digest) returns an entry for its digest only when the same bytes were stored through `MsgStoreDigest` (`schema_id` `"0"`).
+A [Digest](https://verana-labs.github.io/verifiable-trust-vpr-spec/#digest) entry exists on chain in two cases: the credential digest of a schema whose `credential_anchoring` is `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST`, created by its `credential_issuance` with no event of its own, and a notarization of `MsgStoreDigest` (`schema_id` `null`). The chain deletes it at `expires`. A credential of a schema whose `credential_anchoring` is `CREDENTIAL_ANCHORING_DIGEST` is anchored in its `credential_issuance` event only, with no entry: [List Digest Anchorings](#idx-di-qry-3-list-digest-anchorings) serves it. [Get Digest](#idx-di-qry-1-get-digest) returns an entry for its digest only when the same bytes were stored through `MsgStoreDigest` (`schema_id` `null`).
 
 Digests are standard base64 in responses and in `digest` parameters, URL-encoded in a query string. A `digest` parameter MUST decode to 48 or 64 bytes, else the response is HTTP 400.
 
@@ -3376,7 +3819,7 @@ Retrieve the `Digest` entry of a digest, live or ended. *Aligned with VPR [[MOD-
 | `vs_id` | string | The anchoring entry: msg `vs_id` of `MsgStoreDigest`, or the payer entry of the issuance |
 | `vid` | string | Identifier of `vs_id` at the response block *(indexer-computed)* |
 | `corporation_id` | string | Owner of `vs_id` *(indexer-computed)* |
-| `schema_id` | string | Schema of the issuance; `"0"` for a notarization |
+| `schema_id` | string \| null | Schema of the issuance; `null` for a notarization |
 | `ecosystem_id` | string \| null | Ecosystem of `schema_id`; `null` for a notarization *(indexer-computed)* |
 | `created` | timestamp | `now` of the creating event |
 | `revoked` | timestamp \| null | `now` of `revoke_digest` |
@@ -3385,13 +3828,14 @@ Retrieve the `Digest` entry of a digest, live or ended. *Aligned with VPR [[MOD-
 | `created_height` | string | Block of the creation *(indexer-computed)* |
 | `anchoring_record_id` | string \| null | `CREDENTIAL_ISSUANCE` only: `id` of the exchange record that created the entry *(indexer-computed)* |
 | `revoked_height` | string \| null | Block of the revocation *(indexer-computed)* |
+| `revoked_tx_hash` | string \| null | Transaction of the `revoke_digest` event; `null` when `revoked` is null or was seeded from genesis *(indexer-computed)* |
 | `revoked_by_corporation_id` | string \| null | The corporation of msg `corporation` of the revoking message *(indexer-computed)* |
 | `revoked_accreditation_id` | string \| null | `accreditation_id` of `revoke_digest`, present when a VS account revoked in the context of an entry of the authority set |
-| `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason` | | [DeletedMarker](#deletedmarker); `end_reason` `EXPIRED` (`deleted_at` = `expires`) or `GENESIS_REMOVED` |
+| `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason`, `deleted_tx_hash` | | [DeletedMarker](#deletedmarker); `end_reason` `EXPIRED` (`deleted_at` = `expires`) or `GENESIS_REMOVED` |
 
-Sources: genesis `di.digests[]`; `store_digest` (`digest`, `vs_id`, `expires`, `now`); `credential_issuance` under `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST` when no live entry exists for the digest (`vs_id` = payer entry, `schema_id`, `expires` = `credential_valid_until`, `created` = `now`); `revoke_digest`; `expire_digest`, `expire_digest_skipped`. A `credential_issuance` or `MsgStoreDigest` that meets a due entry first emits `expire_digest` for it, then creates the new one (after the issuance event, before the store event). The issuance event is emitted even when the store is a no-op: the indexer MUST test for a live entry itself. Note: open point, verifiable-trust-vpr-spec#202 item 6.
+Sources: genesis `di.digests[]`; `store_digest` (`digest`, `vs_id`, `expires`, `now`); `credential_issuance` under `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST` when no live entry exists for the digest (`vs_id` = payer entry, `schema_id`, `expires` = `credential_valid_until`, `created` = `now`); `revoke_digest`; `expire_digest`, `expire_digest_skipped`. A `credential_issuance` or `MsgStoreDigest` that meets a due entry first emits `expire_digest` for it, then creates the new one (after the issuance event, before the store event). The issuance event is emitted even when the store is a no-op: the indexer MUST test for a live entry itself. Note: VPR open point, verifiable-trust-vpr-spec#202 item 6.
 
-**Errors:** 400 when `digest` is missing, not standard base64, or not 48 or 64 bytes long. Note: open point, verifiable-trust-vpr-spec#204 item 4. 404 when no entry exists for the digest at or before the requested block. A credential of a `CREDENTIAL_ANCHORING_DIGEST` schema never creates an entry; its digest has one only when the same bytes were stored through `MsgStoreDigest` (`schema_id` `"0"`). Note: open point, verifiable-trust-vpr-spec#204 item 2.
+**Errors:** 400 when `digest` is missing, not standard base64, or not 48 or 64 bytes long. 404 when no entry exists for the digest at or before the requested block. A credential of a `CREDENTIAL_ANCHORING_DIGEST` schema never creates an entry; its digest has one only when the same bytes were stored through `MsgStoreDigest` (`schema_id` `null`).
 
 **Example** (block 4861 or later, before `2027-12-01T06:45:00Z`):
 
@@ -3414,13 +3858,15 @@ Sources: genesis `di.digests[]`; `store_digest` (`digest`, `vs_id`, `expires`, `
     "created_height": "4861",
     "anchoring_record_id": "2",
     "revoked_height": null,
+    "revoked_tx_hash": null,
     "revoked_by_corporation_id": null,
     "revoked_accreditation_id": null,
     "deleted": false,
     "deleted_at": null,
     "deleted_height": null,
     "swept_height": null,
-    "end_reason": null
+    "end_reason": null,
+    "deleted_tx_hash": null
   },
   "block_height": "12001"
 }
@@ -3483,7 +3929,7 @@ Supports [Pagination](#pagination): `min_id` / `max_id` bound `exchange_record_i
 | `stored_digest` | boolean | This issuance created the `Digest` entry *(indexer-computed)* |
 | `digest_entry_id` | string \| null | `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST` only: `id` of the `Digest` row live for the digest once the issuance executed, the one it created or the live entry of the same `vs_id` and `schema_id` it met; `null` under `CREDENTIAL_ANCHORING_DIGEST` *(indexer-computed)* |
 
-`duplicate` is computed over every anchoring of the digest, whatever the filters and the page. Anchorings under another entry or schema each have their own earliest anchoring: the resolver disregards them for an issuer they do not belong to. A re-sent issuance on a live `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST` entry leaves the entry unchanged, so its `credential_valid_until` can differ from the entry's `expires`. Note: open point, verifiable-trust-vpr-spec#201 item 24.
+`duplicate` is computed over every anchoring of the digest, whatever the filters and the page. Anchorings under another entry or schema each have their own earliest anchoring: the resolver disregards them for an issuer they do not belong to. A re-sent issuance on a live `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST` entry leaves the entry unchanged, so its `credential_valid_until` can differ from the entry's `expires`.
 
 **Errors:** 400 as [Get Digest](#idx-di-qry-1-get-digest). A digest never anchored returns HTTP 200 with an empty `anchorings` (and a `digest_entry` for a notarization).
 
@@ -3545,7 +3991,7 @@ Supports [Pagination](#pagination): `min_id` / `max_id` bound `exchange_record_i
 
 An exchange record is a `credential_issuance` ([[MOD-AC-MSG-10]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-10-record-credential-issuance)) or `credential_presentation` ([[MOD-AC-MSG-16]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-16-record-credential-presentation)) event. The chain does not store it. The indexer MUST store one record per event, keyed by an indexer row id, with the event's attributes and the decoded message (`corporation`, `signer`). The two events never carry `msg`: they come from a transaction signed by the VS account of the payer entry, directly or through an authz `MsgExec`. A record states payment and date, not the outcome of a verification.
 
-The `exchange_id` is chosen by the holder. It is a UUID in canonical lower-case form, which the chain enforces. The chain does not enforce its uniqueness, so a lookup returns every record with that `exchange_id`. The indexer keeps it as emitted and matches the path parameter case-insensitively. Note: open point, verifiable-trust-vpr-spec#201 item 25.
+The `exchange_id` is chosen by the holder. It is a UUID in canonical lower-case form, which the chain enforces. The chain does not enforce its uniqueness, so a lookup returns every record with that `exchange_id`. The indexer keeps it as emitted and matches the path parameter case-insensitively. Note: VPR open point, verifiable-trust-vpr-spec#201 item 25.
 
 #### [IDX-EX-QRY-1] Get Exchange Record
 
@@ -3584,7 +4030,12 @@ Retrieve every exchange record carrying an `exchange_id`, oldest first. Parties 
 | `verifier` | [VidRef](#vidref) \| null | `PRESENTATION`: the verifier's entry, with its identifier at that block *(indexer-computed)* |
 | `vua_issuer` | [VidRef](#vidref) \| null | Entry of `vua_issuer_accreditation_id` *(indexer-computed)* |
 | `stored_digest` | boolean | `ISSUANCE`: the issuance created a `Digest` entry *(indexer-computed)*; `false` otherwise |
+| `duplicate` | boolean \| null | `ISSUANCE` with a `credential_digest`: as `duplicate` of its [DigestAnchoring](#idx-di-qry-3-list-digest-anchorings), `false` for the earliest anchoring of the digest with the same (`payer_vs_id`, `schema_id`), `true` for every later one; `null` otherwise *(indexer-computed)* |
+| `digest_entry_id` | string \| null | `ISSUANCE` under `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST`: as `digest_entry_id` of its DigestAnchoring, the `id` of the `Digest` row live for the digest once the issuance executed; `null` otherwise *(indexer-computed)* |
+| `digest_revoked` | timestamp \| null | `revoked` of the `Digest` row `digest_entry_id` at the response block; `null` when that row is not revoked or `digest_entry_id` is null *(indexer-computed)* |
 | `settlement` | Settlement | Present only with `settlement=true` |
+
+`duplicate` is computed over every anchoring of the digest, whatever the filters and the page.
 
 `Settlement` *(indexer-computed)* is built from the events of the same (`tx`, `msg_index`) batch as the record, split per [Event Batches](#event-batches). Fee amounts appear in no VPR event; these are the amounts that moved.
 
@@ -3635,6 +4086,9 @@ A transfer to a corporation's `policy_address` pays a beneficiary corporation, o
       "verifier": null,
       "vua_issuer": null,
       "stored_digest": true,
+      "duplicate": false,
+      "digest_entry_id": "1",
+      "digest_revoked": null,
       "settlement": {
         "funder": "verana17pmq7hp4upvmmveqexzuhzu64v36re3w3447n7dt46uwp594wtps7npxm4",
         "funder_corporation_id": "3",
@@ -3711,16 +4165,25 @@ Retrieve a filtered list of exchange records. *Indexer-specific.*
 | `payer_vs_id` | uint64 | no | Paying entry |
 | `corporation_id` | uint64 | no | Paying corporation |
 | `vs_id` | uint64 | no | Any party: payer, issuer, verifier or VUA issuer entry ([Membership by Verifiable Service Entry](#membership-by-verifiable-service-entry)) |
+| `party_corporation_id` | uint64 | no | Records with a party entry (payer, issuer, verifier or VUA issuer, as for `vs_id`) owned by this corporation |
 | `credential_digest` | string | no | Standard base64, URL-encoded |
 | `presentation_digest` | string | no | Standard base64, URL-encoded |
 | `min_time` / `max_time` | timestamp | no | Block time, lower bound inclusive, upper bound exclusive |
+| `distinct` | enum | no | `issuer_vs_id` or `verifier_vs_id`: one record per issuer entry, or per verifier entry, the latest of each. Requires `schema_id` |
 | `settlement` | boolean | no | Adds the `settlement` block (default `false`) |
+| `trust_data` | enum | no | `summary` \| `full`, see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
 
 Supports [Pagination](#pagination) on `id`.
 
 **Response:** `{ exchange_records: ExchangeRecord[], block_height }`, each as in [Get Exchange Record](#idx-ex-qry-1-get-exchange-record).
 
-**Errors:** 400 when a digest is not standard base64 or `kind` is unknown.
+With `distinct`, the records matching the other filters are grouped by the issuer's entry (the entry of `issuer`) or by the verifier's entry (the entry of `verifier`, so presentations only), and the record with the highest `id` of each group is returned. Paging and `sort` apply to the `id` of the returned records. It lists every party that recorded an exchange under the schema, those with no participation deposit included.
+
+With `trust_data`, each of `issuer`, `verifier` and `vua_issuer` that is not null gets a `trust_data` field for the current identifier of its entry at the response block, which can differ from the `vid` the record shows.
+
+**Errors:** 400 when a digest is not standard base64, `kind` or `distinct` is unknown, `distinct` is given without `schema_id`, or a `trust_data` or `trust_sections` value is not listed.
 
 #### [IDX-EX-QRY-3] Get Exchange References
 
@@ -3739,12 +4202,12 @@ Derive the issuer reference and the verifier reference that the parties of an ex
 
 ¹ Exactly one of `issuer_vs_id` and `issuer_vid` is required; anything else is HTTP 400. ² At most one of `verifier_vs_id` and `verifier_vid`.
 
-A `vid` resolves through the [DID lookup](#did-lookup) at the response block. When it matches several entries, the entry with an anchoring of `credential_digest` under `schema_id` wins; else, under `CREDENTIAL_ANCHORING_NO_DIGEST`, the `FORMER` match while its window is open ([TR-10](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)); else the `CURRENT` match.
+A `vid` resolves through the [DID lookup](#did-lookup) at the response block. When it matches several entries, the entry with an anchoring of `credential_digest` under `schema_id` wins; else, under `CREDENTIAL_ANCHORING_NO_DIGEST`, the `FORMER` match with the latest `replaced_at` while its window is open ([TR-10](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)); else the `CURRENT` match.
 
 Issuer reference, first rule that applies:
 
 1. `credential_digest` is given, the schema's `credential_anchoring` is `CREDENTIAL_ANCHORING_DIGEST` or `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST`, the earliest anchoring of the digest under (issuer entry, `schema_id`) ([List Digest Anchorings](#idx-di-qry-3-list-digest-anchorings)) carries `issuer_accreditation_id`, and that entry is live: that entry (`ANCHORED_ENTRY`).
-2. An effective `ISSUER` entry of the participation (issuer entry, `schema_id`, `ISSUER`): live, `effective_from` set and at or before the block time. An `ACTIVE` one first, else the lowest `id`, barred or not (`EFFECTIVE_ENTRY`).
+2. An effective `ISSUER` entry of the participation (issuer entry, `schema_id`, `ISSUER`): live, `effective_from` set and at or before the block time. The `ACTIVE` one with the lowest `id`; else the one with the lowest `id`, barred or not (`EFFECTIVE_ENTRY`).
 3. The issuer's `vs_id` (`SERVICE_ENTRY`).
 
 Under `CREDENTIAL_ANCHORING_NO_DIGEST`, or with no `credential_digest`, rule 1 is skipped.
@@ -3768,7 +4231,7 @@ Verifier reference: an `ACTIVE` `VERIFIER` entry of the participation (verifier 
 | `verifier_vs_id` | string \| null | Set for `SERVICE_ENTRY` |
 | `verifier_reference_source` | enum \| null | `ACTIVE_ENTRY` or `SERVICE_ENTRY`; `null` with no verifier, or when no reference is accepted |
 
-The node accepts an issuer entry in an issuance only while it is active, and in a presentation once it is effective; it accepts a service entry only while its participation holds no active entry, in an issuance only under `ISSUER_ONBOARDING_MODE_OPEN`, for the verifier's own service entry only under `VERIFIER_ONBOARDING_MODE_OPEN` or `VERIFIER_ONBOARDING_MODE_CREDENTIAL`, and in both cases only while its participation and corporation are not barred. `issuer_accreditation_state` lets the client see a barred entry before it records. Note: open point, verifiable-trust-vpr-spec#201 item 1.
+The node accepts an issuer entry in an issuance only while it is active, and in a presentation once it is effective; it accepts a service entry only while its participation holds no active entry, in an issuance only under `ISSUER_ONBOARDING_MODE_OPEN`, for the verifier's own service entry only under `VERIFIER_ONBOARDING_MODE_OPEN` or `VERIFIER_ONBOARDING_MODE_CREDENTIAL`, and in both cases only while its participation and corporation are not barred. `issuer_accreditation_state` lets the client see a barred entry before it records.
 
 **Errors:** 400 when `schema_id` is missing or both or neither issuer keys are given, or both verifier keys; 404 when the schema, an entry or a `vid` is not found.
 
@@ -3846,12 +4309,15 @@ Retrieve the corporations whose group has the given account as a current member.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `account` | string | yes | Member account |
+| `trust_data` | enum | no | `summary` \| `full`, see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
 
 Supports [Pagination](#pagination); the cursor key is `corporation_id`.
 
-**Response:** `{ memberships: CorporationMembership[], block_height }`, each `{ corporation_id, weight (decimal string), metadata, added_at }`.
+**Response:** `{ memberships: CorporationMembership[], block_height }`, each `{ corporation_id, weight (decimal string), metadata, added_at }`. With `trust_data`, each membership gets a `trust_data` field for the current identifier of the corporation's `vs_id` at the response block.
 
-**Errors:** 400 when `account` is missing or not a bech32 account.
+**Errors:** 400 when `account` is missing or not a bech32 account, or a `trust_data` or `trust_sections` value is not listed.
 
 #### [IDX-GR-QRY-3] List Proposals
 
@@ -3862,11 +4328,14 @@ Retrieve a filtered list of `x/group` proposals of corporation groups and of the
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `corporation_id` | uint64 | no | Proposals of this corporation's group policy |
+| `group_policy_address` | string | no | Proposals of this group policy: a corporation's `policy_address` or the council account |
 | `council` | boolean | no | `true`: council proposals only; `false`: corporation proposals only |
+| `council_proposal_id` | uint64 | no | Corporation proposals whose `council_proposal_id` is this council proposal: those that vote on it or submitted it |
 | `status` | enum | no | `PROPOSAL_STATUS_SUBMITTED`, `PROPOSAL_STATUS_ACCEPTED`, `PROPOSAL_STATUS_REJECTED`, `PROPOSAL_STATUS_ABORTED` or `PROPOSAL_STATUS_WITHDRAWN` |
 | `proposer` | string | no | Proposals whose `proposers` include this account |
 | `pending_voter` | string | no | Proposals with status `PROPOSAL_STATUS_SUBMITTED` whose voting period has not ended, where this account is a current member of the group and has not voted: the "proposals awaiting my vote" query |
 | `pending_voter_corporation_id` | uint64 | no | Same as `pending_voter` with the corporation's `policy_address`: the council proposals a member corporation has not voted on yet |
+| `vote_of` | string | no | Adds `voter_vote` to each proposal: the `option` of this account's vote on it ([List Votes](#idx-gr-qry-5-list-votes)), or `null` when it has not voted. It does not filter |
 | `modified_after` | timestamp | no | Proposals submitted, voted on, tallied, executed, withdrawn or aborted strictly after this time |
 
 Supports [Pagination](#pagination); the cursor key is the proposal `id` (`x/group` proposal ids are global and increasing).
@@ -3874,9 +4343,23 @@ Supports [Pagination](#pagination); the cursor key is the proposal `id` (`x/grou
 **Response:** `{ proposals: Proposal[], block_height }`. Each `Proposal` carries:
 
 - **On-chain (`x/group`):** `id`, `group_policy_address`, `metadata`, `proposers[]`, `submit_time`, `group_version`, `group_policy_version`, `status`, `final_tally_result` (`{ yes_count, abstain_count, no_count, no_with_veto_count }`), `voting_period_end`, `executor_result` (`PROPOSAL_EXECUTOR_RESULT_NOT_RUN`, `PROPOSAL_EXECUTOR_RESULT_SUCCESS` or `PROPOSAL_EXECUTOR_RESULT_FAILURE`), `messages[]` (the messages captured at submission, in proto JSON with their `@type`), `title`, `summary`.
-- **Indexer-computed:** `corporation_id` (the corporation anchored on `group_policy_address`, `null` for the council), `council` (boolean), `tally` `{ yes_count, abstain_count, no_count, no_with_veto_count }` (the tally of indexed votes, the implicit votes of an `EXEC_TRY` submission included, weighted by the voters' current membership weights and skipping voters no longer in the group, at the response block; equal to `final_tally_result` once the proposal is closed), `executed_height` and `exec_tx_hash` (the transaction whose `cosmos.group.v1.EventExec` carries `PROPOSAL_EXECUTOR_RESULT_SUCCESS`, where the inner messages' events and their `ActivityItem`s with this `proposal_id` are found; `null` until then).
+- **Indexer-computed:** `corporation_id` (the corporation anchored on `group_policy_address`, `null` for the council), `council` (boolean), `tally` `{ yes_count, abstain_count, no_count, no_with_veto_count }` (the tally of indexed votes, the implicit votes of an `EXEC_TRY` submission included, weighted by the voters' current membership weights and skipping voters no longer in the group, at the response block; equal to `final_tally_result` once the proposal is closed), `executed_height` and `exec_tx_hash` (the transaction whose `cosmos.group.v1.EventExec` carries `PROPOSAL_EXECUTOR_RESULT_SUCCESS`, where the inner messages' events and their `ActivityItem`s with this `proposal_id` are found; `null` until then), `earliest_execution`, `decision` and `council_proposal_id` (below), and `voter_vote` when `voter` is given.
 
 `status` follows `x/group`: `PROPOSAL_STATUS_SUBMITTED` at `EventSubmitProposal`; `PROPOSAL_STATUS_WITHDRAWN` at `EventWithdrawProposal`; `PROPOSAL_STATUS_ABORTED` for every submitted proposal of a policy when `EventUpdateGroupPolicy` is emitted for that policy (`x/group` aborts them with no event per proposal); `PROPOSAL_STATUS_ACCEPTED` or `PROPOSAL_STATUS_REJECTED` by the tally of the decision policy, when an `MsgExec`, a `MsgVote` with `EXEC_TRY` or a `MsgSubmitProposal` with `EXEC_TRY` tallies it, or in the end blocker of the first block whose time is after `voting_period_end`, with no event. A tally error sets `PROPOSAL_STATUS_REJECTED` with `cosmos.group.v1.EventTallyError`. `cosmos.group.v1.EventProposalPruned` (`status`, `tally_result`) confirms the final status; it carries `tally_result` only for accepted or rejected proposals.
+
+The following fields are *(indexer-computed)* at the response block. Weights keep the x/group rendering ([Decimals](#decimals)).
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `earliest_execution` | timestamp \| null | `submit_time` plus the `min_execution_period` of the decision policy of `group_policy_address`. `x/group` runs the messages only in a block whose time is at or after it, with the decision policy in force at that block: an earlier `MsgExec` or `EXEC_TRY` that finds the proposal accepted records `PROPOSAL_EXECUTOR_RESULT_FAILURE`, and the proposal stays executable. `null` unless the status is `PROPOSAL_STATUS_SUBMITTED`, or `PROPOSAL_STATUS_ACCEPTED` with an `executor_result` other than `PROPOSAL_EXECUTOR_RESULT_SUCCESS` |
+| `decision` | object \| null | `{ required_yes_weight, missing_yes_weight, can_still_pass }`, from `tally`, the decision policy of `group_policy_address` and the `total_weight` of its group. `null` unless the status is `PROPOSAL_STATUS_SUBMITTED` |
+| `decision.required_yes_weight` | string \| null | `ThresholdDecisionPolicy`: the smaller of `threshold` and `total_weight`. `PercentageDecisionPolicy`: `percentage` × `total_weight`; `null` when `total_weight` is 0, since `x/group` then never accepts the proposal. For a percentage, `x/group` itself compares `yes_count` / `total_weight`, rounded to 34 significant digits, with `percentage`; the two tests can disagree only when that quotient differs from `percentage` by less than one unit in its 34th significant digit |
+| `decision.missing_yes_weight` | string \| null | `required_yes_weight` minus `tally.yes_count`, `"0"` once it is reached; `null` with `required_yes_weight` |
+| `decision.can_still_pass` | boolean | Whether the decision policy accepts the proposal when every current member that has not voted votes yes: the `x/group` test run with a yes count of `tally.yes_count` plus the part of `total_weight` that `tally` does not count yet. `false` means the next tally rejects the proposal unless the group's members or weights change first, since a vote cannot be changed. It does not consider the time left |
+| `council_proposal_id` | string \| null | For a corporation proposal, from the first of its `messages` that acts on the council: a `/cosmos.group.v1.MsgVote` on a council proposal gives that `proposal_id`; a `/cosmos.group.v1.MsgSubmitProposal` whose `group_policy_address` is the council account gives the id of the proposal it created, read from the `cosmos.group.v1.EventSubmitProposal` it emitted when this proposal executed, `null` before. `null` otherwise and for council proposals. The converse link is `via_proposal_id` of [List Votes](#idx-gr-qry-5-list-votes) |
+| `voter_vote` | enum \| null | Only when `vote_of` is given: the `option` of that account's vote on the proposal, the implicit `EXEC_TRY` votes included, or `null` when it has not voted |
+
+An update of the group policy (admin, decision policy or metadata) aborts its submitted proposals but not the accepted ones, and a change of group members aborts none: an accepted proposal not yet executed takes `min_execution_period` from the decision policy in force when it runs.
 
 #### [IDX-GR-QRY-4] Get Proposal
 
@@ -3911,11 +4394,13 @@ Votes come from genesis `x/group` `votes`, from `MsgVote`, and from the implicit
 
 **Response:** `{ votes: Vote[], block_height }`, each with `id` (indexer row id), `proposal_id`, `voter`, `option` (`VOTE_OPTION_YES`, `VOTE_OPTION_ABSTAIN`, `VOTE_OPTION_NO` or `VOTE_OPTION_NO_WITH_VETO`), `metadata`, `submit_time`, and, indexer-computed, `voter_corporation_id` (the corporation whose `policy_address` is `voter`, else `null`) and `via_proposal_id` (the corporation proposal that executed the `MsgVote` or the `MsgSubmitProposal`, for a vote cast through a group proposal, else `null`). A member corporation votes on a council proposal this way (GOV-3).
 
+`Vote` also carries `weight` (string \| null, *(indexer-computed)*, x/group rendering): the voter's member weight in the group of the proposal's policy at the response block or, for a `PROPOSAL_STATUS_ACCEPTED` or `PROPOSAL_STATUS_REJECTED` proposal, the weight its final tally used. While the proposal is `PROPOSAL_STATUS_SUBMITTED`, it is the weight that `tally` counts for the vote. `null` when the voter was not a member then: `x/group` skips such a vote.
+
 ### Council methods
 
 The council is the governance authority of the VPR: an `x/group` group of corporations whose policy account, `council_account`, executes every network-level message ([Network Governance](https://verana-labs.github.io/verifiable-trust-vpr-spec/#network-governance)). The council also runs the validator set through the `poa` module: `add_validator` seats a member corporation's account as a validator, `remove_validator` unseats it (council `MsgRemoveValidator` or the operator's own `MsgSelfRemoveValidator`). The council's proposals and votes are served by the [Group methods](#group-methods) with `council=true`.
 
-Validators are returned as [ValidatorRef](#validatorref). The indexer keeps the validator set from genesis staking state, the poa events, x/staking `create_validator` and `complete_unbonding`, and the jail state from x/slashing `slash` events carrying `jailed` and decoded `MsgUnjail` ([SDK events](#event-table)). A validator is **seated** from its `add_validator` (or genesis) until its `remove_validator`. The bonded status of a validator changes with no event of its own; the council mismatch lists that depend on it are proxied ([Chain-Proxied Fields](#chain-proxied-fields)). Note: open point, verifiable-trust-vpr-spec#203 item 6.
+Validators are returned as [ValidatorRef](#validatorref). The indexer keeps the validator set from genesis staking state, the poa events, x/staking `create_validator` and `complete_unbonding`, and the jail state from x/slashing `slash` events carrying `jailed` and decoded `MsgUnjail` ([SDK events](#event-table)). A validator is **seated** from its `add_validator` (or genesis) until its `remove_validator`. The bonded status of a validator changes with no event of its own; the council mismatch lists that depend on it are proxied ([Chain-Proxied Fields](#chain-proxied-fields)). Note: VPR open point, verifiable-trust-vpr-spec#203 item 6.
 
 #### [IDX-COUNCIL-QRY-1] Get Council
 
@@ -3923,7 +4408,11 @@ Validators are returned as [ValidatorRef](#validatorref). The indexer keeps the 
 
 Retrieve the council: its account, group, member corporations, decision policy, and the mismatches between members and validators. *Mirrors the node's `GET /poa/v1/council`, joined with corporation entries.*
 
-(No method-specific parameters.)
+| Name | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `trust_data` | enum | no | `summary` \| `full`, see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
 
 **Response:** `{ council: Council, block_height }`:
 
@@ -3938,7 +4427,9 @@ Retrieve the council: its account, group, member corporations, decision policy, 
 | `version`, `total_weight` | string | Of the council group |
 | `policy` | object | `{ address, version, decision_policy, metadata }` of the council policy, as in [Get Corporation Group](#idx-gr-qry-1-get-corporation-group) |
 
-The node computes both lists from the x/staking state at the queried block: a member is listed when its account has no validator or one that is not bonded (jailed, unbonding, or out of the active set). Both are `null` when the node cannot answer for that block. `member_corporations[].validator` is the seated validator from the indexed poa events, whatever its bonded status.
+The node computes both lists from the x/staking state at the queried block: a member is listed when its account has no validator or one that is not bonded (jailed, unbonding, or out of the active set). Both are `null` when the node cannot answer for that block. `member_corporations[].validator` is the seated validator from the indexed poa events, whatever its bonded status. With `trust_data`, each item of `member_corporations` gets a `trust_data` field for the current identifier of its corporation's `vs_id` at the response block.
+
+**Errors:** 400 when a `trust_data` or `trust_sections` value is not listed.
 
 **Example** (block 901 or later):
 
@@ -3949,7 +4440,8 @@ The node computes both lists from the x/staking state at the queried block: a me
     "group_id": "1",
     "members": [
       "verana1dlszg2sst9r69my4f84l3mj66zxcf3umcgujys30t84srg95dgvs9v9a3a",
-      "verana1c799jddmlz7segvg6jrw6w2k6svwafganjdznard3tc74n7td7rqn2lclw"
+      "verana1c799jddmlz7segvg6jrw6w2k6svwafganjdznard3tc74n7td7rqn2lclw",
+      "verana17pmq7hp4upvmmveqexzuhzu64v36re3w3447n7dt46uwp594wtps7npxm4"
     ],
     "member_corporations": [
       {
@@ -3975,12 +4467,20 @@ The node computes both lists from the x/staking state at the queried block: a me
           "valoper": "veranavaloper1c799jddmlz7segvg6jrw6w2k6svwafganjdznard3tc74n7td7rq3cnafr",
           "corporation_id": "2"
         }
+      },
+      {
+        "corporation_id": "3",
+        "policy_address": "verana17pmq7hp4upvmmveqexzuhzu64v36re3w3447n7dt46uwp594wtps7npxm4",
+        "weight": "1",
+        "metadata": "",
+        "added_at": "2026-12-01T00:00:00Z",
+        "validator": null
       }
     ],
-    "members_without_validator": [],
+    "members_without_validator": ["verana17pmq7hp4upvmmveqexzuhzu64v36re3w3447n7dt46uwp594wtps7npxm4"],
     "validators_without_seat": [],
     "version": "1",
-    "total_weight": "2",
+    "total_weight": "3",
     "policy": { "address": "verana1afk9zr2hn2jsac63h4hm60vl9z3e5u69gndzf7c99cqge3vzwjzsh3z8fv", "version": "1" }
   },
   "block_height": "12001"
@@ -4001,10 +4501,15 @@ Retrieve the validator set and its history: one row per seat, from the block tha
 | `corporation_id` | uint64 | no | Corporation whose `policy_address` is the validator account |
 | `status` | enum | no | `SEATED`, `UNBONDING` or `UNBONDED` |
 | `jailed` | boolean | no | Filter on `jailed` |
+| `trust_data` | enum | no | `summary` \| `full`, see [`trust_data` query parameter](#trust_data-query-parameter) |
+| `trust_sections` | enum[] | no | See [`trust_sections` query parameter](#trust_sections-query-parameter) |
+| `trust_service_types` | string[] | no | With the `services` section, the DID Document service types kept, see [`trust_sections` query parameter](#trust_sections-query-parameter). |
 
 Supports [Pagination](#pagination) on the row `id`.
 
-**Response:** `{ validators: ValidatorSeat[], block_height }`.
+**Response:** `{ validators: ValidatorSeat[], block_height }`. With `trust_data`, each `ValidatorSeat` whose `validator.corporation_id` is not null gets a `trust_data` field for the current identifier of that corporation's `vs_id` at the response block.
+
+**Errors:** 400 for a malformed filter value, or a `trust_data` or `trust_sections` value that is not listed.
 
 `ValidatorSeat`:
 
@@ -4035,7 +4540,7 @@ Asset types are the node's `PricingAssetType` names, `COIN` (a denom) and `FIAT`
 
 `GET /v5/exchange-rate/get`
 
-Retrieve one `ExchangeRate`, by `id` or by asset pair, with its feeder authorizations. *Aligned with VPR [[MOD-XR-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-xr-qry-1-get-exchange-rate).* Note: open point, verifiable-trust-vpr-spec#204 item 8.
+Retrieve one `ExchangeRate`, by `id` or by asset pair, with its feeder authorizations. *Aligned with VPR [[MOD-XR-QRY-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-xr-qry-1-get-exchange-rate).*
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -4044,7 +4549,7 @@ Retrieve one `ExchangeRate`, by `id` or by asset pair, with its feeder authoriza
 | `base_asset` | string | conditional¹ | Denom or ISO-4217 code |
 | `quote_asset_type` | enum | conditional¹ | `COIN` or `FIAT` |
 | `quote_asset` | string | conditional¹ | Denom or ISO-4217 code |
-| `state` | enum | no | `STATE_FILTER_ACTIVE` (enabled only) or `STATE_FILTER_INACTIVE` (disabled only); absent or `STATE_FILTER_UNSPECIFIED` returns both |
+| `state` | boolean | no | `true`: the rate only if enabled; `false`: only if disabled; absent: either |
 | `expires` | timestamp | no | Returns the rate only if its `expires` is strictly later |
 
 ¹ Either `id` or the four asset fields are required; anything else is HTTP 400. The node refuses a second rate for a pair, so a pair matches at most one rate.
@@ -4070,7 +4575,7 @@ Retrieve one `ExchangeRate`, by `id` or by asset pair, with its feeder authoriza
 
 Sources: genesis `xr.exchange_rates[]`; `create_exchange_rate`, `set_exchange_rate_state` (proposal `msg`); `update_exchange_rate`, whose event carries `xr_id`, `updated` and `expires` only: `rate` and the feeder are taken from the decoded `MsgUpdateExchangeRate` (`rate`, `signer`).
 
-**Errors:** 400 when neither or both key forms are given, an asset type is not `COIN` or `FIAT`, or `state` is unknown; 404 when no rate matches, or the `state` or `expires` filter rejects it.
+**Errors:** 400 when neither or both key forms are given, an asset type is not `COIN` or `FIAT`, or `state` is not `true` or `false`; 404 when no rate matches, or the `state` or `expires` filter rejects it.
 
 **Example** (block 12001 or later): `GET /v5/exchange-rate/get?id=1`
 
@@ -4111,7 +4616,8 @@ Sources: genesis `xr.exchange_rates[]`; `create_exchange_rate`, `set_exchange_ra
       "deleted_at": null,
       "deleted_height": null,
       "swept_height": null,
-      "end_reason": null
+      "end_reason": null,
+      "deleted_tx_hash": null
     }
   ],
   "block_height": "12001"
@@ -4130,7 +4636,7 @@ Retrieve a filtered list of exchange rates. Listing is an indexer function ([[MO
 | `base_asset` | string | no | Base asset |
 | `quote_asset_type` | enum | no | `COIN` or `FIAT` |
 | `quote_asset` | string | no | Quote asset |
-| `state` | enum | no | `STATE_FILTER_ACTIVE` or `STATE_FILTER_INACTIVE` |
+| `state` | boolean | no | `true`: enabled rates only; `false`: disabled rates only |
 | `expires` | timestamp | no | Rates whose `expires` is strictly later |
 | `usable` | boolean | no | Filter on `usable` |
 
@@ -4160,7 +4666,7 @@ Execution, in order:
 
 **Response:** `{ price: string, xr_id: string | null, rate: string | null, rate_scale: number | null, expires: timestamp | null, block_height }`. `price` is an integer in base units of the quote asset. The rate fields are those of the rate used, `null` in cases 1 and 2.
 
-**Errors:** 400 when `amount` is not a non-negative integer, an asset type is not `COIN` or `FIAT`, a `COIN` asset is not a valid denom, or a `FIAT` asset is not an ISO-4217 code (checked after step 1, before step 2); 404 when no rate exists for the pair; 410 when the rate is disabled or expired. Note: open point, verifiable-trust-vpr-spec#199 items 3 and 27.
+**Errors:** 400 when `amount` is not a non-negative integer, an asset type is not `COIN` or `FIAT`, a `COIN` asset is not a valid denom, or a `FIAT` asset is not an ISO-4217 code (checked after step 1, before step 2); 404 when no rate exists for the pair; 410 when the rate is disabled or expired. Note: VPR open point, verifiable-trust-vpr-spec#199 items 3 and 27.
 
 **Example** (block 12001 or later): `GET /v5/exchange-rate/price?base_asset_type=FIAT&base_asset=USD&quote_asset_type=COIN&quote_asset=uvna&amount=500`
 
@@ -4172,7 +4678,7 @@ Execution, in order:
 
 `GET /v5/exchange-rate/authorizations`
 
-Retrieve feeder authorizations, by rate or by feeder. *Indexer-specific: the node returns authorizations only per rate, in `GET /xr/v1/get`.* Note: open point, verifiable-trust-vpr-spec#204 item 8.
+Retrieve feeder authorizations, by rate or by feeder. *Indexer-specific: the node returns authorizations only per rate, in `GET /xr/v1/get`.*
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -4198,7 +4704,7 @@ Supports [Pagination](#pagination) on the row `id`.
 | `expired` | boolean | `expiration` at or before the block time *(indexer-computed)* |
 | `granted_at`, `granted_height` | timestamp, string | Block of the grant *(indexer-computed)* |
 | `last_update_at`, `last_update_height` | timestamp \| null, string \| null | Last `update_exchange_rate` of `xr_id` signed by `feeder` under this row *(indexer-computed)* |
-| `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason` | | [DeletedMarker](#deletedmarker); `end_reason` `REVOKED`, `REPLACED` or `GENESIS_REMOVED` |
+| `deleted`, `deleted_at`, `deleted_height`, `swept_height`, `end_reason`, `deleted_tx_hash` | | [DeletedMarker](#deletedmarker); `end_reason` `REVOKED`, `REPLACED` or `GENESIS_REMOVED` |
 
 Sources: genesis `xr.exchange_rate_authorizations[]`; `grant_exchange_rate_authorization` and `revoke_exchange_rate_authorization` (`xr_id`, `feeder`, proposal `msg`).
 
@@ -4206,7 +4712,7 @@ Sources: genesis `xr.exchange_rate_authorizations[]`; `grant_exchange_rate_autho
 
 `GET /v5/exchange-rate/history/{id}`
 
-Retrieve the activity timeline of a rate, newest first: its creation, every rate update with the rate and the feeder, and its state changes. *Indexer-specific.*
+Retrieve the activity timeline of a rate, newest first: its creation, every rate update with the rate and the feeder, its state changes and its expiries. *Indexer-specific.*
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -4221,12 +4727,13 @@ Supports [Pagination](#pagination) on `ActivityItem.id`.
 | --- | --- | --- | --- |
 | (none) | `null` | `GENESIS` | Full seeded state |
 | `create_exchange_rate` | `MsgCreateExchangeRate` | `PROPOSAL` | Full state: the pair, `rate`, `rate_scale`, `validity_duration` from `msg`; `updated`, `expires` from the event; `state` `false` |
-| `update_exchange_rate` | `MsgUpdateExchangeRate` | `TX`, or `PROPOSAL` (with `msg`) when the feeder is a group policy | `rate` from the decoded message, `updated`, `expires` from the event, `last_feeder`; the item's `signer` is the feeder |
-| `set_exchange_rate_state` | `MsgSetExchangeRateState` | `PROPOSAL` | `state` from `msg` |
+| `update_exchange_rate` | `MsgUpdateExchangeRate` | `TX`, or `PROPOSAL` (with `msg`) when the feeder is a group policy | `rate` from the decoded message, `updated`, `expires` from the event, `last_feeder`, and `expired` and `usable` when they change ([Event table](#event-table), xr); the item's `signer` is the feeder |
+| `set_exchange_rate_state` | `MsgSetExchangeRateState` | `PROPOSAL` | `state` from `msg`, and `usable` when it changes ([Event table](#event-table), xr) |
 | `grant_exchange_rate_authorization` | `MsgGrantExchangeRateAuthorization` | `PROPOSAL` | With `include_authorizations`: the authorization's fields |
 | `revoke_exchange_rate_authorization` | `MsgRevokeExchangeRateAuthorization` | `PROPOSAL` | With `include_authorizations`: [DeletedMarker](#deletedmarker) fields |
+| (none) | `null` | `END_BLOCK` | `expired` `true`, and `usable` `false` when `state` is `true`: the expiry of the rate ([Event table](#event-table), xr) |
 
-The moment a rate or an authorization expires has no event and no item; it follows from `expires` and `expiration`.
+The moment an authorization expires has no event and no item; it follows from `expiration`.
 
 **Example item** (the update of block 12001):
 
@@ -4241,6 +4748,7 @@ The moment a rate or an authorization expires has no event and no item; it follo
   "proposal_id": null,
   "msg": "MsgUpdateExchangeRate",
   "msg_type_url": "/verana.xr.v1.MsgUpdateExchangeRate",
+  "msg_type": null,
   "message": { "signer": "verana12gcgak5qfgtr425z8cyhxqqj7cgzx9r0qunh9d", "id": "1", "rate": "1050000" },
   "signer": "verana12gcgak5qfgtr425z8cyhxqqj7cgzx9r0qunh9d",
   "corporation_id": null,
@@ -4253,6 +4761,12 @@ The moment a rate or an authorization expires has no event and no item; it follo
     "updated": "2026-12-01T16:40:00Z",
     "expires": "2027-12-01T16:40:00Z",
     "last_feeder": "verana12gcgak5qfgtr425z8cyhxqqj7cgzx9r0qunh9d"
+  },
+  "previous": {
+    "rate": "1000000",
+    "updated": "2026-12-01T00:00:00Z",
+    "expires": "2027-12-01T00:00:00Z",
+    "last_feeder": null
   }
 }
 ```
@@ -4267,16 +4781,17 @@ Retrieve the xr module parameters in force at the response block. *Aligned with 
 
 (No method-specific parameters.)
 
-**Response:** `{ params: { twap_window }, block_height }` (duration), from genesis `xr.params` and `update_module_parameters` (`module` `xr`, proposal `msg`).
+**Response:** `{ params: { twap_window }, block_height }` (duration), from genesis `xr.params`, then each `update_module_parameters` (`module` `xr`) event whose proposal `msg` names it in `keys` or carries no `keys`.
 
 ### Statistics methods
 
-The Statistics module exposes one metric vocabulary (the [metric columns](#metric-columns) below) over one entity scope (`GLOBAL`, `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `ACCREDITATION`) through two access patterns:
+The Statistics module exposes one metric vocabulary (the [metric columns](#metric-columns) below) over one entity scope (`GLOBAL`, `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `ACCREDITATION`, `CORPORATION`, `VERIFIABLE_SERVICE`) through three access patterns:
 
 - **Block-keyed snapshots**: the value of every metric for one entity at one evaluation block (latest, or `At-Block-Height`). Served by [Get Stats Snapshot](#idx-stats-qry-4-get-stats-snapshot) and, for one accreditation count, by [Count Accreditations](#idx-stats-qry-3-count-accreditations).
 - **Timestamp-keyed series**: the same metrics pre-aggregated into time buckets refreshed at every block, partitioned by granularity, entity and bucket start. Served by [Get Stats](#idx-stats-qry-1-get-stats) and [Get Stats Range](#idx-stats-qry-2-get-stats-range).
+- **Rankings**: the entities of one type ranked by their `issued` and `verified` series over a time range. Served by [List Most Active Entities](#idx-stats-qry-5-list-most-active-entities).
 
-Both patterns MUST agree: for any entity and any block H, the snapshot value of a metric m at H equals `cumulative_m` of the latest bucket of that entity that starts at or before the time of H, forward-filled per [Persistence Rules](#persistence-rules) rule 3, once the changes of that bucket up to H are applied.
+Snapshots and series MUST agree: for any entity and any block H, the snapshot value of a metric m at H equals `cumulative_m` of the latest bucket of that entity that starts at or before the time of H, forward-filled per [Persistence Rules](#persistence-rules) rule 3, once the changes of that bucket up to H are applied.
 
 Accreditations and participations are separate counters. `accreditations` counts `Accreditation` entries only; `participations` counts `ParticipationTrustDeposit` entries, including those of parties that hold no entry (`OPEN` issuers and verifiers, `CREDENTIAL` verifiers). Roles are always `AccreditationRole` names.
 
@@ -4300,36 +4815,45 @@ Buckets are taken on block time, in UTC.
 | `ECOSYSTEM` | `Ecosystem.id` | The ecosystem and the schemas whose `ecosystem_id` it is |
 | `CREDENTIAL_SCHEMA` | `CredentialSchema.id` | The schema |
 | `ACCREDITATION` | `Accreditation.id` | For `accreditations`, the entries below it: every entry that has it in its `validator_accreditation_id` ancestry, as in [Active Accreditation Count Semantics](#active-accreditation-count-semantics). For the other metrics, the entry itself and its own participation, as [Get Accreditation](#idx-ac-qry-1-get-accreditation) reports them under the same names |
+| `CORPORATION` | `Corporation.id` | The verifiable service entries the corporation owns, with their `Accreditation` entries and participations; the exchange records it pays for; its `TrustDeposit` |
+| `VERIFIABLE_SERVICE` | `VerifiableService.id` | The entry, with its `Accreditation` entries and participations; the issuances whose issuer entry it is and the presentations whose verifier entry it is |
 
 This `entity_type` is the statistics scope, not the [ActivityItem](#activityitem) enum of the same name.
 
 ##### Metric Columns
 
-Every row carries a `cumulative_<m>` and a `delta_<m>` field per metric. Counters are JSON numbers; trust unit sums are decimal strings with 18 fractional digits.
+Every row carries a `cumulative_<m>` and a `delta_<m>` field per metric. Counters are JSON numbers; trust unit sums and `fiat_value` are decimal strings with 18 fractional digits.
 
-| Metric `m` | `cumulative_m` | `GLOBAL` | `ECOSYSTEM` | `CREDENTIAL_SCHEMA` | `ACCREDITATION` |
-| --- | --- | --- | --- | --- | --- |
-| `accreditations` | Active accreditations at the close of the bucket, per [Active Accreditation Count Semantics](#active-accreditation-count-semantics) | All | Schemas of the ecosystem | The schema | Entries below it |
-| `participations` | Live `ParticipationTrustDeposit` entries at the close of the bucket, per [Participation counts](#participation-counts) | All | Schemas of the ecosystem | The schema | `0` |
-| `tu` | Sum of `tu` of the live participations in scope | All | Schemas of the ecosystem | The schema | `tu` of the entry's own participation |
-| `active_ecosystems` | Ecosystems not archived | Count | `1` or `0` | `0` | `0` |
-| `archived_ecosystems` | Archived ecosystems | Count | `1` or `0` | `0` | `0` |
-| `active_schemas` | Schemas not archived | Count | Schemas of the ecosystem | `1` or `0` | `0` |
-| `archived_schemas` | Archived schemas | Count | Schemas of the ecosystem | `1` or `0` | `0` |
-| `issued` | `credential_issuance` records since the origin | All | Schemas of the ecosystem | The schema | Records whose `issuer_accreditation_id` is the entry |
-| `verified` | `credential_presentation` records since the origin | All | Schemas of the ecosystem | The schema | Records whose `verifier_accreditation_id` is the entry |
-| `ecosystem_slash_events` | ac `slash_participation_trust_deposit` events since the origin | All | Schemas of the ecosystem | The schema | Events on the entry's own participation |
-| `ecosystem_slashed_tu` | Sum of their `tu_amount` | All | Schemas of the ecosystem | The schema | On the entry's own participation |
-| `ecosystem_repaid_tu` | Sum of `debt_tu` of td `repay_slash` events of the participation form (`vs_id`, `schema_id`, `role` present) | All | Schemas of the ecosystem | The schema | On the entry's own participation |
-| `network_slash_events` | td `slash_trust_deposit` events since the origin | All | `0` | `0` | `0` |
-| `network_slashed_tu` | Sum of their `tu_amount` | All | `"0"` | `"0"` | `"0"` |
-| `network_repaid_tu` | Sum of `debt_tu` of td `repay_slash` events of the corporation form | All | `"0"` | `"0"` | `"0"` |
+| Metric `m` | `cumulative_m` | `GLOBAL` | `ECOSYSTEM` | `CREDENTIAL_SCHEMA` | `ACCREDITATION` | `CORPORATION` | `VERIFIABLE_SERVICE` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `accreditations` | Active accreditations at the close of the bucket, per [Active Accreditation Count Semantics](#active-accreditation-count-semantics) | All | Schemas of the ecosystem | The schema | Entries below it | Entries of its verifiable service entries | Its entries |
+| `participations` | Live `ParticipationTrustDeposit` entries at the close of the bucket, per [Participation counts](#participation-counts) | All | Schemas of the ecosystem | The schema | `0` | Of its verifiable service entries | Its participations |
+| `tu` | Sum of `tu` of the live participations in scope | All | Schemas of the ecosystem | The schema | `tu` of the entry's own participation | Of its verifiable service entries | Its participations |
+| `fiat_value` | `cumulative_tu` × the `tu_peg_value` in force at the close of the bucket, rounded down to 18 fractional digits, in minor units of `main_fiat_currency`. Kept for `GLOBAL` only: the peg changes at every epoch close, which would write a row for every entity | All | `"0.000000000000000000"` | `"0.000000000000000000"` | `"0.000000000000000000"` | `"0.000000000000000000"` | `"0.000000000000000000"` |
+| `corporations` | `Corporation` entries | Count | `0` | `0` | `0` | `0` | `0` |
+| `verifiable_services` | `VerifiableService` entries, the corporations' own entries included | Count | `0` | `0` | `0` | `0` | `0` |
+| `active_ecosystems` | Ecosystems not archived | Count | `1` or `0` | `0` | `0` | `0` | `0` |
+| `archived_ecosystems` | Archived ecosystems | Count | `1` or `0` | `0` | `0` | `0` | `0` |
+| `active_schemas` | Schemas not archived | Count | Schemas of the ecosystem | `1` or `0` | `0` | `0` | `0` |
+| `archived_schemas` | Archived schemas | Count | Schemas of the ecosystem | `1` or `0` | `0` | `0` | `0` |
+| `issued` | `credential_issuance` records since the origin | All | Schemas of the ecosystem | The schema | Records whose `issuer_accreditation_id` is the entry | Records whose paying corporation (`corporation_id`) is it | Records whose issuer entry is it |
+| `verified` | `credential_presentation` records since the origin | All | Schemas of the ecosystem | The schema | Records whose `verifier_accreditation_id` is the entry | Records whose paying corporation (`corporation_id`) is it | Records whose verifier entry is it |
+| `ecosystem_slash_events` | ac `slash_participation_trust_deposit` events since the origin | All | Schemas of the ecosystem | The schema | Events on the entry's own participation | On the participations of its verifiable service entries | On its participations |
+| `ecosystem_slashed_tu` | Sum of their `tu_amount` | All | Schemas of the ecosystem | The schema | On the entry's own participation | On the participations of its verifiable service entries | On its participations |
+| `ecosystem_repaid_tu` | Sum of `debt_tu` of td `repay_slash` events of the participation form (`vs_id`, `schema_id`, `role` present) | All | Schemas of the ecosystem | The schema | On the entry's own participation | On the participations of its verifiable service entries | On its participations |
+| `network_slash_events` | td `slash_trust_deposit` events since the origin | All | `0` | `0` | `0` | On its `TrustDeposit` | `0` |
+| `network_slashed_tu` | Sum of their `tu_amount` | All | `"0"` | `"0"` | `"0"` | On its `TrustDeposit` | `"0"` |
+| `network_repaid_tu` | Sum of `debt_tu` of td `repay_slash` events of the corporation form | All | `"0"` | `"0"` | `"0"` | On its `TrustDeposit` | `"0"` |
 
 The schema of an event is its `schema_id` attribute; its ecosystem is that schema's `ecosystem_id`. A participation is live while it is not deleted ([Deleted and Expired Entries](#deleted-and-expired-entries), rule 4). Entities seeded from genesis count from the genesis block ([Genesis and restarts](#genesis-and-restarts)).
 
+For `VERIFIABLE_SERVICE`, `issued` and `verified` count the records as `VerifiableService.issued` and `verified` do ([Verifiable Service methods](#verifiable-service-methods)). For `CORPORATION`, they count the records whose `corporation_id`, the owner of `payer_vs_id`, is the corporation ([Get Exchange Record](#idx-ex-qry-1-get-exchange-record)). The paying entry of an issuance is its issuer entry, and that of a presentation its verifier entry, so the `CORPORATION` values are the sums of the `VERIFIABLE_SERVICE` values of the entries it owns. The `GLOBAL` and `CORPORATION` values of `tu`, and so `fiat_value`, sum participations: they are gross. By the [TrustDeposit](https://verana-labs.github.io/verifiable-trust-vpr-spec/#trustdeposit) invariant they equal the sum of `trust_deposit.tu` plus `trust_deposit.unrepaid_slash` over the corporations in scope ([TrustDepositSummary](#trustdepositsummary) is net of network debt).
+
+The chain never deletes a `Corporation` or a `VerifiableService` entry ([Deleted and Expired Entries](#deleted-and-expired-entries)), so `corporations` and `verifiable_services` count every entry that exists at the close of the bucket: `create_corporation` adds one to each (the corporation and its own entry), `register_verifiable_service` one to `verifiable_services`. `fiat_value` is computed for `GLOBAL` only. Besides the changes of `tu`, it changes when a td `close_epoch` sets a new `tu_peg_value`; such a change makes a `GLOBAL` row for its bucket ([Persistence Rules](#persistence-rules), rule 1).
+
 For each metric m:
 
-- `cumulative_m`: the value at the close of the bucket for level metrics (`accreditations`, `participations`, `tu`, the ecosystem and schema counts), and the running total since the origin (the first indexed block) for the others.
+- `cumulative_m`: the value at the close of the bucket for level metrics (`accreditations`, `participations`, `tu`, `fiat_value`, the corporation, verifiable service, ecosystem and schema counts), and the running total since the origin (the first indexed block) for the others.
 - `delta_m`: the change of `cumulative_m` since the close of the previous existing bucket of the same (`granularity`, `entity_type`, `entity_id`). For the first bucket of a key, `delta_m` equals `cumulative_m`.
 
 ##### Persistence Rules
@@ -4339,11 +4863,11 @@ For each metric m:
 3. **Sparse buckets.** For a key and a timestamp with no row, the cumulative value at that timestamp is that of the latest row whose `timestamp` is at or before it. Clients reading a range forward-fill cumulatives across gaps.
 4. The three granularities are populated independently: every change at block H updates the matching `HOUR`, `DAY` and `MONTH` bucket of every entity it affects, in the same indexing transaction.
 
-##### Aggregation in the Database Engine
+##### Aggregation
 
-When [Get Stats Range](#idx-stats-qry-2-get-stats-range) returns a `total`, the summed `delta_*` fields are computed by the database engine in one query, never accumulated by the application, so that long ranges read in constant time.
+The `total` of [Get Stats Range](#idx-stats-qry-2-get-stats-range) is the sum of the `delta_*` fields of the buckets in the range, and [List Most Active Entities](#idx-stats-qry-5-list-most-active-entities) sums them per entity. The snapshot methods ([Count Accreditations](#idx-stats-qry-3-count-accreditations), [Get Stats Snapshot](#idx-stats-qry-4-get-stats-snapshot)) follow [Active Accreditation Count Semantics](#active-accreditation-count-semantics) for accreditation counts.
 
-The snapshot methods ([Count Accreditations](#idx-stats-qry-3-count-accreditations), [Get Stats Snapshot](#idx-stats-qry-4-get-stats-snapshot)) are not served by the statistics table: accreditation counts come from the counter log of [Active Accreditation Count Semantics](#active-accreditation-count-semantics), the other metrics from the height-versioned entity tables.
+*Non-normative.* The summed `delta_*` fields can be computed by the database engine in one query, never accumulated by the application, so that the number of rows read per entity stays bounded whatever the range. The ranking reads the rows of every entity of the type in the range, so its cost grows with the number of entities of the type. The snapshot methods need not read the statistics table: accreditation counts can come from the counter log of [Active Accreditation Count Semantics](#active-accreditation-count-semantics), the other metrics from the height-versioned entity tables.
 
 #### [IDX-STATS-QRY-1] Get Stats
 
@@ -4356,7 +4880,7 @@ Retrieve one statistics row, by its `id` or by its natural key.
 | `id` | string (uint64) | no¹ | Row id |
 | `granularity` | enum | no¹ | `HOUR`, `DAY`, `MONTH` |
 | `timestamp` | timestamp | no¹ | Bucket start |
-| `entity_type` | enum | no¹ | `GLOBAL`, `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `ACCREDITATION` |
+| `entity_type` | enum | no¹ | `GLOBAL`, `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `ACCREDITATION`, `CORPORATION`, `VERIFIABLE_SERVICE` |
 | `entity_id` | string (uint64) | no¹ | Required unless `entity_type` is `GLOBAL`, where it is absent (else HTTP 400) |
 
 ¹ Either `id`, or the full natural key (`granularity`, `timestamp`, `entity_type`, and `entity_id` unless `GLOBAL`).
@@ -4384,7 +4908,7 @@ Return statistics over a time range as buckets, totals, or both. When `granulari
 | --- | --- | --- | --- |
 | `timestamp_from` | timestamp | yes | Range start, inclusive |
 | `timestamp_until` | timestamp | yes | Range end, exclusive |
-| `entity_type` | enum | yes | `GLOBAL`, `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `ACCREDITATION` |
+| `entity_type` | enum | yes | `GLOBAL`, `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `ACCREDITATION`, `CORPORATION`, `VERIFIABLE_SERVICE` |
 | `entity_ids` | string | conditional | Comma-separated ids (`1,2,3`). Absent for `GLOBAL` (else HTTP 400), required otherwise |
 | `granularity` | enum | no | `HOUR`, `DAY`, `MONTH`; selected as above when omitted |
 | `result_type` | enum | no | `BUCKETS`, `TOTAL`, `BUCKETS_AND_TOTAL` (default) |
@@ -4412,7 +4936,7 @@ Return the number of active accreditations of one role for one entity at the eva
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `entity_type` | enum | yes | `GLOBAL`, `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `ACCREDITATION` |
+| `entity_type` | enum | yes | `GLOBAL`, `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `ACCREDITATION`, `CORPORATION`, `VERIFIABLE_SERVICE` |
 | `entity_id` | string (uint64) | conditional | Required unless `GLOBAL`, where it is absent (else HTTP 400) |
 | `role` | enum | no | `ANY` (default), or an `AccreditationRole` name: `ECOSYSTEM`, `ISSUER_GRANTOR`, `ISSUER`, `VERIFIER_GRANTOR`, `VERIFIER`, `HOLDER` |
 
@@ -4452,7 +4976,7 @@ Return every metric for one entity at the evaluation block (latest, or `At-Block
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `entity_type` | enum | no | `GLOBAL` (default), `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `ACCREDITATION` |
+| `entity_type` | enum | no | `GLOBAL` (default), `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `ACCREDITATION`, `CORPORATION`, `VERIFIABLE_SERVICE` |
 | `entity_id` | string (uint64) | conditional | Required unless `GLOBAL`, where it is absent (else HTTP 400) |
 
 Response: `StatsSnapshot`:
@@ -4473,9 +4997,37 @@ All fields except the echoes are *(indexer-computed)*. Each metric field holds t
 
 Errors: 400 when `entity_id` contradicts `entity_type`; 404 when `entity_id` names no entity at that block.
 
+#### [IDX-STATS-QRY-5] List Most Active Entities
+
+`GET /v5/stats/most-active`
+
+Rank the entities of one type by the exchanges recorded in their scope over a time range. *Indexer-specific.*
+
+| Name | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `entity_type` | enum | yes | `ECOSYSTEM`, `CREDENTIAL_SCHEMA`, `VERIFIABLE_SERVICE` or `CORPORATION` |
+| `timestamp_from` | timestamp | no | Range start, inclusive, on a whole hour. Default: the start of the hour of the origin (the first indexed block) |
+| `timestamp_until` | timestamp | no | Range end, exclusive, on a whole hour. Default: the end of the hour of the response block |
+| `limit` | integer | no | 1 to 100, default 6 |
+
+The method reads the statistics rows at the response block. An entity's `issued` and `verified` are the sums of `delta_issued` and `delta_verified` over the rows of the smallest combination of `MONTH`, `DAY` and `HOUR` buckets that covers the range, as [Get Stats Range](#idx-stats-qry-2-get-stats-range) computes a `total` ([Aggregation](#aggregation)). They count the `credential_issuance` and `credential_presentation` records in the entity's scope for the `issued` and `verified` [metric columns](#metric-columns) of its type. Entities are ranked by `issued` + `verified`, highest first, ties by numeric id, ascending. An entity whose sum is 0 is left out. Archived ecosystems and schemas are ranked like the others.
+
+The method returns at most `limit` entities. `sort`, `min_id`, `max_id` and `cursor` are not accepted (HTTP 400): the order is the ranking, and a page beyond `limit` would not be stable across blocks.
+
+Response:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `block_height` | string | The response block |
+| `entity_type` | enum | Echo |
+| `timestamp_from`, `timestamp_until` | timestamp | The range used, defaults applied |
+| `entities` | object[] | The ranked entities, each `{ entity_id, issued, verified, total }` *(indexer-computed)*: `entity_id` a string, the three counts JSON numbers, `total` = `issued` + `verified` |
+
+Errors: 400 when `entity_type` is missing or not one of the four types, a timestamp is malformed or not on a whole hour, `timestamp_until` is not after `timestamp_from`, `limit` is out of range, or `sort`, `min_id`, `max_id` or `cursor` is given.
+
 ### Indexer methods
 
-These methods report on the indexer itself and expose its change feed. The feed is the stream of [ActivityItem](#activityitem)s the indexer builds from events, decoded messages and genesis ([Event Map](#event-map)). State that changes by block time alone (a window opening at `effective_from`, an entry ending at `effective_until` before its sweep, the end of a transition window) produces no item; clients derive it from the stored times, or follow [Subscribe Changes](#idx-vt-sub-1-subscribe-changes) for trust re-evaluation.
+These methods report on the indexer itself and expose its change feed. The feed is the stream of [ActivityItem](#activityitem)s the indexer builds from events, decoded messages and genesis ([Event Map](#event-map)). State that changes by block time alone (a window opening at `effective_from`, an entry ending at `effective_until` before its sweep, the end of a transition window) produces no item, except the expiry of an exchange rate ([Event table](#event-table), xr); clients derive it from the stored times, or follow [Subscribe Changes](#idx-vt-sub-1-subscribe-changes) for trust re-evaluation.
 
 [Get Block Height](#idx-indexer-qry-1-get-block-height), [Get Indexer Status](#idx-indexer-qry-2-get-indexer-status) and [Get Version](#idx-indexer-qry-3-get-version) ignore `At-Block-Height`. [List Indexer Events](#idx-indexer-qry-6-list-indexer-events) takes it as an upper bound: no event of a later block is returned, and `block_height` echoes it.
 
@@ -4524,14 +5076,20 @@ Response:
 | `last_processed_time` | timestamp | Its block time |
 | `node_latest_height` | string \| null | Latest block reported by the node; `null` when the node is unreachable |
 | `catching_up` | boolean | `last_processed_height` is below `node_latest_height` |
+| `block_interval_ms` | number | The expected block interval, in milliseconds: the value of `block_interval_ms` in the `ready` message of [Subscribe Indexer Events](#idx-indexer-sub-1-subscribe-indexer-events) and of `blockIntervalMs` in that of [Subscribe Changes](#idx-vt-sub-1-subscribe-changes) |
 | `earliest_proxy_height` | string \| null | Earliest block for which the node answers [Chain-Proxied Fields](#chain-proxied-fields); `null` when unknown. Proxied fields of earlier blocks are `null` |
 | `history_complete` | boolean | `false` when the indexer was seeded from an exported genesis without the history before it ([Genesis and restarts](#genesis-and-restarts)) |
+| `material_from_height` | string \| null | First block from which every persisted resolver evaluation used off-chain material fetched at its trigger; `null` when that holds from the first indexed block. Earlier blocks were re-indexed without their stored material ([IDX-OPS-2]) |
 | `segments` | object[] | The genesis segments indexed, oldest first: `chain_id`, `genesis` (`FIRST` or `EXPORTED`), `initial_height`, `genesis_time`, `last_height` (`null` for the current segment) |
+| `vpr_whitelist` | string[] | The [WL-VPR](https://verana-labs.github.io/verifiable-trust-spec/#wl-ecs-ecosystem-whitelists-and-vpr-scheme-resolution) `scheme` under which the resolver resolves `vpr:` references: one element, `vpr:verana:` followed by `chain_id` ([IDX-VT-EVAL-1]) |
+| `ecs_whitelist` | string[] | The Ecosystem DIDs of the [WL-ECS](https://verana-labs.github.io/verifiable-trust-spec/#wl-ecs-ecosystem-whitelists-and-vpr-scheme-resolution) list set in the indexer's configuration, as `ecsWhitelist` of every [Resolve](#idx-vt-qry-1-resolve) response ([IDX-VT-EVAL-1]) |
 | `stopped_at` | timestamp \| null | When crawling stopped |
 | `stopped_reason` | string \| null | Why |
-| `last_error` | object \| null | `{ message, stack, timestamp, service }` |
+| `last_error` | object \| null | `{ message, timestamp, service }` |
 
 The response also carries the HTTP headers `X-Crawling-Status`, `X-Indexer-Status`, `X-Crawling-Reason`, `X-Crawling-Error` and `X-Crawling-Stopped-At`, for header-only health checks.
+
+`last_error.message`, `stopped_reason` and the `X-Crawling-Error` header carry a short description, with no stack trace or internal address.
 
 #### [IDX-INDEXER-QRY-3] Get Version
 
@@ -4545,11 +5103,9 @@ Response:
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `app_version` | string | Indexer release |
-| `spec_version` | string | Version of this specification the indexer implements |
+| `app_version` | string | The indexer release, a [Semantic Versioning 2.0.0](https://semver.org/) version whose major is the generation, `5`: `5.y.z`, with a pre-release suffix (for example `5.0.0-rc.1`) before the first release that complies with the final v5 specifications |
+| `spec_version` | string | The version of this specification the indexer implements, a [Semantic Versioning 2.0.0](https://semver.org/) version with major `5`. A draft is a pre-release: the draft marked `spec v5-draftN` in the front matter is `5.0.0-draft.N` |
 | `environment.network.chain_id` | string | Chain id, e.g. `vna-testnet-2` |
-| `environment.network.rpc_endpoint` | string | CometBFT RPC endpoint read |
-| `environment.network.lcd_endpoint` | string | REST endpoint used for [Chain-Proxied Fields](#chain-proxied-fields) |
 | `environment.network.app_name` | string | Node application name, from `node_info` `application_version.app_name` (`veranad`) |
 | `environment.network.node_version` | string | Node release, from the node's `node_info` (`application_version.version`) |
 | `environment.network.cosmos_sdk_version` | string | From the same response (`application_version.cosmos_sdk_version`) |
@@ -4604,7 +5160,7 @@ Response:
 | --- | --- | --- |
 | `block_height` | string | The evaluation block |
 | `next_change_at` | string \| null | The first later block with at least one item; `null` when none is indexed yet |
-| `activity` | `ActivityItem[]` | The items of that block, in processing order: `GENESIS` items of a genesis at that height first, then transactions in block order, then end-block events |
+| `activity` | `ActivityItem[]` | The items of that block, in processing order: `GENESIS` items of a genesis at that height first, then transactions in block order, then end-block events, then the exchange-rate expiry items |
 
 #### [IDX-INDEXER-QRY-6] List Indexer Events
 
@@ -4617,7 +5173,9 @@ Replay the indexer events after a point, with the filters of [Subscribe Indexer 
 | `vs_ids` | string | no | Comma-separated entry ids: events linked to one of them ([membership](#membership-by-verifiable-service-entry)) |
 | `vids` | string | no | Comma-separated identifiers: events linked to an entry that one of them matches at the event's block ([DID lookup](#did-lookup), `CURRENT` and `FORMER`) |
 | `corporation_id` | string (uint64) | no | Events linked to any entry the corporation owns at the event's block, and events whose acting `corporation_id` is this corporation |
+| `corporation_ids` | string | no | Comma-separated corporation ids, at most 64 entries: the events `corporation_id` selects for any of them. An empty list matches no event (Selection, rule 4) |
 | `exchange_ids` | string | no | Comma-separated exchange identifiers, compared in lower case: the events of the batch that recorded a `credential_issuance` or `credential_presentation` with one of them |
+| `accounts` | string | no | Comma-separated accounts, at most 64 entries: the events that concern one of them (below). An empty list matches no event (Selection, rule 4) |
 | `network` | boolean | no | `true` adds the network-scope events: those linked to no entry (exchange rates, epochs and gas price, distribution, module params, the network governance framework, the council group, validators) |
 | `after_block_height` | string | no | Only events of later blocks (default `0`) |
 | `after_id` | string | no | Only events whose `id` is greater |
@@ -4625,9 +5183,17 @@ Replay the indexer events after a point, with the filters of [Subscribe Indexer 
 
 Selection:
 
-1. The entry branch is the union of `vs_ids` and `vids`. When both the entry branch and `corporation_id` are present, an event must match both.
-2. `exchange_ids` and `network` add their events to that set.
+1. The entry branch is the union of `vs_ids` and `vids`. The corporation branch is the union of `corporation_id` and `corporation_ids`. When both branches are present, an event must match both.
+2. `exchange_ids`, `accounts` and `network` add their events to that set.
 3. With no filter, every event is returned.
+4. An empty list is a given filter that matches no event. A branch whose given filters are all empty lists selects nothing, and so does its intersection with the other branch; an empty `exchange_ids` or `accounts` adds nothing.
+
+An event concerns an account A when one of the following holds. Accounts are compared on their decoded bytes ([Bytes and digests](#bytes-and-digests)).
+
+- Its `signer` is A, or A signs its decoded x/group message: the field that the message's `cosmos.msg.v1.signer` option names (`admin`, `proposers`, `voter`, `executor`, `address`).
+- Its `entity_type` is `DELEGATE_AUTHORIZATION` and A is the `<delegate>` of its `entity_key`, or `FEE_GRANT` and A is the `<grantee>`.
+- Its `entity_type` is `GROUP` and it adds, removes or re-weights A as a member: A is the `address` of an entry of `members` of the decoded `MsgCreateCorporation` or of `member_updates` of the decoded `MsgUpdateGroupMembers` (a zero weight removes, another weight adds or changes), or the `address` of `cosmos.group.v1.EventLeaveGroup`; for a `GENESIS` item, A is a member of the seeded group.
+- Its `entity_type` is `GROUP_PROPOSAL` and A is the `voter` of the decoded `MsgVote`, or one of the `proposers` of the decoded `MsgSubmitProposal`.
 
 Events are returned in `id` order, ascending. `after_block_height` and `after_id` combine.
 
@@ -4644,9 +5210,7 @@ Response:
 
 A response with fewer than `limit` events has reached `last_processed_height`.
 
-Errors: 400 for `limit` out of range or a malformed list.
-
-Note: open point, verifiable-trust-vpr-spec#201 item 25.
+Errors: 400 for `limit` out of range, a malformed list, or `corporation_ids` or `accounts` with more than 64 entries. An empty list is not an error: it matches no event (Selection, rule 4).
 
 ##### IndexerEvent
 
@@ -4659,6 +5223,7 @@ An `IndexerEvent` is an [ActivityItem](#activityitem) with routing fields. All i
 | `vs_ids` | string[] | The entries the event is linked to ([membership](#membership-by-verifiable-service-entry)); `[]` for network scope |
 | `vids` | string[] | The identifiers that match those entries at the event's block, current and former within their window |
 | `corporation_ids` | string[] | The owners of those entries, and the acting `corporation_id` when set |
+| `accounts` | string[] | The accounts the event concerns ([List Indexer Events](#idx-indexer-qry-6-list-indexer-events)), in lower case, each once, sorted; `[]` when none |
 | `exchange_id` | string \| null | The `exchange_id` of the exchange record of the event's batch, as recorded |
 | `network` | boolean | `true` when `vs_ids` is empty |
 
@@ -4676,6 +5241,7 @@ Example, the rotation of Zenith's entry by a proposal of its own group (block 10
   "proposal_id": "2",
   "msg": "MsgRotateVerifiableIdentifier",
   "msg_type_url": "/verana.vs.v1.MsgRotateVerifiableIdentifier",
+  "msg_type": null,
   "message": {
     "signer": "verana1f6fyc0ptxh7padqr3hnrw6sm8wjfr93w6cgv39jwm00nd6kh08esdak22l",
     "vs_id": "7",
@@ -4698,12 +5264,17 @@ Example, the rotation of Zenith's entry by a proposal of its own group (block 10
     "vid": "did:web:zenith.demos.testnet.verana.network",
     "modified": "2026-12-01T13:53:20Z"
   },
+  "previous": {
+    "vid": "did:web:zenith-repairs.demos.testnet.verana.network",
+    "modified": "2026-12-01T06:40:00Z"
+  },
   "vs_ids": ["7"],
   "vids": [
     "did:web:zenith.demos.testnet.verana.network",
     "did:web:zenith-repairs.demos.testnet.verana.network"
   ],
   "corporation_ids": ["4"],
+  "accounts": ["verana1f6fyc0ptxh7padqr3hnrw6sm8wjfr93w6cgv39jwm00nd6kh08esdak22l"],
   "exchange_id": null,
   "network": false
 }
@@ -4720,7 +5291,8 @@ Routing follows [Membership by Verifiable Service Entry](#membership-by-verifiab
 - events of the verifiable service entries named, of the entities linked to them, and of the accreditations they validate (one hop);
 - for a corporation: events linked to any entry it owns, the x/group events of its group (proposals to vote on, votes, executions, membership and policy changes), and the acts it signs;
 - for exchange identifiers: the batches that record those exchanges. A party with no verifiable service entry, such as a holder's user agent, follows its exchange records this way ([CredentialIssuance](https://verana-labs.github.io/verifiable-trust-vpr-spec/#credentialissuance), [CIT](https://verana-labs.github.io/verifiable-trust-spec/#cit-credential-issued-to));
-- for the network scope: exchange rates and their feeders, epoch closings (peg value, decay rate, gas price), distribution payouts, module params, the network governance framework, the council group and its proposals, and validator set changes. These events are linked to no entry and reach a scoped subscription only through `network`.
+- for accounts: the events that concern them, as [List Indexer Events](#idx-indexer-qry-6-list-indexer-events) defines it: the acts they sign (x/group messages included), the delegate authorizations and fee grants that name them, the group membership changes that add, remove or re-weight them, and their votes and proposals;
+- for the network scope: exchange rates (their expiry included) and their feeders, epoch closings (peg value, decay rate, gas price), distribution payouts, module params, the network governance framework, the council group and its proposals, and validator set changes. These events are linked to no entry and reach a scoped subscription only through `network`.
 
 A party learns of a rotation of an entry it follows from the `rotate_verifiable_identifier` event of that entry ([VT-CHAN-5](https://verana-labs.github.io/verifiable-trust-spec/#vt-chan-trusted-channels)).
 
@@ -4740,7 +5312,7 @@ After the WebSocket upgrade, before any `subscribe` is processed, the server sen
 
 - `block`: the next block the indexer will process (last processed + 1), for information. The delivery guarantee starts at `subscribed.block`.
 - `block_time`: the block time of the last processed block.
-- `block_interval_ms`: the expected block interval. Clients SHOULD treat 2 × `block_interval_ms` as the liveness timeout: if no `subscribed` arrives within it after a `subscribe`, the subscription was not established and the client SHOULD reconnect. The same timeout applies to the [heartbeat](#heartbeat-indexer-events).
+- `block_interval_ms`: the expected block interval. Clients SHOULD treat 2 × `block_interval_ms` as the liveness timeout: if neither `subscribed` nor `error` arrives within it after a `subscribe`, the subscription was not established and the client SHOULD reconnect. The same timeout applies to the [heartbeat](#heartbeat-indexer-events).
 
 ##### Subscribe control message (indexer events)
 
@@ -4760,14 +5332,16 @@ After the WebSocket upgrade, before any `subscribe` is processed, the server sen
 | `vs_ids` | string[] | As in [List Indexer Events](#idx-indexer-qry-6-list-indexer-events) |
 | `vids` | string[] | As there |
 | `corporation_id` | string | As there |
+| `corporation_ids` | string[] | As there, at most 64 entries; an empty list matches no event |
 | `exchange_ids` | string[] | As there, compared in lower case |
+| `accounts` | string[] | As there, at most 64 entries; an empty list matches no event |
 | `network` | boolean | As there, default `false` |
 
-Every field is optional, and the selection rules of [List Indexer Events](#idx-indexer-qry-6-list-indexer-events) apply: the entry branch and `corporation_id` intersect when both are present, `exchange_ids` and `network` add their events, and a subscription with no filter receives every event. A later `subscribe` replaces the active subscription on the same connection. `{ "action": "unsubscribe" }` or closing the socket stops delivery.
+Every field is optional, and the selection rules of [List Indexer Events](#idx-indexer-qry-6-list-indexer-events) apply, an empty list matching no event: the entry branch and the corporation branch (`corporation_id`, `corporation_ids`) intersect when both are present, `exchange_ids`, `accounts` and `network` add their events, and a subscription with no filter receives every event. A later `subscribe` replaces the active subscription on the same connection. A `subscribe` is refused, with an [error message](#error-message-indexer-events), only when it has a field that is neither `action` nor in the table above, a field of the table has a malformed value, or `corporation_ids` or `accounts` has more than 64 entries. `{ "action": "unsubscribe" }` or closing the socket stops delivery.
 
 ##### Subscribed acknowledgement (indexer events)
 
-The server confirms every processed `subscribe` once its filter is active:
+The server confirms every accepted `subscribe` once its filter is active:
 
 ```json
 {
@@ -4781,6 +5355,23 @@ The server confirms every processed `subscribe` once its filter is active:
 - `block_time`: the block time of `block` − 1, the last block processed when the subscription became active, usable as the time of a snapshot taken at that block.
 
 Any block processed before the acknowledgement is visible to [List Indexer Events](#idx-indexer-qry-6-list-indexer-events). An `unsubscribe` is not acknowledged. The server may add message types; a client ignores a `type` it does not recognise.
+
+##### Error message (indexer events)
+
+The server answers a refused `subscribe` with an error message:
+
+```json
+{
+  "type": "error",
+  "code": 400,
+  "message": "corporation_ids has more than 64 entries"
+}
+```
+
+- `code`: `400`, the status of the same error over HTTP ([Error Responses](#error-responses)).
+- `message`: what was refused, as the `detail` of an HTTP error.
+
+No `subscribed` follows, and the active subscription, if any, stays as it was. The client does not reconnect on an `error`: it corrects the `subscribe` and sends it again.
 
 ##### Block message (indexer events)
 
@@ -4817,44 +5408,113 @@ The stream covers every block from `subscribed.block` on and the catch-up covers
 
 A subscriber that does not drain its receive buffer within an indexer-defined window MAY have its connection closed with WebSocket close code `1011`. The client SHOULD reconnect and resume with [List Indexer Events](#idx-indexer-qry-6-list-indexer-events).
 
+#### [IDX-INDEXER-QRY-7] Get Entity History
+
+`GET /v5/indexer/history`
+
+Retrieve the activity timeline of an entity whose `entity_type` has no history method of its own, such as a delegate authorization, a fee grant or a sponsorship, newest first. *Indexer-specific.*
+
+| Name | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `entity_type` | enum | yes | An [ActivityItem](#activityitem) `entity_type`, other than those served by the methods below |
+| `entity_key` | string | yes | The entity's key, in the format of [ActivityItem](#activityitem). An account in the key is compared on its decoded bytes, and a digest is percent-encoded ([Bytes and digests](#bytes-and-digests)) |
+
+Supports `limit`, `min_id`, `max_id` and `sort` on `ActivityItem.id` ([Pagination](#pagination)); default newest first.
+
+**Response:** the [History Model](#history-model) envelope, with the requested `entity_type`, and `entity_key` in the format of [ActivityItem](#activityitem), accounts in lower case. It holds the items whose `entity_type` and `entity_key` are those, across every row the key has had: a key the chain reuses (a grant that replaced a live grant, a digest stored again after it expired) gives one timeline, and each deletion item carries the [DeletedMarker](#deletedmarker) fields of the row it ended. The items are those the [Event table](#event-table) lists for that `entity_type`, and the `GENESIS` item of an entity seeded from genesis.
+
+These types have their own method, and this method answers HTTP 400 for them:
+
+| `entity_type` | Method |
+| --- | --- |
+| `VERIFIABLE_SERVICE` | [Get Verifiable Service History](#idx-vs-qry-3-get-verifiable-service-history) |
+| `CORPORATION` | [Get Corporation History](#idx-co-qry-3-get-corporation-history) |
+| `ECOSYSTEM` | [Get Ecosystem History](#idx-es-qry-3-get-ecosystem-history) |
+| `CREDENTIAL_SCHEMA` | [Get Credential Schema History](#idx-cs-qry-5-get-credential-schema-history) |
+| `ACCREDITATION` | [Get Accreditation History](#idx-ac-qry-3-get-accreditation-history) |
+| `TRUST_DEPOSIT` | [Get Trust Deposit History](#idx-td-qry-3-get-trust-deposit-history) |
+| `PARTICIPATION_TRUST_DEPOSIT` | [Get Participation Trust Deposit History](#idx-td-qry-6-get-participation-trust-deposit-history) |
+| `EXCHANGE_RATE` | [Get Exchange Rate History](#idx-xr-qry-5-get-exchange-rate-history) |
+
+Every other type is served here: `GOVERNANCE_FRAMEWORK_VERSION`, `GOVERNANCE_FRAMEWORK_DOCUMENT`, `ECOSYSTEM_ACCEPTANCE`, `ECOSYSTEM_BAR`, `DIGEST`, `EXCHANGE_RECORD`, `DELEGATE_AUTHORIZATION`, `FEE_GRANT`, `SPONSORSHIP`, `SPONSOR_FAILURE`, `EXCHANGE_RATE_AUTHORIZATION`, `EPOCH`, `MODULE_PARAMS`, `NETWORK_GOVERNANCE`, `GROUP`, `GROUP_PROPOSAL` and `VALIDATOR`. Some of them also appear as related items in the histories above (the governance framework versions, documents, acceptances and group of a corporation, the authorizations of an exchange rate); this method returns the timeline of one of them alone.
+
+**Errors:** 400 when `entity_type` is unknown or served by a method above, or `entity_key` does not have the format of its type; 404 when no item has that key at or before the response block.
+
+#### [IDX-INDEXER-QRY-8] Get Network Parameters
+
+`GET /v5/indexer/params`
+
+Retrieve the parameters of every module and the network governance variables in force at the response block in one response, grouped as the VPR groups them in [[GLO]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#glo-global-variables). *Indexer-specific.*
+
+(No method-specific parameters.)
+
+**Response:** `{ params: NetworkParams, block_height }`. Each value keeps the name, the encoding and the sources it has in the method of the last column, which remains and returns the same value at the same block. `NetworkParams`, one object per group:
+
+| Field | VPR group | Fields | From |
+| --- | --- | --- | --- |
+| `credential_schema` | Credential Schema | `credential_schema_schema_max_size`, `credential_schema_issuer_grantor_accreditation_validity_period_max_days`, `credential_schema_verifier_grantor_accreditation_validity_period_max_days`, `credential_schema_issuer_accreditation_validity_period_max_days`, `credential_schema_verifier_accreditation_validity_period_max_days`, `credential_schema_holder_accreditation_validity_period_max_days`, `credential_schema_presentation_validity_period_max_days` | [Get Credential Schema Params](#idx-cs-qry-4-get-credential-schema-params) |
+| `accreditation` | Accreditation | `accreditation_max_entries_per_participation` | [Get Accreditation Params](#idx-ac-qry-6-get-accreditation-params) |
+| `trust_deposit` | Trust Deposit and Trust Unit Index | `trust_deposit_rate`, `main_fiat_currency`, `tu_peg_value_genesis`, `tu_decay_rate`, `epoch_length`, `vua_reward_rate`, and `pending_tu_decay_rate` | [Get Trust Deposit Params](#idx-td-qry-2-get-trust-deposit-params) |
+| `distribution` | Distribution | `validator_node_budget`, `validator_target_uptime`, `validator_min_uptime`, `council_budget`, `foundation_budget`, `foundation_account`, `vna_holder_max_yield_rate`, `unbonding_period`, `bonding_enabled` | [Get Distribution Params](#idx-ds-qry-1-get-distribution-params) |
+| `native_denom` | Native denom | `vna_total_supply` | [Get Trust Deposit Params](#idx-td-qry-2-get-trust-deposit-params) |
+| `exchange_rate` | Exchange Rate | `twap_window` | [Get Exchange Rate Params](#idx-xr-qry-6-get-exchange-rate-params) |
+| `delegation` | Delegation | `vs_account_fee_period` | [Get Verifiable Service Params](#idx-vs-qry-4-get-verifiable-service-params) |
+| `verifiable_service` | Verifiable Service | `vs_registration_deposit`, `ecosystem_creation_deposit`, `vid_rotation_max_transition` | [Get Verifiable Service Params](#idx-vs-qry-4-get-verifiable-service-params) |
+| `network_fees` | Network fees | `network_gas_price`, `max_gas_per_msg_type` | [Get Trust Deposit Params](#idx-td-qry-2-get-trust-deposit-params) |
+| `network_governance` | Network governance | `council_account`, `network_governance_framework_versions`, `ngf_acceptance_deadline`, `ngf_version` | [Get Governance Framework Params](#idx-gf-qry-5-get-governance-framework-params) |
+| `governance_framework` | Governance Framework | `gf_acceptance_grace_min` | [Get Governance Framework Params](#idx-gf-qry-5-get-governance-framework-params) |
+
+These are all the parameters of the VPR modules of the node: the co and ec params are empty, and de, di and poa have none.
+
 #### Genesis and restarts
 
 The VPR modules emit no event at genesis. The indexer MUST seed every entity from the genesis `app_state` before it processes the first block, for a first genesis and an exported genesis alike, and MUST NOT wait for creation events that never come.
 
 **Source.** The genesis document of the chain: `initial_height`, `genesis_time`, `chain_id` and `app_state`, read from the node (CometBFT RPC `genesis_chunked`) or from the file the network published.
 
-**Kind.** A genesis whose td `app_state` carries `network_gas_price_native` is an exported genesis; the node refuses such a genesis at an `initial_height` of 1. Any other genesis is a first genesis. Note: open point, verifiable-trust-vpr-spec#203 item 2.
+**Kind.** A genesis whose td `app_state` carries `network_gas_price_native` is an exported genesis; the node refuses such a genesis at an `initial_height` of 1. Any other genesis is a first genesis. Note: VPR open point, verifiable-trust-vpr-spec#203 item 2.
 
-**What is seeded.** Every entry of every VPR module (co, vs, ec, gf, cs, ac, td, de, di, xr, ds), their params, the td epoch state (`tu_peg_value`, `epoch_origin`, `last_closed_epoch`, `pending_tu_decay_rate`, `network_gas_price_native`), the x/group groups, members, policies, proposals (with their `messages`) and votes of the corporations and of the council, the genesis validators, and the x/feegrant allowances behind fee grants and sponsorships. ds params have no chain query: genesis is their first source. The identifier history and the ecosystem history are opened as [Identifier History and Matching](#identifier-history-and-matching) states. Entries that are already due at the genesis time (a `VALIDATED` accreditation past `effective_until`, a digest past `expires`, both carried by an export) are seeded as ended, per [Deleted and Expired Entries](#deleted-and-expired-entries) rule 1, with `deleted_height` = `initial_height`; their sweep event, when it comes, sets `swept_height`. Seeded accreditations enter the counter log of [Active Accreditation Count Semantics](#active-accreditation-count-semantics) at `initial_height`. On a first genesis `network_gas_price_native` is absent: the indexer computes it as the node does at InitChain, `td.params.network_gas_price × rate / 10^rate_scale` of the genesis exchange rate (`FIAT` `td.params.main_fiat_currency` → `COIN` `uvna`), rounded down to 18 fractional digits. An absent `epoch_origin` is `genesis_time` truncated to whole seconds. An absent `last_closed_epoch` means no epoch has closed. Note: open point, verifiable-trust-vpr-spec#203 items 1 and 10.
+**What is seeded.** Every entry of every VPR module (co, vs, ec, gf, cs, ac, td, de, di, xr, ds), their params, the td epoch state (`tu_peg_value`, `epoch_origin`, `last_closed_epoch`, `pending_tu_decay_rate`, `network_gas_price_native`), the x/group groups, members, policies, proposals (with their `messages`) and votes of the corporations and of the council, the genesis validators, and the x/feegrant allowances behind fee grants and sponsorships. ds params have no chain query: genesis is their first source. The identifier history and the ecosystem history are opened as [Identifier History and Matching](#identifier-history-and-matching) states. Entries that are already due at the genesis time (a `VALIDATED` accreditation past `effective_until`, a digest past `expires`, both carried by an export) are seeded as ended, per [Deleted and Expired Entries](#deleted-and-expired-entries) rule 1, with `deleted_height` = `initial_height`; their sweep event, when it comes, sets `swept_height`. Seeded accreditations enter the counter log of [Active Accreditation Count Semantics](#active-accreditation-count-semantics) at `initial_height`. On a first genesis `network_gas_price_native` is absent: the indexer computes it as the node does at InitChain, `td.params.network_gas_price × rate / 10^rate_scale` of the genesis exchange rate (`FIAT` `td.params.main_fiat_currency` → `COIN` `uvna`), rounded down to 18 fractional digits. An absent `epoch_origin` is `genesis_time` truncated to whole seconds. An absent `last_closed_epoch` means no epoch has closed. Note: VPR open point, verifiable-trust-vpr-spec#203 items 1 and 10.
 
 **Items.** Each seeded entity gets one [ActivityItem](#activityitem) with `origin` `GENESIS`, `height` = `initial_height`, `time` = `genesis_time`, `event` null, `attributes` `{}`, and `changes` = the full seeded state. They are listed before the events of block `initial_height` ([List Changes](#idx-indexer-qry-5-list-changes)) and delivered with that block ([Subscribe Indexer Events](#idx-indexer-sub-1-subscribe-indexer-events)).
 
 **Restart from an exported genesis.** An export carries current state only. It holds no former identifier and no transition window, no deleted entry, no exchange record, and no past epoch, mint or payout. When the network restarts from an export of a chain the indexer has followed, the indexer MUST keep its own history across the restart:
 
 1. It continues only when `initial_height` is above its last processed block and `genesis_time` is not before that block's time. It SHOULD first finish the earlier chain up to block `initial_height` − 1. Otherwise it MUST start a separate index rather than merge.
-2. It keeps every `vid_history` and `ecosystem_vs_history` row, with open transition windows running on to their `transition_until`, every deleted entry with its [DeletedMarker](#deletedmarker), every exchange record, epoch, mint, payout and sponsor failure, and every `ActivityItem`. Ids are carried by the export and continue; `ActivityItem.id` keeps increasing.
+2. It keeps every `vid_history` and `ecosystem_vs_history` row, with open transition windows running on to their `transition_until`, every deleted entry with its [DeletedMarker](#deletedmarker), every exchange record, epoch, mint, payout and sponsor failure, every `ActivityItem`, every stored artifact ([IDX-OPS-2]) and every persisted evaluation ([IDX-VT-EVAL-12]). Ids are carried by the export and continue; `ActivityItem.id` keeps increasing. The material in force at block `initial_height` − 1 stays in force; the restart fetches only the material of an identifier that step 3 or step 4 opens.
 3. It compares each exported entity with its own state after block `initial_height` − 1, by key. An equal entity produces no item. A new or different one produces a `GENESIS` item with the full exported state. A live entity absent from the export is ended at `initial_height` with `deleted_at` = `genesis_time` and `end_reason` `GENESIS_REMOVED` ([Deleted and Expired Entries](#deleted-and-expired-entries)). Such an end counts as any other: an accreditation leaves the counter log of [Active Accreditation Count Semantics](#active-accreditation-count-semantics) and a participation leaves the participation counts at `initial_height`.
 4. A verifiable service entry whose exported `vid` differs from its open `vid_history` row closes that row (`replaced_at` = `genesis_time`, no transition window) and opens a row for the exported `vid`. The same applies to an ecosystem whose exported `vs_id` differs.
 5. It records the new segment ([Get Indexer Status](#idx-indexer-qry-2-get-indexer-status)). `At-Block-Height` of a block before `initial_height` is served from the history of the earlier chain; [Chain-Proxied Fields](#chain-proxied-fields) of those blocks are read from a node of that chain, else `null`.
 
 An indexer that starts from an exported genesis without the earlier history seeds it as a first genesis would, and reports `history_complete` `false`. It then knows no identifier replaced before the export, no transition window opened before it, no deleted entry and no exchange record of the earlier chain, so a former identifier still within its window does not resolve.
 
+#### Operation
+
+[IDX-OPS-1] **Node for a sync from genesis.** To index a chain from its genesis, the indexer reads, for every block from `initial_height`, the block (its header time and its transactions, from which it decodes the messages) and the block results (the transaction events and the `finalize_block_events`). The node it reads MUST hold every block and its results from `initial_height`: CometBFT keeps them only with `min-retain-blocks = 0` in `app.toml` and `discard_abci_responses = false` in the `[storage]` section of `config.toml`, and a node started from a state-sync snapshot holds no earlier block. Queries of current state cannot replace them: an entry the chain deleted (an expired accreditation or digest, a pruned x/group proposal) and the attributes of past events exist only in the blocks. [Chain-Proxied Fields](#chain-proxied-fields) of past blocks need the state of those blocks as well (`pruning = "nothing"`, an archive node).
+
+[IDX-OPS-2] **Off-chain material on a re-index.** Fetched material is in force from the block of its fetch ([Re-evaluation](#re-evaluation)). A later fetch returns the material as published at that later time, not as it was, so the material of a past block cannot be fetched again. The indexer MUST store every artifact a persisted evaluation used (the bytes as received, the URL and the block of the fetch) for as long as it serves resolver results for that block, and a re-index MUST use the stored artifacts at their blocks. A first sync is a re-index without stored artifacts. A trigger replayed without its stored artifact fetches nothing: the DID's material counts as not fetched until the replay reaches the latest block of the node, where the indexer fetches the material of every DID that has none, as it does when it starts ([Re-evaluation](#re-evaluation)). `material_from_height` of [Get Indexer Status](#idx-indexer-qry-2-get-indexer-status) reports the first block whose evaluations used material fetched at their trigger. Status artifacts are never stored ([IDX-VT-EVAL-7]).
+
+[IDX-OPS-3] **Large cascades.** A trigger whose cascade ([Re-evaluation](#re-evaluation)) reaches many DIDs, such as an issuer or an anchor behind a very large number of credentials, or the exclusion of a corporation with many entries, or whose fetches take long ([IDX-VT-FETCH-6]), belongs to its block. The indexer MUST persist every re-evaluation of the cascade at that block before it reports the block as processed ([Get Block Height](#idx-indexer-qry-1-get-block-height), the response block, the envelopes of the subscriptions), and MUST NOT spread it over later blocks or leave it to the first request: a result served for a block is the result at that block. A large cascade therefore delays the processed height, which [Get Indexer Status](#idx-indexer-qry-2-get-indexer-status) shows as lag. The cascade fetches nothing; it uses the indexed state and the stored material.
+
 ### Verifiable Trust Resolver methods
 
 The Verifiable Trust Resolver performs [trust resolution](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution) of a DID at an [evaluated time](https://verana-labs.github.io/verifiable-trust-spec/#term:evaluated-time), from the indexed VPR state and the material the DID publishes, and serves the result. It answers three questions:
 
 1. **Is the DID a Verifiable Service?** `trusted` is `true` when the DID qualifies per [VS-REQ](https://verana-labs.github.io/verifiable-trust-spec/#vs-req-verifiable-service-basic-requirements-and-linked-vps) at the evaluated time.
-2. **Which of its credentials pass trust resolution, and why?** `credentials` holds one result per credential: its anchoring and effective issuance time, the matched `ISSUER` entry, the matched `HOLDER` entry, the digest state, the exclusions found, the rule that failed, and the times at which the result can change without an event.
+2. **Which of its credentials pass trust resolution, and why?** `credentials` holds one result per credential: its anchoring and effective issuance time, the matched `ISSUER` entry, the matched `HOLDER` entry, the digest state, the exclusions found, the rule that failed, and the times at which the result can change without an event or a fetch.
 3. **What does the indexer know about the DID?** Opt-in sections: the owner corporation, the entry's accreditations, the DID's current authorization as issuer of given schemas, the ecosystems it identifies, its Linked VPs and its other DID Document services.
 
-The evaluated time is the time of the response block, selected with the [`At-Block-Height` header](#at-block-height-header) (latest indexed block when omitted). Resolver payloads use camelCase field names; their values follow [Encodings](#encodings). The resolver's key is the DID; the VPR entry it identifies is reported as `vsId`.
+The other way round, [List Presented Credentials](#idx-vt-qry-4-list-presented-credentials) returns the DIDs that publish credentials of given schemas, so that a party can find a holder by the credentials it publishes ([VT-PRES-VS-1](https://verana-labs.github.io/verifiable-trust-spec/#vt-pres-vs-credential-presentation)).
+
+The evaluated time is the time of the response block, selected with the [`At-Block-Height` header](#at-block-height-header) (latest indexed block when omitted). Resolver payloads use camelCase field names; their values follow [Encodings](#encodings). The resolver's key is the DID, with the VPR entry it is evaluated for, reported as `vsId` ([IDX-VT-EVAL-2]).
 
 The JSON Schemas of the resolver are published with this document:
 
 - [`schemas/v5/vt/request.schema.json`](./schemas/v5/vt/request.schema.json): the Resolve request body;
-- [`schemas/v5/vt/response.schema.json`](./schemas/v5/vt/response.schema.json): the Resolve response and the List Indexed DIDs response (`$defs/ListIndexedDidsResponse`);
+- [`schemas/v5/vt/response.schema.json`](./schemas/v5/vt/response.schema.json): the Resolve response, the List Indexed DIDs response (`$defs/ListIndexedDidsResponse`) and the List Presented Credentials response (`$defs/ListPresentedCredentialsResponse`);
 - [`schemas/v5/vt/subscribe.schema.json`](./schemas/v5/vt/subscribe.schema.json): WebSocket control messages of Subscribe Changes;
-- [`schemas/v5/vt/changes.schema.json`](./schemas/v5/vt/changes.schema.json): the `ready`, `subscribed` and `block` messages of Subscribe Changes and the List Changes response.
+- [`schemas/v5/vt/list-changes.schema.json`](./schemas/v5/vt/list-changes.schema.json): the body of List Changes in its POST form;
+- [`schemas/v5/vt/changes.schema.json`](./schemas/v5/vt/changes.schema.json): the `ready`, `subscribed`, `error` and `block` messages of Subscribe Changes and the List Changes response.
 
 #### Trust Evaluation
 
@@ -4876,7 +5536,7 @@ Note: this settles whose [WL-ECS](https://verana-labs.github.io/verifiable-trust
 
 [IDX-VT-EVAL-2] **Matching.** Every DID the evaluation meets (d, the issuer and the subject of each credential, the VTJSC issuer, the Ecosystem DID, the anchor of [VS-REQ-4]) is matched to entries by the [DID lookup](#did-lookup) at T and the [per-credential rules](#matching-per-credential) of [TR-10](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution), with the credential's t where it has one. The [channel rule](#channel-rule) does not apply to trust resolution.
 
-The response reports d's own match: its `CURRENT` match when one exists, else its `FORMER` match (`vsId`, `corporationId`, `match`, `transitionUntil`, and every match in `identifiers`). When d held an identifier whose window has closed and matches no entry at T, `match` is `null`, `vsId` and `corporationId` name the last entry that held it, `identifiers` is empty and `trusted` is `false`.
+An evaluation is of a pair (d, entry). Resolve evaluates d for the entry of its `CURRENT` match when one exists, else of its `FORMER` match with the latest `replaced_at` (lowest `vs_id` on a tie), unless the request's `vsId` names another entry d matches at T. The response reports that match (`vsId`, `corporationId`, `match`, `transitionUntil`), and every match in `identifiers`. Check 1 of [Credential evaluation](#credential-evaluation) tests the subject of each credential d presents against the evaluated entry, under [Matching per credential](#matching-per-credential) with the credential's t. When d held an identifier whose window has closed and matches no entry at T, `match` is `null`, `vsId` and `corporationId` name the last entry that held it, `identifiers` is empty and `trusted` is `false`.
 
 A credential is self-issued when its issuer DID and its subject DID match the same entry; the two strings may differ across a rotation.
 
@@ -4888,46 +5548,57 @@ Each credential is judged on its own, at T. The checks run in the order below; t
 
 | # | Check | Rule | `failure.code` |
 | --- | --- | --- | --- |
-| 1 | The subject (`credentialSubject.id`) matches the entry of `presentedBy` | [VT-CRED-W3C-LINKED-VP](https://verana-labs.github.io/verifiable-trust-spec/#vt-cred-w3c-linked-vp-w3c-vtc-linked-vp) | `SUBJECT_MISMATCH` |
-| 2 | The proof verifies against the issuer's DID Document | [TR-2] | `SIGNATURE_INVALID` |
+| 1 | The subject (`credentialSubject.id`) matches the entry of `presentedBy`: for d, the evaluated entry ([IDX-VT-EVAL-2]) | [VT-CRED-W3C-LINKED-VP](https://verana-labs.github.io/verifiable-trust-spec/#vt-cred-w3c-linked-vp-w3c-vtc-linked-vp) | `SUBJECT_MISMATCH` |
+| 2 | The proof verifies against the issuer's DID Document | [TR-2] | `SIGNATURE_INVALID`, `DID_DOCUMENT_NOT_FETCHED`, `IDENTIFIER_NOT_MATCHED` |
 | 3 | `credentialSchema.id` resolves to a VTJSC whose `vpr:` reference names a `CredentialSchema` of this chain at H, and whose `credentialSubject.digestSRI` equals the SRI digest of the stored `json_schema` ([Get JSON Schema](#idx-cs-qry-3-get-json-schema)) | [TR-3] | `SCHEMA_NOT_RESOLVED` |
-| 4 | The VTJSC is signed by an identifier that matches the ecosystem of that schema at T per [Matching per credential](#matching-per-credential): the current or a `FORMER` identifier (window open) of `Ecosystem.vs_id`, or, within the window of an ecosystem move, the identifier the former entry held at the block of the move | [TR-3], [TR-10] | `VTJSC_ISSUER_MISMATCH` |
+| 4 | The VTJSC is signed by an identifier that matches the ecosystem of that schema at T per [Matching per credential](#matching-per-credential): the current or a `FORMER` identifier (window open) of `Ecosystem.vs_id`, or, within the window of an ecosystem move, the identifier the former entry held at the block of the move; and its proof verifies against the DID Document of that identifier | [TR-3], [TR-10] | `VTJSC_ISSUER_MISMATCH`, `VTJSC_SIGNATURE_INVALID`, `DID_DOCUMENT_NOT_FETCHED` |
 | 5 | When the schema is essential (its `json_schema` matches a digest of [ECS-EC](https://verana-labs.github.io/verifiable-trust-spec/#ecs-ec-essential-credential-schemas-ecosystem); `ecsKind` names it), that Ecosystem DID is in `ecsWhitelist` | [TR-7] | `ECOSYSTEM_NOT_WHITELISTED` |
 | 6 | `validFrom` is null or at or before T, and `validUntil` is null or after T | [VT-CRED-W3C](https://verana-labs.github.io/verifiable-trust-spec/#w3c-vtcs-determining-credential-issuance-time) | `CREDENTIAL_NOT_YET_VALID`, `CREDENTIAL_EXPIRED` |
 | 7 | Anchoring and digest state, anchored schemas ([IDX-VT-EVAL-4]) | [TR-4] | `NOT_ANCHORED`, `IDENTIFIER_NOT_MATCHED`, `DIGEST_REVOKED`, `DIGEST_EXPIRED` |
 | 8 | Issuer authorization ([IDX-VT-EVAL-4], [IDX-VT-EVAL-5]) | [TR-5], [TR-10] | `ISSUER_NOT_AUTHORIZED`, `GF_NOT_ACCEPTED`, `IDENTIFIER_NOT_MATCHED` |
-| 9 | The issuer DID resolves as a Verifiable Service at H (`issuer.resolvesAsVs`) | [TR-6] | `ISSUER_NOT_VS` |
+| 9 | The issuer DID, evaluated for the entry it matched for this credential, resolves as a Verifiable Service at H (`issuer.resolvesAsVs`) | [TR-6] | `ISSUER_NOT_VS` |
 | 10 | Holder relationship ([IDX-VT-EVAL-6]) | [TR-9] | `HOLDER_NOT_RECOGNIZED` |
 | 11 | Status reference ([IDX-VT-EVAL-7]) | [TR-11] | `STATUS_INVALID`, `STATUS_UNAVAILABLE` |
 | 12 | No exclusion ([IDX-VT-EVAL-8]) | [TR-12] | `EXCLUDED` |
 
-All rules are those of [TR](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution). A credential in a container this indexer does not evaluate has `trusted` = `null` and `failure` = `null`.
+All rules are those of [TR](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution). A credential in a container this indexer does not evaluate has `trusted` = `null` and `failure` = `null`. An issuer DID that matches no entry at T fails at check 2 with `IDENTIFIER_NOT_MATCHED` (`TR-10`), whether or not material of it was fetched ([Fetching](#re-evaluation)).
+
+`failure.rule` names one rule, the rule of the check, except: `IDENTIFIER_NOT_MATCHED` → `TR-10`; `VTJSC_ISSUER_MISMATCH` and `VTJSC_SIGNATURE_INVALID` → `TR-3`; `ISSUER_NOT_AUTHORIZED` and `GF_NOT_ACCEPTED` → `TR-5`; `DID_DOCUMENT_NOT_FETCHED` → the rule of the step where it occurs (`TR-2` at check 2, `TR-3` at check 4, `VS-REQ-2` for d); `NOT_A_DID` → `VS-REQ-1`; the other codes of [IDX-VT-EVAL-9] → the rule of their step.
 
 [IDX-VT-EVAL-4] **Anchored credentials** (`CREDENTIAL_ANCHORING_DIGEST`, `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST`, [TR-4](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution) and [Determining Credential Issuance Time](https://verana-labs.github.io/verifiable-trust-spec/#w3c-vtcs-determining-credential-issuance-time)):
 
 1. The indexer recomputes the digest with the schema's `digest_algorithm` (`digestJCS` for a W3C VTC) and returns it as `digest`.
 2. It reads every `credential_issuance` that carried that digest, earliest first ([List Digest Anchorings](#idx-di-qry-3-list-digest-anchorings)). A `store_digest` anchors nothing. It keeps the anchorings whose payer `vs_id` is an entry the issuer DID matches under the anchored rule of [Matching per credential](#matching-per-credential), with t = that anchoring's block time and the evaluated time T ([TR-10]), and whose `schema_id` is the credential's schema. Anchorings under any other entry are disregarded. An anchoring kept only through a `FORMER` match adds the `TRANSITION_UNTIL` boundary of that match. None left: `NOT_ANCHORED`, or, when `historyComplete` is `false`, `trusted` = `null` and `failure` = `null` (the anchoring may predate the indexed history); an issuer DID that matches no entry: `IDENTIFIER_NOT_MATCHED`.
 3. The earliest kept anchoring is `anchoring`; the later ones under the same (`vs_id`, `schema_id`) are duplicates, counted in `anchoring.duplicates`. t = `issuedAtTime` = the block time of the anchoring.
-4. Issuer authorization at t ([TR-5]). When the anchoring carries `issuer_accreditation_id`, that entry was active at t: the node accepted the issuance only then ([MOD-AC-MSG-10](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-10-record-credential-issuance)). The resolver checks that it is an `ISSUER` entry of the anchoring `vs_id` and schema, and judges no window again: a later change of its window, including an `effective_until` set before t, does not affect the credential. Note: open point, verifiable-trust-vpr-spec#201 item 8. When the anchoring carries `issuer_vs_id`, the schema's `issuer_onboarding_mode` MUST be `ISSUER_ONBOARDING_MODE_OPEN`; the node accepts this form only then, and only while that participation holds no active `ISSUER` entry. Else `ISSUER_NOT_AUTHORIZED`. `issuerAccreditationId` is the anchoring's `issuer_accreditation_id`, `null` for an `issuer_vs_id` anchoring.
+4. Issuer authorization at t ([TR-5]). When the anchoring carries `issuer_accreditation_id`, that entry was active at t: the node accepted the issuance only then ([MOD-AC-MSG-10](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-10-record-credential-issuance)). The resolver checks that it is an `ISSUER` entry of the anchoring `vs_id` and schema, and judges no window again: a later change of its window, including an `effective_until` set before t, does not affect the credential. When the anchoring carries `issuer_vs_id`, the schema's `issuer_onboarding_mode` MUST be `ISSUER_ONBOARDING_MODE_OPEN`; the node accepts this form only then, and only while that participation holds no active `ISSUER` entry. Else `ISSUER_NOT_AUTHORIZED`. `issuerAccreditationId` is the anchoring's `issuer_accreditation_id`, `null` for an `issuer_vs_id` anchoring.
 5. The VPR checked the issuer's acceptance of the ecosystem governance framework on the issuance transaction; the resolver does not check it again (`gfAcceptance` = `null`). A later expiry, revocation or debt-only slash of the issuer's entry, of its participation, of its corporation or of a validator above does not affect the credential; only the rules of [IDX-VT-EVAL-6] to [IDX-VT-EVAL-8] and the digest state withdraw trust.
-6. Under `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST` the indexer reads, into `digestEntry`, the `Digest` row the kept anchoring relied on: the row live for the digest once that issuance executed (its `digest_entry_id` in [List Digest Anchorings](#idx-di-qry-3-list-digest-anchorings)), as the indexer knows it at H, live or ended. It never reads the newest row instead: a row created after that one ended is a different entry and never restores the credential, so a revoked digest stays revoked for every credential anchored before the revocation. No such row: `NOT_ANCHORED`. `revoked` set: `DIGEST_REVOKED`. Row ended (`deleted`, `end_reason` `EXPIRED` or `GENESIS_REMOVED`): `DIGEST_EXPIRED`, whatever the credential's `validUntil` says. Note: open point, verifiable-trust-vpr-spec#201 item 24.
+6. Under `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST` the indexer reads, into `digestEntry`, the `Digest` row the kept anchoring relied on: the row live for the digest once that issuance executed (its `digest_entry_id` in [List Digest Anchorings](#idx-di-qry-3-list-digest-anchorings)), as the indexer knows it at H, live or ended. It never reads the newest row instead: a row created after that one ended is a different entry and never restores the credential, so a revoked digest stays revoked for every credential anchored before the revocation. No such row: `NOT_ANCHORED`. `revoked` set: `DIGEST_REVOKED`. Row ended (`deleted`, `end_reason` `EXPIRED` or `GENESIS_REMOVED`): `DIGEST_EXPIRED`, whatever the credential's `validUntil` says.
 
 Note: this settles the scope of "marks the later ones as duplicates" in [TR-4](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution): duplicates are counted per (`vs_id`, `schema_id`); anchorings under other entries are disregarded, not duplicates.
 
 [IDX-VT-EVAL-5] **`NO_DIGEST` credentials** ([TR-5](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution), current authorization). Linked VPs carry W3C VTCs only, which are always anchored; the indexer applies this rule to the `issuerAuthorizations` of Resolve, and to any credential result of a `CREDENTIAL_ANCHORING_NO_DIGEST` schema. The issuer DID is matched with the `NO_DIGEST` rule of [TR-10] at T. The issuer is authorized at T when:
 
-- it holds an `ISSUER` entry for the schema, on an entry the DID matches, that is `recognized` at T (lowest id when several; `issuerAccreditationId`); or, when `issuer_onboarding_mode` is `ISSUER_ONBOARDING_MODE_OPEN`, it resolves as a Verifiable Service at H and neither its participation (`vs_id`, `schema_id`, `ISSUER`) nor its corporation is `excluded` (`issuerAccreditationId` = `null`); else `ISSUER_NOT_AUTHORIZED`;
+- it holds an `ISSUER` entry for the schema, on an entry the DID matches, that is `recognized` at T (when several, the lowest id among those with `excluded_above` false, else the lowest id; `issuerAccreditationId`); or, when `issuer_onboarding_mode` is `ISSUER_ONBOARDING_MODE_OPEN`, neither its participation (`vs_id`, `schema_id`, `ISSUER`) nor its corporation is `excluded` (`issuerAccreditationId` = `null`); else `ISSUER_NOT_AUTHORIZED`;
 - and [Check Acceptance](#idx-gf-qry-6-check-acceptance) of (schema's ecosystem, issuer's corporation, T) returns `accepted`, `in_grace` or `is_controller`, returned as `gfAcceptance` ([GF-CHECK-3](https://verana-labs.github.io/verifiable-trust-vpr-spec/#gf-check-3-ecosystem-governance-framework-acceptance)); else `GF_NOT_ACCEPTED`.
 
-A slash debt does not matter here. The boundaries are the `effective_until` (or a future `effective_from`) of the `ISSUER` entry, the `acceptance_deadline` while in grace, and the `transition_until` of a `FORMER` issuer match or of the window that keeps a re-registered string from matching the new holder.
+An issuer authorization (`issuerAuthorizations` of Resolve) also requires the two conditions below; for a credential result, checks 9 and 12 apply them instead:
+
+- that the issuer resolves as a Verifiable Service at H, for every onboarding mode; else `ISSUER_NOT_VS` ([TR-6]);
+- that the matched `ISSUER` entry has `excluded_above` false; else `EXCLUDED` ([TR-12]).
+
+Its failures are reported in this order: `ISSUER_NOT_AUTHORIZED`, `GF_NOT_ACCEPTED`, `ISSUER_NOT_VS`, `EXCLUDED`. Its `exclusions` lists the `VALIDATOR` item ([IDX-VT-EVAL-8]), and the `ISSUER` item when `ISSUER_NOT_AUTHORIZED` follows from an exclusion of the issuer's participation or corporation.
+
+A slash debt does not matter here. The boundaries are the `effective_until` (or a future `effective_from`) of the `ISSUER` entry, the `acceptance_deadline` while in grace, the `transition_until` of a `FORMER` issuer match or of the window that keeps a re-registered string from matching the new holder, and, for an issuer authorization, the `expiresAtTime` of d's own resolution (`ISSUER_EXPIRES`, `ref` = d).
 
 Note: this settles the "issuance time" of the acceptance check of [TR-5](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution) for `NO_DIGEST` credentials, which have none: acceptance is checked at the evaluated time.
 
-[IDX-VT-EVAL-6] **Holder relationship** ([TR-9](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)). It applies when the schema's `holder_onboarding_mode` is `HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS`; for any other mode `holderAccreditationId` is `null` and the check passes. The subject is `credentialSubject.id`, or `presentedBy` for a container with no subject identifier. The subject MUST hold, on an entry it matches, a `HOLDER` entry for the schema that is `recognized` at T and whose validator is an `ISSUER` entry of the issuer. For an anchored credential the entry MUST also have been effective at t, and its validator MUST be the anchoring's `issuerAccreditationId`; for an `issuer_vs_id` anchoring, an `ISSUER` entry of the anchoring `vs_id` for the schema that was effective at t. For a `NO_DIGEST` credential any such recognized entry validated by an `ISSUER` entry of the issuer serves. Lowest id when several; it is returned as `holderAccreditationId`. Else `HOLDER_NOT_RECOGNIZED`. Windows are those the indexer knows at H. Its `effective_until` bounds the credential whatever `validUntil` says. Note: open point, verifiable-trust-vpr-spec#201 item 8.
+[IDX-VT-EVAL-6] **Holder relationship** ([TR-9](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)). It applies when the schema's `holder_onboarding_mode` is `HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS`; for any other mode `holderAccreditationId` is `null` and the check passes. The subject is `credentialSubject.id`, or `presentedBy` for a container with no subject identifier. The subject MUST hold, on an entry it matches, a `HOLDER` entry for the schema that is `recognized` at T and whose validator is an `ISSUER` entry of the issuer. For an anchored credential the entry MUST also have been effective at t, and its validator MUST be the anchoring's `issuerAccreditationId`. An `issuer_vs_id` anchoring names no `ISSUER` entry, so the check fails (`HOLDER_NOT_RECOGNIZED`): [MOD-AC-MSG-10](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-ac-msg-10-record-credential-issuance) accepts that form only while the participation lists no active entry, and an issuer with an active `ISSUER` entry anchors under it. For a `NO_DIGEST` credential any such recognized entry validated by an `ISSUER` entry of the issuer serves. Lowest id when several; it is returned as `holderAccreditationId`. Else `HOLDER_NOT_RECOGNIZED`. Windows are those the indexer knows at H. Its `effective_until` bounds the credential whatever `validUntil` says.
 
-[IDX-VT-EVAL-7] **Status references** ([TR-11](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)). For a credential that carries a status reference, the indexer checks that the reference is under a `CredentialStatusList` base declared in the issuer's current DID Document, fetches the artifact when it serves the response, verifies its signature against the issuer DID and evaluates the status, returned as `status` with `checkedAtTime`. An unreachable artifact fails with `STATUS_UNAVAILABLE`, an invalid status or a foreign signature with `STATUS_INVALID`. With `At-Block-Height` before the last processed block, status references are not fetched (`status` = `null`, `trusted` unchanged). Otherwise a failing status sets the credential's `trusted` = `false` in the response only. The status read is not part of the persisted evaluation ([IDX-VT-EVAL-12]), sends no change notification and adds no boundary; the indexer MUST NOT poll status lists or cache a status result under a synthetic TTL.
+[IDX-VT-EVAL-7] **Status references** ([TR-11](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)). The status references of a W3C VTC are the entries of its `credentialStatus`: the reference of an entry is the URL of the status list it points to (`statusListCredential` of a `BitstringStatusListEntry`), and an entry of a type the indexer does not know counts as unavailable and fails with `STATUS_UNAVAILABLE`. A W3C VTC of a `CREDENTIAL_ANCHORING_REVOCABLE_DIGEST` schema can carry them for a status the VPR does not express, such as suspension ([VT-DECL-ANCHOR-1](https://verana-labs.github.io/verifiable-trust-spec/#vt-decl-anchor-credential-anchoring), [VS-SVC-8](https://verana-labs.github.io/verifiable-trust-spec/#vs-svc-service-declaration)); a revoked digest prevails ([TR-4]). Under `CREDENTIAL_ANCHORING_DIGEST` a W3C VTC is withdrawn only by its removal or its expiry ([VT-DECL-ANCHOR-1](https://verana-labs.github.io/verifiable-trust-spec/#vt-decl-anchor-credential-anchoring)): its `credentialStatus` is not evaluated and `status` is `null`. For a credential that carries a status reference, the indexer checks that the reference is under a `CredentialStatusList` base declared in the issuer's current DID Document, fetches the artifact when it serves the response, verifies its signature against the issuer DID and evaluates the status, returned as `status` with `checkedAtTime`. A set bit of a `BitstringStatusListEntry` whose `statusPurpose` is `revocation` or `suspension` is a status that is not valid. With several references, `status` reports the first that fails, else the first. An unreachable artifact fails with `STATUS_UNAVAILABLE`, an invalid status or a foreign signature with `STATUS_INVALID`. One Resolve reads at most 16 status artifacts, one per distinct URL; a reference beyond fails with `STATUS_UNAVAILABLE`. With `At-Block-Height` before the last processed block, status references are not fetched: `status` = `{ reference, checkedAtTime: null, valid: null }`, `trusted` unchanged. Otherwise a failing status sets the credential's `trusted` = `false` in the response only. The status read is not part of the persisted evaluation ([IDX-VT-EVAL-12]), sends no change notification and adds no boundary; the indexer MUST NOT poll status lists or cache a status result under a synthetic TTL. A status change therefore never reaches [Subscribe Changes](#idx-vt-sub-1-subscribe-changes) or [List Changes](#idx-vt-qry-2-list-changes): a client that relies on a credential with a status reference MUST check its status when it relies on it, by calling [Resolve](#idx-vt-qry-1-resolve) at the last processed block, which fetches it, or by reading the status artifact itself ([TR-11](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)).
 
 Note: this settles the status-list trigger of [VS-REQ-7](https://verana-labs.github.io/verifiable-trust-spec/#vs-req-verifiable-service-basic-requirements-and-linked-vps) and [TR-11](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution): status lists are read at resolve time, with no push trigger and no TTL.
+
+Note: VT open point, verifiable-trust-spec#62: [TR-11](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution) names the status reference of SD-JWT and mdoc VTCs only; this document applies it to the `credentialStatus` of a W3C VTC. That issue proposes a `VprDigestStatusEntry` type, which this rule fails with `STATUS_UNAVAILABLE` until this document adds it, once the Verifiable Trust specification defines it.
 
 [IDX-VT-EVAL-8] **Exclusions** ([TR-12](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)). A credential fails with `EXCLUDED` while, at T, any of the following holds; each one found is returned in `exclusions`:
 
@@ -4941,20 +5612,24 @@ Note: this settles the scope of "by any service of that corporation" in [TR-12](
 
 ##### Verifiable Service qualification
 
-[IDX-VT-EVAL-9] **`trusted`** ([VS-REQ-2] to [VS-REQ-4](https://verana-labs.github.io/verifiable-trust-spec/#vs-req-verifiable-service-basic-requirements-and-linked-vps)). `verifiableService` records the qualification of d; `trusted` = `verifiableService.qualified`.
+[IDX-VT-EVAL-9] **`trusted`** ([VS-REQ-2] to [VS-REQ-4](https://verana-labs.github.io/verifiable-trust-spec/#vs-req-verifiable-service-basic-requirements-and-linked-vps)). `verifiableService` records the qualification of d; `trusted` = `verifiableService.qualified`. An identifier that is not a DID has no DID Document: `qualified` = `false`, `failure` = `{ rule: VS-REQ-1, code: NOT_A_DID }` ([VS-REQ-1](https://verana-labs.github.io/verifiable-trust-spec/#vs-req-verifiable-service-basic-requirements-and-linked-vps)). A DID with no DID Document in force ([IDX-VT-FETCH-8]): `qualified` = `false`, `failure` = `{ rule: VS-REQ-2, code: DID_DOCUMENT_NOT_FETCHED }`. Otherwise:
 
-1. The Service credential is a passing credential with `ecsKind` `SERVICE` presented by d, earliest `issuedAtTime` when several. None: `qualified` = `false`, `failure.rule` = `VS-REQ-2`.
-2. Self-issued ([IDX-VT-EVAL-2]): the anchor is d, and its DID Document presents exactly one passing `ORGANIZATION` or `PERSONA` credential; otherwise `qualified` is `false` (`VS-REQ-3`).
-3. Issued by another DID: the anchor is that issuer; its DID Document presents exactly one passing `ORGANIZATION` or `PERSONA` credential whose subject it is, and the entry the issuer matches and d's entry have the same `corporation_id` (`sameCorporation`); otherwise `qualified` is `false` (`VS-REQ-4`).
-4. `reliedOn` is `true` for the Service credential and the Organization or Persona credential used. A failing credential that is not relied on is `disregarded` ([TR-8](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)) and does not fail d.
+1. The Service credential is a passing credential with `ecsKind` `SERVICE` presented by d, earliest `issuedAtTime` when several. None: `qualified` = `false`, `failure` = `{ rule: VS-REQ-2, code: SERVICE_CREDENTIAL_MISSING }`.
+2. Self-issued ([IDX-VT-EVAL-2]): the anchor is d, and its DID Document presents exactly one passing `ORGANIZATION` or `PERSONA` credential; otherwise `qualified` is `false`, with `failure.rule` `VS-REQ-3` and `failure.code` `IDENTITY_CREDENTIAL_MISSING` (none) or `IDENTITY_CREDENTIAL_NOT_UNIQUE` (more than one).
+3. Issued by another DID: the anchor is that issuer; its DID Document presents exactly one passing `ORGANIZATION` or `PERSONA` credential whose subject it is, and the entry the issuer matches and d's entry have the same `corporation_id` (`sameCorporation`); otherwise `qualified` is `false`, with `failure.rule` `VS-REQ-4` and `failure.code` `IDENTITY_CREDENTIAL_MISSING`, `IDENTITY_CREDENTIAL_NOT_UNIQUE` or `CORPORATION_MISMATCH`.
+4. `reliedOn` is `true` for:
+   - the Service credential of step 1, unless `sameCorporation` is `false` ([VS-REQ-4]: a Service credential issued across corporations is not the service's); otherwise it is relied on whether or not step 2 or 3 passes;
+   - the Organization or Persona credential found by step 2 or 3, only when that step passes: not on `IDENTITY_CREDENTIAL_NOT_UNIQUE` or `CORPORATION_MISMATCH`.
+
+   A failing credential that is not relied on is `disregarded` ([TR-8](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution)) and does not fail d.
 
 Note: this settles "exactly one" in [VS-REQ-3] and [VS-REQ-4]: only passing credentials are counted; a failing one is disregarded ([TR-8]).
 
-Recursion ([TR-1], [TR-6]): `issuer.resolvesAsVs` is the result of this rule for the issuer DID at H. A DID already under resolution in the run is treated as established; the outcome of the run applies to every DID of the cycle. The Ecosystem DID is accepted as the trust root under [TR-3] and [TR-7], not as a Verifiable Service.
+Recursion ([TR-1], [TR-6]): `issuer.resolvesAsVs` is the result of this rule for the issuer DID, evaluated for the entry it matched, at H. A DID already under resolution in the run is treated as established; the outcome of the run applies to every DID of the cycle. The Ecosystem DID is accepted as the trust root under [TR-3] and [TR-7], not as a Verifiable Service.
 
 ##### Time boundaries
 
-[IDX-VT-EVAL-10] **Boundaries and `expiresAtTime`.** Each credential result and each issuer authorization lists in `boundaries` the times after T at which its result can change with no event:
+[IDX-VT-EVAL-10] **Boundaries and `expiresAtTime`.** Each credential result and each issuer authorization lists in `boundaries` the times after T at which its result can change with no event and no fetch:
 
 | `kind` | Time | Applies to |
 | --- | --- | --- |
@@ -4964,10 +5639,10 @@ Recursion ([TR-1], [TR-6]): `issuer.resolvesAsVs` is the result of this rule for
 | `ISSUER_EFFECTIVE_FROM`, `ISSUER_EFFECTIVE_UNTIL` | Window of the `ISSUER` entry | `NO_DIGEST` only |
 | `TRANSITION_UNTIL` | `transition_until` of a former identifier matched (issuer, subject), or of the window that keeps a re-registered string from matching its new holder | [TR-10] |
 | `ECOSYSTEM_TRANSITION_UNTIL` | `transition_until` of an ecosystem move, or of a rotation of the ecosystem's entry, that the VTJSC match relies on | [TR-3], [TR-10] |
-| `ISSUER_EXPIRES` | `expiresAtTime` of the issuer DID's own resolution (recursively; a DID of the same cycle contributes nothing new) | Every credential whose check 9 applies ([TR-6]) |
+| `ISSUER_EXPIRES` | `expiresAtTime` of the issuer DID's own resolution (recursively; a DID of the same cycle contributes nothing new) | Every credential whose check 9 applies, and every issuer authorization ([TR-6]) |
 | `ACCEPTANCE_DEADLINE` | `acceptance_deadline` while the issuer is in grace | `NO_DIGEST` only |
 
-For an anchored credential the `effective_until` of the issuer's entry and of the validators above it is not a boundary. A failed credential lists only the boundaries that can restore it. The anchor's own credentials are among `credentials` ([IDX-VT-EVAL-3]), so their boundaries count. `expiresAtTime` is the earliest `at` over `credentials`, or `null` when there is none; each `issuerAuthorizations` item carries its own `boundaries`. It is a function of the indexed state at H and of the material in force at H, never of the time a request is served; the indexer MUST NOT replace it with a TTL.
+For an anchored credential the `effective_until` of the issuer's entry and of the validators above it is not a boundary. A failed credential lists only the boundaries that can restore it. The anchor's own credentials are among `credentials` ([IDX-VT-EVAL-3]), so their boundaries count. `expiresAtTime` is the earliest `at` over `credentials`, or `null` when there is none; each `issuerAuthorizations` item carries its own `boundaries`. It is a function of the indexed state at H and of the material in force at H, never of the time a request is served; the indexer MUST NOT replace it with a TTL. A refresh of the material ([Re-evaluation](#re-evaluation)) is not a boundary and does not bound `expiresAtTime`.
 
 ##### Re-evaluation
 
@@ -5003,14 +5678,33 @@ The [TR](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolutio
 | The issuer's acceptance changes, or its grace ends | (`gf`, `accept_governance_framework_version`), (`gf`, `increase_active_governance_framework_version`); time: `acceptance_deadline` | [TR-5] |
 | A credential's validity starts or ends | Time: `validFrom`, `validUntil` | [TR-2] |
 | An issuer stops, or starts, resolving as a Verifiable Service | Cascade, below | [TR-6] |
+| The material refresh of the DID | Fetch at its refresh time ([Fetching](#re-evaluation)), reported as a `FETCH` trigger, not `TIME` | [VS-REQ-7] |
 
 A time trigger fires at the first block whose time is at or after the boundary, the time at which the per-block tick of [Active Accreditation Count Semantics](#active-accreditation-count-semantics) applies the same instant to entry states.
 
-**Fetching.** The indexer fetches the DID Document and the Linked VPs of a DID, and the VTJSCs they reference, when the DID becomes an entry's identifier, at each `trigger_resolver` for its entry, at a rotation (the new identifier), at `create_ecosystem` and `update_ecosystem` (the Ecosystem DID), and once when the indexer starts for a DID that has no fetched material. The fetched material is in force from that block on, and the block is returned as `didDocumentFetchedAtBlock`. The indexer MUST NOT fetch on a timer: TriggerResolver is the signal for changes to the DID Document and its Linked VPs ([VS-REQ-7]).
+**Fetching.** The indexer fetches the DID Document and the Linked VPs of a DID, and the VTJSCs they reference, when the DID becomes an entry's identifier, at each `trigger_resolver` for its entry, at a rotation (the new identifier), at `create_ecosystem` and `update_ecosystem` (the Ecosystem DID), and once when the indexer starts for a DID that has no fetched material. The fetched material is in force from that block on, and the block is returned as `didDocumentFetchedAtBlock`. The indexer also fetches again the material of every DID that is the current identifier of an entry, or a former identifier within its window, at the first block at or after each of its refresh times: `1970-01-01T00:00:00Z` + k × 86,400 s + o(d), for every integer k whose refresh time is after the DID became an entry's identifier, where o(d) is the first 8 bytes of the SHA-256 digest of the UTF-8 bytes of d, read as an unsigned big-endian integer, modulo 86,400 seconds. Every indexer uses these refresh times ([IDX-VT-FETCH-7]). TriggerResolver remains the signal for a change between two refreshes ([VS-REQ-7]).
 
-**Cascade.** After a re-evaluation of a DID Y changes `trusted`, the indexer MUST re-evaluate every DID with a credential whose issuer matches Y's entry and every DID whose anchor is Y, and so on until no result changes. After a corporation or participation exclusion changes, it re-evaluates every DID with a credential issued under an entry of that corporation or participation, or relying on an entry validated, at any depth, by one of its entries. The indexer keeps the reverse indexes these walks need: issuer entry to credential results, digest to credential results, ecosystem to credential results, entry to the entries it validated (deleted ones included), corporation to its entries.
+**Cascade.** After a re-evaluation of a DID Y changes `trusted`, the indexer MUST re-evaluate every DID with a credential whose issuer matches Y's entry and every DID whose anchor is Y, and so on until no result changes. After a corporation or participation exclusion changes, it re-evaluates every DID with a credential issued under an entry of that corporation or participation, or relying on an entry validated, at any depth, by one of its entries. The indexer keeps the reverse indexes these walks need: issuer entry to credential results, digest to credential results, ecosystem to credential results, entry to the entries it validated (deleted ones included), corporation to its entries. It also keeps schema to credential results, which [List Presented Credentials](#idx-vt-qry-4-list-presented-credentials) and the `schemaIds` filter of [Subscribe Changes](#idx-vt-sub-1-subscribe-changes) read.
 
-[IDX-VT-EVAL-12] **Persisted evaluation.** The indexer MUST persist the evaluation of each DID (every response field except `status` checks and the opt-in sections) at every block where a re-evaluation changes it. Resolve with `At-Block-Height` H serves the evaluation in force at H (the last one persisted at or before H), with `evaluatedAtBlock` = H, `evaluatedAtTime` = its time, and `changedAtBlock` = the block it was persisted at. It MUST NOT recompute `expiresAtTime` from the time of the request. A DID never evaluated before H is evaluated on request from the state and the material in force at H. Such an evaluation is not persisted and has `changedAtBlock` `null`.
+[IDX-VT-EVAL-12] **Persisted evaluation.** The indexer MUST persist the evaluation of each (DID, entry) pair ([IDX-VT-EVAL-2]), every response field except `status` checks and the opt-in sections, at every block where a re-evaluation changes it. Resolve with `At-Block-Height` H serves the evaluation in force at H (the last one persisted at or before H), with `evaluatedAtBlock` = H, `evaluatedAtTime` = its time, and `changedAtBlock` = the block it was persisted at. It MUST NOT recompute `expiresAtTime` from the time of the request. A pair never evaluated before H is evaluated on request from the state and the material in force at H. Such an evaluation is not persisted and has `changedAtBlock` `null`.
+
+##### Fetch limits
+
+[IDX-VT-FETCH-1] **What is fetched.** The indexer fetches only the material named in [Re-evaluation](#re-evaluation) and [IDX-VT-EVAL-7]: DID Documents, through the method of the DID; the endpoints of their `LinkedVerifiablePresentation` service entries; the VTJSCs these presentations reference; and status artifacts. The URLs come from DID Documents that any registered entry controls, so every fetch follows the rules below. A fetch that breaks a rule fails as an unreachable resource does: the DID Document counts as not fetched (`didDocumentError` names the failure), a presentation has `fetched` = `false` with the `error` given below, a VTJSC fails check 3 of [Credential evaluation](#credential-evaluation) with `SCHEMA_NOT_RESOLVED`, and a status artifact fails with `STATUS_UNAVAILABLE`, unless an earlier copy stays in force ([IDX-VT-FETCH-8]). Any other failure (DNS, TLS, an HTTP status other than 2xx, a body that does not parse as the expected document) has `error` `UNREACHABLE`.
+
+[IDX-VT-FETCH-2] **Scheme.** Only `https` URLs are fetched, and a DID method that needs the network is resolved over `https` only. A URL with any other scheme fails with `SCHEME_NOT_ALLOWED`.
+
+[IDX-VT-FETCH-3] **Addresses.** The indexer MUST NOT connect to an address of the IANA IPv4 and IPv6 Special-Purpose Address Registries (loopback, private, link-local, shared, unspecified and the other reserved ranges) nor to a multicast address. It checks the address it actually connects to, after DNS resolution, so a name that resolves to such an address fails with `ADDRESS_NOT_ALLOWED`. An indexer of a local test network MAY allow private addresses by configuration; an indexer of a public network MUST NOT.
+
+[IDX-VT-FETCH-4] **Redirects.** At most 3 redirects are followed, each to an `https` URL checked again under [IDX-VT-FETCH-2] and [IDX-VT-FETCH-3]. A fourth fails with `TOO_MANY_REDIRECTS`.
+
+[IDX-VT-FETCH-5] **Size and time.** A response body larger than 1 MiB (1,048,576 bytes after content decoding) fails with `TOO_LARGE`; the indexer stops reading at that size. A fetch that does not complete within 10 seconds, from the start of the connection to the last byte, fails with `TIMEOUT`.
+
+[IDX-VT-FETCH-6] **Per DID.** One fetch of a DID's material reads at most 16 `LinkedVerifiablePresentation` service entries, in the order of the DID Document, and at most 64 resources in all. The entries beyond fail with `FETCH_LIMIT_EXCEEDED`. The resources of one level (the DID Document; its `LinkedVerifiablePresentation` endpoints; the VTJSCs they reference) are fetched in parallel, and the 10 seconds of [IDX-VT-FETCH-5] include the redirects of a resource, so the material of one DID is read within 30 seconds. The fetches of the triggers of one block run in parallel. A block is reported as processed only once its fetches have ended, as for a cascade ([IDX-OPS-3]); the delay shows as lag. The fetch of a refresh ([Re-evaluation](#re-evaluation)) MAY start up to 60 seconds before its block; its material is in force from that block.
+
+[IDX-VT-FETCH-7] **Same limits for every indexer.** The limits are part of the result: two indexers with the same chain data and the same published material reach the same evaluation. An indexer MUST NOT change them, except [IDX-VT-FETCH-3] on a local test network.
+
+[IDX-VT-FETCH-8] **Failed fetch.** Each fetched resource is kept by its URL: the DID Document, each `LinkedVerifiablePresentation` endpoint and each VTJSC. When a resource cannot be fetched and an earlier copy of it is in force, that copy stays in force and the failure is recorded (`didDocumentError` for the DID Document, `error` with `fetched` `true` for a presentation). When the fetch at the next refresh time ([Re-evaluation](#re-evaluation)) also fails, the resource is dropped from that block, with the effect of [IDX-VT-FETCH-1]. A resource that a newly fetched DID Document no longer references is dropped at once. The indexer does not retry between triggers and refresh times.
 
 #### [IDX-VT-QRY-1] Resolve
 
@@ -5022,7 +5716,8 @@ Request:
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `did` | string | yes | DID to resolve, compared as an exact string ([Identifier History and Matching](#identifier-history-and-matching)) |
+| `did` | string | yes | DID to resolve, compared as an exact string ([Identifier History and Matching](#identifier-history-and-matching)). An entry's `vid` can be another URI, which never qualifies ([IDX-VT-EVAL-9]) |
+| `vsId` | string | no | Evaluate d for this entry ([IDX-VT-EVAL-2]). It MUST be an entry d matches at T, else HTTP 400. Default: the entry of d's `CURRENT` match, else of its `FORMER` match with the latest `replaced_at` (lowest `vs_id` on a tie) |
 | `credentialClaims` | boolean | no | Add each credential's `credentialSubject` as `claims`. Default `false` |
 | `corporation` | boolean \| `{ governanceFramework }` | no | Add `corporation`; `governanceFramework: true` adds its active CGF version and documents |
 | `accreditations` | boolean \| `{ states, roles, schemaIds }` | no | Add `accreditations`, the entries of `vsId`. `states` filters by `accreditation_state` (default `["ACTIVE"]`); deleted entries appear only when a deleted state is listed |
@@ -5036,7 +5731,7 @@ Response, per [`response.schema.json`](./schemas/v5/vt/response.schema.json). Co
 | Field | Type | Description |
 | --- | --- | --- |
 | `did` | string | Echo of the request |
-| `vsId` | string | The entry d identifies ([IDX-VT-EVAL-2]) |
+| `vsId` | string | The entry d is evaluated for ([IDX-VT-EVAL-2]) |
 | `corporationId` | string | `VerifiableService.corporation_id` of `vsId` |
 | `match` | enum \| null | `CURRENT`, `FORMER`, or `null` when d matches no entry at T |
 | `transitionUntil` | timestamp \| null | End of the window when `match` is `FORMER` |
@@ -5044,7 +5739,8 @@ Response, per [`response.schema.json`](./schemas/v5/vt/response.schema.json). Co
 | `evaluatedAtTime`, `evaluatedAtBlock` | timestamp, string | The response block |
 | `expiresAtTime` | timestamp \| null | [IDX-VT-EVAL-10] |
 | `changedAtBlock` | string \| null | [IDX-VT-EVAL-12] |
-| `didDocumentFetchedAtBlock` | string \| null | Block of the fetch in force; `null` when d's DID Document could not be fetched |
+| `didDocumentFetchedAtBlock` | string \| null | Block of the fetch in force; `null` when no DID Document of d is in force |
+| `didDocumentError` | enum \| null | The failure of the last fetch of d's DID Document, named as in [IDX-VT-FETCH-1]: `UNREACHABLE`, `SCHEME_NOT_ALLOWED`, `ADDRESS_NOT_ALLOWED`, `TOO_MANY_REDIRECTS`, `TOO_LARGE` or `TIMEOUT`. With `didDocumentFetchedAtBlock` set, the earlier copy is in force ([IDX-VT-FETCH-8]). `null` after a successful fetch |
 | `historyComplete` | boolean | `history_complete` of [Get Indexer Status](#idx-indexer-qry-2-get-indexer-status). When `false`, a credential whose anchoring is not found has `trusted` = `null` and `failure` = `null` instead of `NOT_ANCHORED` ([IDX-VT-EVAL-4]) |
 | `identifiers` | array | Every [`VidMatch`](#did-lookup) of d at T, in camelCase (`vid`, `vsId`, `corporationId`, `currentVid`, `match`, `acquiredAt`, `acquiredHeight`, `replacedAt`, `replacedHeight`, `transitionUntil`) |
 | `verifiableService` | object | `qualified`, `serviceCredentialId`, `selfIssued`, `anchorDid`, `anchorVsId`, `identityCredentialId`, `sameCorporation`, `failure` ([IDX-VT-EVAL-9]) |
@@ -5071,7 +5767,7 @@ Response, per [`response.schema.json`](./schemas/v5/vt/response.schema.json). Co
 | `holderAccreditationId` | string \| null | The matched `HOLDER` entry ([IDX-VT-EVAL-6]); `null` when the schema needs none |
 | `digestEntry` | object \| null | `REVOCABLE_DIGEST`: `id`, `digest`, `vsId`, `schemaId`, `created`, `revoked`, `expires`, `deleted`, `deletedAt`, `endReason` of the `Digest` row the anchoring relied on, as known at H ([IDX-VT-EVAL-4], step 6) |
 | `gfAcceptance` | object \| null | `NO_DIGEST`: `at`, `ecosystemId`, `corporationId`, `versionInForce`, `acceptedVersion`, `accepted`, `inGrace`, `acceptanceDeadline`, `isController` |
-| `status` | object \| null | `reference`, `checkedAtTime`, `valid` ([IDX-VT-EVAL-7]) |
+| `status` | object \| null | `reference`, `checkedAtTime`, `valid` ([IDX-VT-EVAL-7]); `checkedAtTime` and `valid` are `null` when the reference was not read; `null` when the credential carries no status reference, or is a W3C VTC of a `CREDENTIAL_ANCHORING_DIGEST` schema |
 | `exclusions` | array | `position` (`ISSUER`, `HOLDER`, `VALIDATOR`), `kind` (`PARTICIPATION`, `CORPORATION`), `corporationId`, `vsId`, `schemaId`, `role`, `accreditationId` ([IDX-VT-EVAL-8]) |
 | `validFrom`, `validUntil` | timestamp \| null | From the credential |
 | `trusted` | boolean \| null | The credential passes at T; `null` when not evaluated |
@@ -5091,7 +5787,7 @@ Optional sections:
 | `presentations` | `presentedBy`, `serviceId`, `endpoint`, `fetched`, `signatureValid`, `credentialIds`, `error` |
 | `services` | Service entries of d's DID Document other than `LinkedVerifiablePresentation`, verbatim |
 
-The [`trust_data`](#vt-summary-envelope) envelope of the IDX methods is the core subset of this response for the entry's current identifier (`response.schema.json` `$defs/TrustData`): `did`, `vsId`, `corporationId`, `match` (always `CURRENT` there), `transitionUntil`, `trusted`, `evaluatedAtTime`, `evaluatedAtBlock`, `expiresAtTime`, plus `credentials` for `trust_data=full`.
+The [`trust_data`](#vt-summary-envelope) envelope of the IDX methods is the core subset of this response for the entry's current identifier (`response.schema.json` `$defs/TrustData`): `did`, `vsId`, `corporationId`, `match` (always `CURRENT` there), `transitionUntil`, `trusted`, `evaluatedAtTime`, `evaluatedAtBlock`, `expiresAtTime`, plus `credentials` for `trust_data=full` and the fields of the sections that [`trust_sections`](#trust_sections-query-parameter) names.
 
 The response carries the matched `ISSUER` entry that other rules take from trust resolution: `vua_issuer_accreditation_id` of an exchange ([VS-CONN-VUA](https://verana-labs.github.io/verifiable-trust-spec/#vs-conn-vua-requirements-for-a-vs-to-accept-a-connection-from-a-vua)) is `issuerAuthorizations[].issuerAccreditationId` for the User Agent schema, and the issuer reference of a presentation ([VT-PRES-VS-4](https://verana-labs.github.io/verifiable-trust-spec/#vt-pres-vs-credential-presentation)) is served by [Get Exchange References](#idx-ex-qry-3-get-exchange-references).
 
@@ -5101,7 +5797,7 @@ Errors:
 
 | HTTP | When |
 | --- | --- |
-| 400 | The body does not conform to the request schema, or `did` does not start with `did:` |
+| 400 | The body does not conform to the request schema, or `vsId` names an entry d does not match at T |
 | 404 | No entry held d at or before H (no `vid_history` row) |
 
 Other errors of `At-Block-Height` follow [Conventions](#at-block-height-header).
@@ -5128,7 +5824,7 @@ Content-Type: application/json
 }
 ```
 
-The three credentials match entry `"7"` through the former DID: each was anchored between `acquiredAt` and `replacedAt` of that string, and T is before its `transition_until`. The Service credential is self-issued (issuer and subject match entry `"7"`), so the Organization credential issued by Helvetia Trust completes [VS-REQ-3]. The Authorized Repairer credential has a `HOLDER` entry (`"7"`) validated by the anchoring `ISSUER` entry (`"4"`). The window of the former DID is the earliest boundary; the resolutions of Helvetia Trust and Vesta Iberia have no boundary of their own, so no `ISSUER_EXPIRES` boundary appears. Zenith's authorization to issue ECS Badges (schema `"4"`, `OPEN`, `NO_DIGEST`) rests on no entry and on its acceptance of the EGF of ecosystem `"1"`.
+The three credentials match entry `"7"` through the former DID: each was anchored between `acquiredAt` and `replacedAt` of that string, and T is before its `transition_until`. The Service credential is self-issued (issuer and subject match entry `"7"`), so the Organization credential issued by Helvetia Trust completes [VS-REQ-3]. The Authorized Repairer credential has a `HOLDER` entry (`"7"`) validated by the anchoring `ISSUER` entry (`"4"`). The window of the former DID is the earliest boundary; the issuers' own resolutions end later, at the `validUntil` of their Organization credentials (`ISSUER_EXPIRES`). Zenith's authorization to issue ECS Badges (schema `"4"`, `OPEN`, `NO_DIGEST`) rests on no entry, on its acceptance of the EGF of ecosystem `"1"`, and on its own resolution as a Verifiable Service, which can change at `2027-03-01T13:53:20Z`.
 
 ```json
 {
@@ -5143,6 +5839,7 @@ The three credentials match entry `"7"` through the former DID: each was anchore
   "expiresAtTime": "2027-03-01T13:53:20Z",
   "changedAtBlock": "10001",
   "didDocumentFetchedAtBlock": "10001",
+  "didDocumentError": null,
   "historyComplete": true,
   "identifiers": [
     {
@@ -5313,6 +6010,11 @@ The three credentials match entry `"7"` through the former DID: each was anchore
           "at": "2027-12-01T06:45:00Z",
           "kind": "DIGEST_EXPIRES",
           "ref": "RdD6tjSzE/0XEsZTn2FWbPpQMw8do7lVxsNE/xwKxkOXtOU4cxIWo9qXYGrtmj+s"
+        },
+        {
+          "at": "2028-06-01T00:00:00Z",
+          "kind": "ISSUER_EXPIRES",
+          "ref": "did:web:helvetia-trust.demos.testnet.verana.network"
         }
       ]
     },
@@ -5381,6 +6083,11 @@ The three credentials match entry `"7"` through the former DID: each was anchore
           "at": "2027-05-30T07:00:00Z",
           "kind": "HOLDER_EFFECTIVE_UNTIL",
           "ref": "7"
+        },
+        {
+          "at": "2028-03-01T00:00:00Z",
+          "kind": "ISSUER_EXPIRES",
+          "ref": "did:web:vesta-iberia.demos.testnet.verana.network"
         }
       ]
     }
@@ -5395,7 +6102,7 @@ The three credentials match entry `"7"` through the former DID: each was anchore
     "language": "en",
     "activeVersion": 1,
     "acceptedNgfVersion": 1,
-    "sponsorCorporationId": "0",
+    "sponsorCorporationId": null,
     "trustDeposit": null
   },
   "accreditations": [
@@ -5433,13 +6140,15 @@ The three credentials match entry `"7"` through the former DID: each was anchore
         "deletedAt": null,
         "deletedHeight": null,
         "sweptHeight": null,
-        "endReason": null
+        "endReason": null,
+        "deletedTxHash": null
       },
       "deleted": false,
       "deletedAt": null,
       "deletedHeight": null,
       "sweptHeight": null,
-      "endReason": null
+      "endReason": null,
+      "deletedTxHash": null
     },
     {
       "id": "8",
@@ -5475,13 +6184,15 @@ The three credentials match entry `"7"` through the former DID: each was anchore
         "deletedAt": "2026-12-01T08:30:00Z",
         "deletedHeight": "6121",
         "sweptHeight": null,
-        "endReason": "EMPTIED"
+        "endReason": "EMPTIED",
+        "deletedTxHash": "1BD0186238316057611D33D2101F0030FD5585260CFED7262E89ACC074735A9E"
       },
       "deleted": true,
       "deletedAt": "2026-12-01T08:30:00Z",
       "deletedHeight": "6121",
       "sweptHeight": null,
-      "endReason": "REVOKED"
+      "endReason": "REVOKED",
+      "deletedTxHash": "1BD0186238316057611D33D2101F0030FD5585260CFED7262E89ACC074735A9E"
     }
   ],
   "issuerAuthorizations": [
@@ -5503,7 +6214,13 @@ The three credentials match entry `"7"` through the former DID: each was anchore
         "isController": false
       },
       "exclusions": [],
-      "boundaries": [],
+      "boundaries": [
+        {
+          "at": "2027-03-01T13:53:20Z",
+          "kind": "ISSUER_EXPIRES",
+          "ref": "did:web:zenith.demos.testnet.verana.network"
+        }
+      ],
       "failure": null
     }
   ],
@@ -5543,13 +6260,13 @@ The three credentials match entry `"7"` through the former DID: each was anchore
 
 #### Resolver Change Stream
 
-The change stream lets a client keep a mirror of resolver results without resolving every DID at every block. Live updates come from [Subscribe Changes](#idx-vt-sub-1-subscribe-changes), catch-up after a disconnection from [List Changes](#idx-vt-qry-2-list-changes), and the initial set of DIDs from [List Indexed DIDs](#idx-vt-qry-3-list-indexed-dids).
+The change stream lets a client keep a mirror of resolver results without resolving every DID at every block. It carries no status change ([IDX-VT-EVAL-7]): a mirror holds results without their `status`. Live updates come from [Subscribe Changes](#idx-vt-sub-1-subscribe-changes), catch-up after a disconnection from [List Changes](#idx-vt-qry-2-list-changes), and the initial set of DIDs from [List Indexed DIDs](#idx-vt-qry-3-list-indexed-dids).
 
-The unit of notification is (DID, block): after processing a block, including its time triggers ([IDX-VT-EVAL-11]), the indexer emits at most one change envelope per DID, restricted to the subscribed channels. A rotation produces envelopes for both the former and the new identifier.
+The unit of notification is (DID, entry, block): after processing a block, including its time triggers ([IDX-VT-EVAL-11]), the indexer emits at most one change envelope per (DID, entry) pair ([IDX-VT-EVAL-12]), which names the entry as `vsId`, restricted to the subscribed channels. A rotation produces envelopes for both the former and the new identifier.
 
 | Channel | A notification is sent when … |
 | --- | --- |
-| `trust` | A re-evaluation changes `trusted`, `expiresAtTime`, `vsId`, `corporationId`, `match` or `transitionUntil`. The new values are delivered inline (`evaluatedAtTime` and `evaluatedAtBlock` are those of the envelope's block). The passing of `expiresAtTime` is itself a time trigger: the re-evaluation at that block delivers the new values |
+| `trust` | A re-evaluation changes `trusted`, `expiresAtTime`, `corporationId`, `match` or `transitionUntil`. The new values are delivered inline (`evaluatedAtTime` and `evaluatedAtBlock` are those of the envelope's block). The passing of `expiresAtTime` is itself a time trigger: the re-evaluation at that block delivers the new values |
 | `identifiers` | The DID gains or loses a match: registration, rotation, re-registration of the string by another entry, end of a transition window |
 | `credentials` | A credential result is added or removed, or its `trusted`, `failure`, `anchoring`, `issuerAccreditationId`, `holderAccreditationId`, `digestEntry`, `exclusions` or `boundaries` changes |
 | `corporation` | The owner corporation changes its `vs_id`, sponsor, governance framework version or documents, or network framework acceptance; or is slashed, repaid, excluded or lifted. Sub-flag `includeDepositChanges` adds plain `tu` and `fiat_cost` changes (mints) |
@@ -5558,7 +6275,7 @@ The unit of notification is (DID, block): after processing a block, including it
 | `presentations` | At a fetch, a `LinkedVerifiablePresentation` entry is added or removed, or its credential set changes |
 | `services` | At a fetch, another service entry of the DID Document changes |
 
-Channels other than `trust` carry a change signal only. A client reads the new state with [Resolve](#idx-vt-qry-1-resolve) and `At-Block-Height` set to the envelope's block. Each envelope carries `triggers`, what caused the re-evaluation: `EVENT` (`event` = (`module`, `type`) as emitted, `txHash`), `TIME` (`boundary`), `FETCH` (`did` whose material was fetched) or `CASCADE` (`did` whose change reached this one).
+Channels other than `trust` carry a change signal only. A client reads the new state with [Resolve](#idx-vt-qry-1-resolve), the envelope's `did` and `vsId`, and `At-Block-Height` set to the envelope's block. Each envelope carries `triggers`, what caused the re-evaluation: `EVENT` (`event` = (`module`, `type`) as emitted, `txHash`), `TIME` (`boundary`), `FETCH` (`did` whose material was fetched) or `CASCADE` (`did` whose change reached this one).
 
 Note: this settles the notifications [CIT-5](https://verana-labs.github.io/verifiable-trust-spec/#cit-credential-issued-to) and [VS-REQ-7](https://verana-labs.github.io/verifiable-trust-spec/#vs-req-verifiable-service-basic-requirements-and-linked-vps) rely on: they are the indexer's WebSocket subscriptions, [Subscribe Indexer Events](#idx-indexer-sub-1-subscribe-indexer-events) for entities and exchange records, and Subscribe Changes for resolver results.
 
@@ -5583,7 +6300,7 @@ After the upgrade, before any `subscribe` is processed, the server sends `ready`
 
 - `block`: the next block the indexer will process (last processed + 1).
 - `blockTime`: time of `block` − 1.
-- `blockIntervalMs`: expected block interval. Twice this value is the liveness timeout, both for the `subscribed` acknowledgement and for the heartbeat.
+- `blockIntervalMs`: expected block interval. Twice this value is the liveness timeout, both for the answer to a `subscribe` (`subscribed` or `error`) and for the heartbeat.
 
 ##### Subscribe control message
 
@@ -5610,9 +6327,14 @@ The server processes no other control message before a `subscribe`. A later `sub
 | `action` | `"subscribe"` | yes | |
 | `dids` | string[] | no | DIDs to follow (at most 10,000), and every DID that identifies an entry holding an `Accreditation` entry whose validator entry belongs to an entry one of them matches (one hop down the tree) |
 | `corporationId` | string | no | Every identifier (current, or former within its window) of every entry the corporation owns, and the one-hop extension for validator entries it owns |
+| `schemaIds` | string[] | no | Schema ids (at most 100): every DID that [List Presented Credentials](#idx-vt-qry-4-list-presented-credentials) lists for them with `credentialTrusted=false`, at the block or at the block before: the current identifier of an entry whose evaluation in force holds a credential result of one of these schemas with `presentedBy` = that DID |
 | `channels` | object | yes | Channel name to `true` or an options object; unlisted channels are not delivered |
 
-With both `dids` and `corporationId` the set is their intersection; with neither, every indexed DID. Membership is evaluated at each block.
+With both `dids` and `corporationId` the set is their intersection; with neither, every indexed DID. `schemaIds` adds its DIDs to that set; with `schemaIds` and neither `dids` nor `corporationId`, the set is the DIDs of `schemaIds` only. Membership is evaluated at each block. With the `credentials` channel, a client that subscribes with `schemaIds` receives an envelope for a DID at the block where it starts or stops presenting a credential of those schemas, without knowing the DID beforehand.
+
+An empty list is a given field that matches no DID: an empty `dids` gives an empty set, and so does its intersection with `corporationId`; an empty `schemaIds` adds no DID, so `schemaIds` `[]` alone follows none.
+
+A `subscribe` is refused, with an [error message](#error-message), only when it does not follow [`subscribe.schema.json`](./schemas/v5/vt/subscribe.schema.json): a malformed value, an unknown field or channel, a missing or empty `channels`, a repeated item, `dids` with more than 10,000 entries, or `schemaIds` with more than 100.
 
 ##### Subscribed acknowledgement
 
@@ -5629,6 +6351,20 @@ With both `dids` and `corporationId` the set is their intersection; with neither
 
 An `unsubscribe` is not acknowledged. The server may add message types; a client ignores a `type` it does not recognise.
 
+##### Error message
+
+The server answers a refused `subscribe` with an error message:
+
+```json
+{
+  "type": "error",
+  "code": 400,
+  "message": "schemaIds has more than 100 entries"
+}
+```
+
+No `subscribed` follows, and the active subscription, if any, stays as it was. The client does not reconnect on an `error`: it corrects the `subscribe` and sends it again.
+
 ##### Block message
 
 One per processed block, in increasing order, `changes` empty when nothing subscribed changed. At the rotation of Zenith Repairs (block 10001):
@@ -5641,6 +6377,7 @@ One per processed block, in increasing order, `changes` empty when nothing subsc
   "changes": [
     {
       "did": "did:web:zenith-repairs.demos.testnet.verana.network",
+      "vsId": "7",
       "triggers": [
         {
           "kind": "EVENT",
@@ -5666,6 +6403,7 @@ One per processed block, in increasing order, `changes` empty when nothing subsc
     },
     {
       "did": "did:web:zenith.demos.testnet.verana.network",
+      "vsId": "7",
       "triggers": [
         {
           "kind": "EVENT",
@@ -5711,13 +6449,14 @@ Block messages are sent for every processed block, so block production is the he
 
 Catch-up of the change envelopes of the subscribe channel, skipping blocks with no matching change.
 
-`GET /v5/verifiable-trust/changes`
+`GET /v5/verifiable-trust/changes`, or `POST /v5/verifiable-trust/changes` with the same parameters as a JSON body per [`list-changes.schema.json`](./schemas/v5/vt/list-changes.schema.json), lists as arrays. In the GET form the query string is at most 8,192 bytes, else HTTP 400; a longer list, or an identifier that contains a comma, uses the POST form, where `dids` holds up to 10,000 identifiers as in Subscribe Changes.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `fromBlock` | string | yes | First block to scan |
 | `dids` | string (comma-separated) | no | As `dids` of [Subscribe Changes](#idx-vt-sub-1-subscribe-changes) |
 | `corporationId` | string | no | As `corporationId` of Subscribe Changes; with `dids`, the intersection |
+| `schemaIds` | string (comma-separated) | no | As `schemaIds` of Subscribe Changes (at most 100 ids; an empty list matches no DID, as there), combined with `dids` and `corporationId` as there |
 | `channels` | string (comma-separated) | no | Channel names; all when omitted |
 | `includeDepositChanges` | boolean | no | Applies to `corporation` and `accreditations`. Default `false` |
 | `limit` | number | no | Blocks per page, 1 to 1,000, default 100 |
@@ -5731,7 +6470,7 @@ Response, per `$defs/ListChangesResponse` of [`changes.schema.json`](./schemas/v
 | `blocks` | array | Up to `limit` blocks, increasing, each with `block`, `blockTime` and at least one envelope in `changes` |
 | `nextFromBlock` | string \| null | The next block after the last returned one (after `fromBlock` when `blocks` is empty) known to hold a matching change; `null` when the scan reached `currentBlock` |
 
-Errors: 400 when `fromBlock` is missing or not a height, `limit` is out of range, or a channel name is unknown; 400 when `fromBlock` is above `currentBlock` + 1.
+Errors: 400 when `fromBlock` is missing or not a height, `limit` is out of range, a channel name is unknown, or `schemaIds` holds a malformed id or more than 100 ids; 400 when `fromBlock` is above `currentBlock` + 1.
 
 Example: the client of the subscribe example comes back after block 12001. The former DID's window closes at `2027-03-01T13:53:20Z`, the time of block 1565201. At that block the former DID matches no entry, and the current DID's credentials, which still name the former DID as subject and issuer, no longer match entry `"7"`.
 
@@ -5750,6 +6489,7 @@ GET /v5/verifiable-trust/changes?fromBlock=12002&dids=did:web:zenith.demos.testn
       "changes": [
         {
           "did": "did:web:zenith-repairs.demos.testnet.verana.network",
+          "vsId": "7",
           "triggers": [
             { "kind": "TIME", "event": null, "txHash": null, "boundary": "TRANSITION_UNTIL", "did": null }
           ],
@@ -5768,6 +6508,7 @@ GET /v5/verifiable-trust/changes?fromBlock=12002&dids=did:web:zenith.demos.testn
         },
         {
           "did": "did:web:zenith.demos.testnet.verana.network",
+          "vsId": "7",
           "triggers": [
             { "kind": "TIME", "event": null, "txHash": null, "boundary": "TRANSITION_UNTIL", "did": null }
           ],
@@ -5825,7 +6566,7 @@ Response, per `$defs/ListIndexedDidsResponse` of [`response.schema.json`](./sche
 | Field | Type | Description |
 | --- | --- | --- |
 | `atBlock` | string | The snapshot block |
-| `dids` | array | One item per (DID, entry) match: `did`, `vsId`, `corporationId`, `match`, `transitionUntil` *(indexer-computed from `vid_history`)*, in a stable order across pages |
+| `dids` | array | One item per (DID, entry): `did`, `vsId`, `corporationId`, `match`, `transitionUntil` *(indexer-computed from `vid_history`)*, in a stable order across pages. When the entry matches the DID through several rows, the item shows the `CURRENT` one |
 | `nextCursor` | string \| null | `null` on the last page |
 
 A string that is the former identifier of one entry and the current identifier of another appears twice. Errors: 400 for an invalid `match`, `limit` or `cursor`.
@@ -5860,17 +6601,165 @@ At-Block-Height: 12001
 }
 ```
 
+#### [IDX-VT-QRY-4] List Presented Credentials
+
+The DIDs that publish credentials of given schemas as Linked VPs, each with the results of those credentials: how a party finds a holder by the credentials it publishes ([VT-PRES-VS-1](https://verana-labs.github.io/verifiable-trust-spec/#vt-pres-vs-credential-presentation)).
+
+`GET /v5/verifiable-trust/presented-credentials`, header [`At-Block-Height`](#at-block-height-header).
+
+| Name | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `jsonSchemaDigestSri` | string | no¹ | The schemas whose `json_schema_digest_sri` ([Get Credential Schema](#idx-cs-qry-1-get-credential-schema)) equals it, archived or not; percent-encoded ([Bytes and digests](#bytes-and-digests)) |
+| `schemaIds` | string (comma-separated) | no¹ | Schema ids, 1 to 100 |
+| `ecosystemIds` | string (comma-separated) | no | Only credentials whose `ecosystemId` is one of them |
+| `ecosystemDids` | string (comma-separated) | no | Only credentials whose ecosystem one of these DIDs matches at T, as [Matching per credential](#matching-per-credential) matches an ecosystem: the current or a former identifier (window open) of `Ecosystem.vs_id`, or, within the window of an ecosystem move, the identifier the former entry held at the block of the move. A DID selects every ecosystem it matches |
+| `credentialTrusted` | boolean | no | `true` (default): only credentials whose `trusted` is `true`; `false`: every result, failed and not evaluated ones included |
+| `didTrusted` | boolean | no | Only DIDs whose `trusted` equals it. Default: any |
+| `credentialClaims` | boolean | no | Add each credential's `credentialSubject` as `claims`. Default `false` |
+| `trustSections` | string (comma-separated) | no | Sections added to each item, among `identity`, `reasons` and `services`, as for [`trust_sections`](#trust_sections-query-parameter) |
+| `trustServiceTypes` | string (comma-separated) | no | With the `services` section, the DID Document service types kept, as for `trust_service_types` |
+| `cursor` | string | no | Opaque cursor from `nextCursor` |
+| `limit` | number | no | DIDs per page, 1 to 1,000, default 100 |
+
+¹ Exactly one of `jsonSchemaDigestSri` and `schemaIds`. With both `ecosystemIds` and `ecosystemDids`, a credential is kept when either keeps it.
+
+Selection, at the response block H of time T:
+
+1. The schemas are those of `schemaIds`, or every `CredentialSchema` at H whose `json_schema_digest_sri` equals `jsonSchemaDigestSri`.
+2. A credential result is kept when its `schemaId` is one of them, its `ecosystemId` passes the ecosystem filters, and its `trusted` passes `credentialTrusted`.
+3. A DID d is listed when it is the current identifier of an entry at T, its evaluation in force at H ([IDX-VT-EVAL-12]) holds at least one kept result with `presentedBy` = d, and its `trusted` passes `didTrusted`. A DID with no persisted evaluation at H is not listed.
+
+The results with `presentedBy` = d are the credentials of d's own Linked VPs: the `LinkedVerifiablePresentation` entries of its DID Document under a `#vpr-schemas-…-vtc-vp` fragment, signed by its controller ([IDX-VT-EVAL-3], [VT-CRED-W3C-LINKED-VP](https://verana-labs.github.io/verifiable-trust-spec/#vt-cred-w3c-linked-vp-w3c-vtc-linked-vp)). A credential published otherwise has no result and is not listed. A DID is found once an evaluation that holds such a result is persisted, that is after a fetch of its material ([IDX-VT-EVAL-11]); a service that adds a Linked VP signals it with TriggerResolver ([VS-REQ-7]).
+
+The method reads the persisted evaluations and fetches nothing. `claims` comes from the material in force at H, stored per [IDX-OPS-2](#operation). Status references are not read, as in a Resolve at a past block: a credential with a status reference that [IDX-VT-EVAL-7] evaluates has `status.checkedAtTime` and `status.valid` `null`, and `trusted` is the persisted value ([IDX-VT-EVAL-7]). A verifiable service entry is never deleted, and a DID is listed only while it is the current identifier of its entry.
+
+Response, per `$defs/ListPresentedCredentialsResponse` of [`response.schema.json`](./schemas/v5/vt/response.schema.json):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `atBlock` | string | The response block |
+| `items` | array | One item per listed DID, by `vsId` ascending: the [VT Summary Envelope](#vt-summary-envelope) fields of the DID at H (`match` is `CURRENT`), and `credentials`, its kept results, each as an item of `credentials` of [Resolve](#idx-vt-qry-1-resolve) |
+| `nextCursor` | string \| null | `null` on the last page |
+
+All fields are *(indexer-computed)*. Errors: 400 unless exactly one of `jsonSchemaDigestSri` and `schemaIds` is given, when `schemaIds` holds more than 100 ids, when an id or a DID is malformed, or for an invalid `limit` or `cursor`; 404 when an id of `schemaIds` names no schema at H.
+
+With `trustSections`, each item also carries the fields of the sections requested (`identity`, `reasons`, or `services`, `presentations`, `didDocumentFetchedAtBlock` and `didDocumentError`), read for the DID at H as [`trust_sections` query parameter](#trust_sections-query-parameter) reads them, and `trustServiceTypes` narrows `services` as `trust_service_types` does. A section fetches nothing. The two parameters take the values of `trust_sections` and `trust_service_types`, with the same errors, except that `trustSections` needs no `trust_data`.
+
+Example, the services that publish an Authorized Repairer credential (schema `"3"`, ecosystem `"2"`) at block 12001:
+
+```http
+GET /v5/verifiable-trust/presented-credentials?schemaIds=3&ecosystemIds=2
+At-Block-Height: 12001
+```
+
+```json
+{
+  "atBlock": "12001",
+  "items": [
+    {
+      "did": "did:web:zenith.demos.testnet.verana.network",
+      "vsId": "7",
+      "corporationId": "4",
+      "match": "CURRENT",
+      "transitionUntil": null,
+      "trusted": true,
+      "evaluatedAtTime": "2026-12-01T16:40:00Z",
+      "evaluatedAtBlock": "12001",
+      "expiresAtTime": "2027-03-01T13:53:20Z",
+      "credentials": [
+        {
+          "id": "urn:uuid:6fc654ec-9395-4ba0-91a1-774beeb28da8",
+          "presentedBy": "did:web:zenith.demos.testnet.verana.network",
+          "linkedVp": {
+            "serviceId": "did:web:zenith.demos.testnet.verana.network#vpr-schemas-repairer-vtc-vp",
+            "endpoint": "https://zenith.demos.testnet.verana.network/vt/repairer-vtc-vp.json"
+          },
+          "format": "CREDENTIAL_FORMAT_W3C_JSONLD",
+          "schemaId": "3",
+          "ecosystemId": "2",
+          "ecsKind": null,
+          "credentialAnchoring": "CREDENTIAL_ANCHORING_DIGEST",
+          "issuer": {
+            "did": "did:web:vesta-iberia.demos.testnet.verana.network",
+            "vsId": "5",
+            "corporationId": "2",
+            "match": "CURRENT",
+            "transitionUntil": null,
+            "resolvesAsVs": true
+          },
+          "subject": {
+            "did": "did:web:zenith-repairs.demos.testnet.verana.network",
+            "vsId": "7",
+            "corporationId": "4",
+            "match": "FORMER",
+            "transitionUntil": "2027-03-01T13:53:20Z"
+          },
+          "digest": "aUWyzpJri8ZzxIE/0sG8Zuhq+04MWPXWo6zzyVlb9erTmXTYmZpUleb+ZYTRQ4ze",
+          "issuedAtTime": "2026-12-01T07:10:00Z",
+          "anchoring": {
+            "txHash": "0653FD935E21859E9C9C491482F830C5BD504FF8B70807DA2D1F01CA9042DD68",
+            "height": "5161",
+            "time": "2026-12-01T07:10:00Z",
+            "msgIndex": 0,
+            "exchangeId": "6fc654ec-9395-4ba0-91a1-774beeb28da8",
+            "vsId": "5",
+            "schemaId": "3",
+            "issuerAccreditationId": "4",
+            "issuerVsId": null,
+            "credentialValidUntil": null,
+            "duplicates": 0,
+            "validUntilMismatch": null
+          },
+          "issuerAccreditationId": "4",
+          "holderAccreditationId": "7",
+          "digestEntry": null,
+          "gfAcceptance": null,
+          "status": null,
+          "exclusions": [],
+          "validFrom": null,
+          "validUntil": null,
+          "trusted": true,
+          "failure": null,
+          "reliedOn": false,
+          "disregarded": false,
+          "boundaries": [
+            {
+              "at": "2027-03-01T13:53:20Z",
+              "kind": "TRANSITION_UNTIL",
+              "ref": "did:web:zenith-repairs.demos.testnet.verana.network"
+            },
+            {
+              "at": "2027-05-30T07:00:00Z",
+              "kind": "HOLDER_EFFECTIVE_UNTIL",
+              "ref": "7"
+            },
+            {
+              "at": "2028-03-01T00:00:00Z",
+              "kind": "ISSUER_EXPIRES",
+              "ref": "did:web:vesta-iberia.demos.testnet.verana.network"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+The credential still names the former DID as its subject; the item is listed under the current DID, which presents it.
+
 #### Bootstrap pattern
 
 A client with an empty mirror:
 
 1. **Connect** to `/v5/verifiable-trust/subscribe` and read `ready`.
-2. **Subscribe** with the wanted `dids`, `corporationId` and `channels`. Buffer every block message from connect without applying it (a block can arrive before the acknowledgement), wait for `subscribed`, and take B = `subscribed.block`.
+2. **Subscribe** with the wanted `dids`, `corporationId`, `schemaIds` and `channels`. Buffer every block message from connect without applying it (a block can arrive before the acknowledgement), wait for `subscribed`, and take B = `subscribed.block`.
 3. **Enumerate** the DIDs at B − 1 with [List Indexed DIDs](#idx-vt-qry-3-list-indexed-dids) and `At-Block-Height: B-1`, following `nextCursor`.
-4. **Resolve** each DID with [Resolve](#idx-vt-qry-1-resolve) and `At-Block-Height: B-1`, and store the results as the snapshot at B − 1.
+4. **Resolve** each item with [Resolve](#idx-vt-qry-1-resolve), its `did` and `vsId`, and `At-Block-Height: B-1`, and store the results as the snapshot at B − 1, keyed by (`did`, `vsId`).
 5. **Apply** the buffered block messages from B on, in order, then the live ones.
 
-The snapshot is taken at the past block B − 1 and the WebSocket delivers from B, so no change is lost or counted twice. Until Subscribe Changes is available, a client follows [Subscribe Indexer Events](#idx-indexer-sub-1-subscribe-indexer-events) with its `vids` and re-resolves the DIDs whose entries an event touches, at that event's block. It also re-resolves each DID at its result's `expiresAtTime`, and whenever an event touches the entry of an issuer or anchor in its `credentials` (it subscribes to their `vids` as well).
+The snapshot is taken at the past block B − 1 and the WebSocket delivers from B, so no change is lost or counted twice. The DIDs that `schemaIds` selects are enumerated at step 3 with [List Presented Credentials](#idx-vt-qry-4-list-presented-credentials), the same `schemaIds` and `credentialTrusted=false`.
 
 #### Resume pattern
 
@@ -5881,7 +6770,7 @@ A client with a mirror, after a disconnection:
 3. Run the [List Changes](#idx-vt-qry-2-list-changes) catch-up loop from `fromBlock` = `last_seen_block` + 1 until `nextFromBlock` is `null` or reaches the lowest block in the buffer.
 4. Apply the buffered block messages in order, skipping blocks already applied from List Changes.
 
-An indexer started from an exported genesis MUST carry its identifier history, anchorings, tombstones and persisted evaluations across the restart: the exported state holds only current identifiers and live entries, and without them a resumed client would see results that differ from those of an indexer that followed the chain from its first genesis.
+An indexer started from an exported genesis MUST carry its identifier history, anchorings, tombstones, persisted evaluations and stored artifacts across the restart: the exported state holds only current identifiers and live entries, and without them a resumed client would see results that differ from those of an indexer that followed the chain from its first genesis.
 
 [TR-1]: https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution
 [TR-2]: https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution
@@ -5902,6 +6791,17 @@ An indexer started from an exported genesis MUST carry its identifier history, a
 [WL-VPR]: https://verana-labs.github.io/verifiable-trust-spec/#wl-ecs-ecosystem-whitelists-and-vpr-scheme-resolution
 [WL-ECS]: https://verana-labs.github.io/verifiable-trust-spec/#wl-ecs-ecosystem-whitelists-and-vpr-scheme-resolution
 [CIT-3]: https://verana-labs.github.io/verifiable-trust-spec/#cit-credential-issued-to
+[IDX-OPS-1]: #operation
+[IDX-OPS-2]: #operation
+[IDX-OPS-3]: #operation
+[IDX-VT-FETCH-1]: #fetch-limits
+[IDX-VT-FETCH-2]: #fetch-limits
+[IDX-VT-FETCH-3]: #fetch-limits
+[IDX-VT-FETCH-4]: #fetch-limits
+[IDX-VT-FETCH-5]: #fetch-limits
+[IDX-VT-FETCH-6]: #fetch-limits
+[IDX-VT-FETCH-7]: #fetch-limits
+[IDX-VT-FETCH-8]: #fetch-limits
 [IDX-VT-EVAL-1]: #evaluation-inputs
 [IDX-VT-EVAL-2]: #identifier-matching
 [IDX-VT-EVAL-3]: #credential-evaluation
@@ -5984,7 +6884,7 @@ The answer is the indexer's state at H, evaluated at the time of H, as for any m
 
 A well-formed request is always answered with HTTP 200 and a boolean. When the request falls outside the profile (an action outside the enum, a resource outside the grammar or on another network, an unknown schema, an identifier that matches nothing in the slot), the answer is `false` with the `message` of the descriptor's `errors` (the derivations below name them: `resource_not_found` is `errors.resource_not_found_message`). A `false` that follows from the VPR state carries no `message`: the `verana` object shows which condition failed.
 
-HTTP 400 is returned when the body is not a JSON object valid against the upstream request schema, when `context.time` is not an RFC 3339 UTC date-time with the `Z` designator, when `context.time` is before the genesis time, when both `context.time` and the `At-Block-Height` header are given, or when the header is invalid ([`At-Block-Height` header](#at-block-height-header)).
+HTTP 400 is returned when the body is not a JSON object valid against the upstream request schema, when `context.time` is not an RFC 3339 UTC date-time with the `Z` designator, when `context.time` is before the genesis time, when both `context.time` and the `At-Block-Height` header are given, or when the header is invalid ([`At-Block-Height` header](#at-block-height-header)). The body is the problem details object of [Error Responses](#error-responses), as TRQP v2.0 requires Problem Details for errors.
 
 #### [IDX-TRQP-QRY-1] TRQP Authorize
 
@@ -6042,7 +6942,7 @@ Conditions, each evaluated at H and its time, for the participation p = (`vs.id`
 | `corporation_not_barred` | The `TrustDeposit` of `co` has `unrepaid_slash` = 0 and `excluded` false, or does not exist |
 | `no_ecosystem_bar_unless_controller` | `ctl`, or no live `EcosystemBar` for (`e.id`, `co`) ([BAR-CHECK-1](https://verana-labs.github.io/verifiable-trust-vpr-spec/#bar-check-1-ecosystem-bar)) |
 | `gf_accepted_unless_controller` | `ctl`, or [GF-CHECK-3](https://verana-labs.github.io/verifiable-trust-vpr-spec/#gf-check-3-ecosystem-governance-framework-acceptance) passes for (`e.id`, `co`): `passes` of [Check Acceptance](#idx-gf-qry-6-check-acceptance) at the time of H (accepted, or inside the grace period) |
-| `credential_passes_trust_resolution` | [Resolve](#idx-vt-qry-1-resolve) of D at H returns a `credentials[]` result with `trusted` true, whose `schemaId` is listed in `cs.verifier_credential_schema_ids` at H and whose `subject.did` is D |
+| `credential_passes_trust_resolution` | [Resolve](#idx-vt-qry-1-resolve) of D at H returns a `credentials[]` result with `trusted` true, whose `schemaId` is listed in `cs.verifier_credential_schema_ids` at H, whose `presentedBy` is D, and whose subject matches the entry of D (`subject.vsId` = `vs.id`, [Matching per credential](#matching-per-credential)) |
 | `controls_ecosystem` | `ctl` |
 
 Rules, per action and mode. `authorized` is true when every listed condition holds.
@@ -6060,7 +6960,7 @@ Rules, per action and mode. `authorized` is true when every listed condition hol
 
 Under an `OPEN` mode no entry is required; an active entry, when the service holds one, implies `participation_not_barred` and `corporation_not_barred`. Grantor entries exist only under a `GRANTOR_ONBOARDING_PROCESS` mode, so `grant_issue` and `grant_verify` are false under any other mode. Onboarding modes are immutable on chain.
 
-Under `VERIFIER_ONBOARDING_MODE_OPEN` and `VERIFIER_ONBOARDING_MODE_CREDENTIAL`, GF acceptance is not part of `authorized`: [PRT-3](https://verana-labs.github.io/verifiable-trust-spec/#prt-presentation-requested-to) asks it of a verifier that acts under a `VERIFIER` entry or whose verification requires a `CredentialPresentation`, which the indexer cannot know from the request. `verana.gf_accepted` reports it, and a relying party whose verification requires a presentation applies it.
+Under `VERIFIER_ONBOARDING_MODE_OPEN` and `VERIFIER_ONBOARDING_MODE_CREDENTIAL`, GF acceptance is not part of `authorized`: [PRT-3](https://verana-labs.github.io/verifiable-trust-spec/#prt-presentation-requested-to) asks it only when the verification requires a `CredentialPresentation`, whether or not the verifier holds a `VERIFIER` entry, and the indexer cannot know that from the request. `verana.gf_accepted` reports it, and a relying party whose verification requires a presentation applies it.
 
 ##### Authorization request schema
 
@@ -6364,7 +7264,7 @@ No parameters. `At-Block-Height` is ignored: the descriptor does not depend on c
 
 ##### Profile response
 
-HTTP 200, `Content-Type: application/json`. The body MUST be byte-identical to [`schemas/v5/trqp/profile.json`](./schemas/v5/trqp/profile.json) (`$id`: `https://verana.io/schemas/v5/trqp/profile.json`). Its `endpoints` and `discovery` paths are those of this section, under `/v5/trqp/v2/`.
+HTTP 200, `Content-Type: application/json`. The body MUST be byte-identical to [`schemas/v5/trqp/profile.json`](./schemas/v5/trqp/profile.json) (`$id`: `https://verana.io/schemas/v5/trqp/profile.json`) of the version of this specification that the indexer implements (`spec_version`, [Get Version](#idx-indexer-qry-3-get-version)). Its `endpoints` and `discovery` paths are those of this section, under `/v5/trqp/v2/`.
 
 ##### Profile errors
 

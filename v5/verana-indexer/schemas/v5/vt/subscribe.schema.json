@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://verana.io/schemas/v5/vt/subscribe.schema.json",
   "title": "WebSocketControlMessage",
-  "description": "Client-to-server control messages of IDX-VT-SUB-1 on `/v5/verifiable-trust/subscribe`. The first control message MUST be a `subscribe`; a later `subscribe` replaces the active subscription; `unsubscribe`, or closing the socket, stops notifications.",
+  "description": "Client-to-server control messages of IDX-VT-SUB-1 on `/v5/verifiable-trust/subscribe`. The first control message MUST be a `subscribe`; a later `subscribe` replaces the active subscription; `unsubscribe`, or closing the socket, stops notifications. A `subscribe` that does not validate is answered with the `error` message of changes.schema.json. An empty list is a given field that matches no DID: an empty `dids` gives an empty set, also when intersected with `corporationId`, and an empty `schemaIds` adds no DID.",
 
   "oneOf": [
     { "$ref": "#/$defs/Subscribe" },
@@ -10,7 +10,7 @@
   ],
 
   "$defs": {
-    "Did": { "type": "string", "pattern": "^did:" },
+    "Did": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:", "maxLength": 512, "description": "An entry's identifier: a DID, or another RFC 3986 URI." },
     "Id": { "type": "string", "pattern": "^[0-9]+$" },
 
     "Subscribe": {
@@ -24,11 +24,18 @@
           "uniqueItems": true,
           "maxItems": 10000,
           "items": { "$ref": "#/$defs/Did" },
-          "description": "DIDs to follow, with the one-hop validator extension of the spec. With `corporationId`, the intersection applies; with neither, every indexed DID."
+          "description": "DIDs to follow, with the one-hop validator extension of the spec. With `corporationId`, the intersection applies; with neither, every indexed DID, or only the DIDs of `schemaIds` when it is given."
         },
         "corporationId": {
           "$ref": "#/$defs/Id",
           "description": "Follow the identifiers of every entry the corporation owns, with the one-hop validator extension."
+        },
+        "schemaIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100,
+          "items": { "$ref": "#/$defs/Id" },
+          "description": "Add, at each block, every DID that IDX-VT-QRY-4 List Presented Credentials lists for these schemas with `credentialTrusted=false`, at that block or at the block before: the current identifier of an entry whose evaluation holds a credential result of one of these schemas presented by that DID."
         },
         "channels": { "$ref": "#/$defs/Channels" }
       }
@@ -51,7 +58,7 @@
       "properties": {
         "trust": {
           "type": "boolean",
-          "description": "A re-evaluation changed a trust-core field (`trusted`, `expiresAtTime`, `vsId`, `corporationId`, `match`, `transitionUntil`). New values are delivered inline."
+          "description": "A re-evaluation changed a trust-core field (`trusted`, `expiresAtTime`, `corporationId`, `match`, `transitionUntil`). New values are delivered inline."
         },
         "identifiers": {
           "type": "boolean",

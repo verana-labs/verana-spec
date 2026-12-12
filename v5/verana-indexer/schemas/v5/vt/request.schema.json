@@ -9,8 +9,13 @@
   "properties": {
     "did": {
       "type": "string",
-      "pattern": "^did:",
-      "description": "DID to resolve, compared as an exact string."
+      "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:",
+      "maxLength": 512,
+      "description": "DID to resolve, compared as an exact string. An entry's `vid` can be another URI, which never qualifies."
+    },
+    "vsId": {
+      "$ref": "#/$defs/Id",
+      "description": "Evaluate the DID for this entry. It MUST be an entry the DID matches at the evaluated time, else HTTP 400. Default: the entry of its CURRENT match, else of its FORMER match."
     },
     "credentialClaims": {
       "type": "boolean",

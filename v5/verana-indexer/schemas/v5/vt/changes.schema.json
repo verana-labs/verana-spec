@@ -2,11 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://verana.io/schemas/v5/vt/changes.schema.json",
   "title": "ChangeStreamMessage",
-  "description": "Server-side payloads of the resolver change stream: the WebSocket `ready`, `subscribed` and `block` messages of IDX-VT-SUB-1 and the IDX-VT-QRY-2 List Changes response. All carry per-DID change envelopes (`$defs/ChangeEnvelope`).",
+  "description": "Server-side payloads of the resolver change stream: the WebSocket `ready`, `subscribed`, `error` and `block` messages of IDX-VT-SUB-1 and the IDX-VT-QRY-2 List Changes response. All carry per-DID change envelopes (`$defs/ChangeEnvelope`).",
 
   "oneOf": [
     { "$ref": "#/$defs/ReadyMessage" },
     { "$ref": "#/$defs/SubscribedMessage" },
+    { "$ref": "#/$defs/ErrorMessage" },
     { "$ref": "#/$defs/BlockMessage" },
     { "$ref": "#/$defs/ListChangesResponse" }
   ],
@@ -19,12 +20,11 @@
     },
     "Height": { "type": "string", "pattern": "^[0-9]+$" },
     "Id": { "type": "string", "pattern": "^[0-9]+$" },
-    "Did": { "type": "string", "pattern": "^did:" },
+    "Did": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:", "maxLength": 512, "description": "An entry's identifier: a DID, or another RFC 3986 URI." },
     "TxHash": { "type": "string", "pattern": "^[0-9A-F]{64}$" },
 
     "ReadyMessage": {
       "type": "object",
-      "additionalProperties": false,
       "required": ["type", "block", "blockTime", "blockIntervalMs"],
       "description": "Sent once after the WebSocket upgrade, before any `subscribe` is processed.",
       "properties": {
@@ -37,9 +37,8 @@
 
     "SubscribedMessage": {
       "type": "object",
-      "additionalProperties": false,
       "required": ["type", "block", "blockTime"],
-      "description": "Acknowledges a processed `subscribe`.",
+      "description": "Acknowledges an accepted `subscribe`.",
       "properties": {
         "type": { "const": "subscribed" },
         "block": { "$ref": "#/$defs/Height", "description": "First block this subscription delivers." },
@@ -47,9 +46,19 @@
       }
     },
 
+    "ErrorMessage": {
+      "type": "object",
+      "required": ["type", "code", "message"],
+      "description": "Answers a refused `subscribe`. No `subscribed` follows, the active subscription, if any, stays, and the client does not reconnect.",
+      "properties": {
+        "type": { "const": "error" },
+        "code": { "const": 400, "description": "The status of the same error over HTTP." },
+        "message": { "type": "string", "description": "What was refused." }
+      }
+    },
+
     "BlockMessage": {
       "type": "object",
-      "additionalProperties": false,
       "required": ["type", "block", "blockTime", "changes"],
       "description": "One per processed block, in increasing `block` order. An empty `changes` is the heartbeat.",
       "properties": {
@@ -62,7 +71,6 @@
 
     "BlockEntry": {
       "type": "object",
-      "additionalProperties": false,
       "required": ["block", "blockTime", "changes"],
       "description": "One block of a List Changes response: a `BlockMessage` without `type`.",
       "properties": {
@@ -74,9 +82,8 @@
 
     "ListChangesResponse": {
       "type": "object",
-      "additionalProperties": false,
       "required": ["currentBlock", "fromBlock", "blocks", "nextFromBlock"],
-      "description": "Response of `GET /v5/verifiable-trust/changes`. Blocks with no matching change are omitted.",
+      "description": "Response of `GET` and `POST /v5/verifiable-trust/changes`, whose `dids`, `corporationId` and `schemaIds` parameters select the DIDs as the `subscribe` message does. Blocks with no matching change are omitted.",
       "properties": {
         "currentBlock": { "$ref": "#/$defs/Height", "description": "Last processed block when the response was built." },
         "fromBlock": { "$ref": "#/$defs/Height", "description": "Echo of the `fromBlock` parameter." },
@@ -90,11 +97,11 @@
 
     "ChangeEnvelope": {
       "type": "object",
-      "additionalProperties": false,
-      "required": ["did", "triggers"],
-      "description": "At most one per DID per block. A channel field is present only when subscribed; its value tells whether it changed at this block.",
+      "required": ["did", "vsId", "triggers"],
+      "description": "At most one per (DID, entry) pair of the subscribed set (`dids`, `corporationId`, `schemaIds`) per block. A channel field is present only when subscribed; its value tells whether it changed at this block.",
       "properties": {
         "did": { "$ref": "#/$defs/Did" },
+        "vsId": { "$ref": "#/$defs/Id", "description": "The entry the DID is evaluated for." },
         "triggers": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Trigger" }, "description": "What caused the re-evaluation at this block." },
         "trust": {
           "description": "Inline trust-core values when `trust` is subscribed and changed; `false` when subscribed and unchanged.",
@@ -115,7 +122,6 @@
 
     "Trigger": {
       "type": "object",
-      "additionalProperties": false,
       "required": ["kind", "event", "txHash", "boundary", "did"],
       "properties": {
         "kind": { "enum": ["EVENT", "TIME", "FETCH", "CASCADE"] },
@@ -123,7 +129,6 @@
           "oneOf": [
             {
               "type": "object",
-              "additionalProperties": false,
               "required": ["module", "type"],
               "properties": {
                 "module": { "type": "string" },
@@ -156,13 +161,12 @@
           ],
           "description": "TIME: the boundary reached at this block."
         },
-        "did": { "oneOf": [{ "$ref": "#/$defs/Did" }, { "type": "null" }], "description": "CASCADE: the DID whose re-evaluation reached this one. FETCH: the DID whose DID Document was fetched." }
+        "did": { "oneOf": [{ "$ref": "#/$defs/Did" }, { "type": "null" }], "description": "CASCADE: the DID whose re-evaluation reached this one. FETCH: the DID whose DID Document was fetched, at a trigger or at a refresh." }
       }
     },
 
     "TrustChange": {
       "type": "object",
-      "additionalProperties": false,
       "required": ["trusted", "evaluatedAtTime", "evaluatedAtBlock", "expiresAtTime", "vsId", "corporationId", "match", "transitionUntil"],
       "description": "The trust-core fields of the resolution response at the envelope's block.",
       "properties": {
