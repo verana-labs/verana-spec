@@ -161,7 +161,7 @@
           ],
           "description": "TIME: the boundary reached at this block."
         },
-        "did": { "oneOf": [{ "$ref": "#/$defs/Did" }, { "type": "null" }], "description": "CASCADE: the DID whose re-evaluation reached this one. FETCH: the DID whose DID Document was fetched, at a trigger or at a refresh." }
+        "did": { "oneOf": [{ "$ref": "#/$defs/Did" }, { "type": "null" }], "description": "CASCADE: the DID whose re-evaluation reached this one. FETCH: the DID whose material was fetched: at a trigger, or, for a DID with no fetched material, when the indexer starts or a replay reaches the latest block of the node (IDX-OPS-2)." }
       }
     },
 
@@ -173,7 +173,7 @@
         "trusted": { "type": "boolean" },
         "evaluatedAtTime": { "$ref": "#/$defs/Timestamp" },
         "evaluatedAtBlock": { "$ref": "#/$defs/Height" },
-        "expiresAtTime": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
+        "expiresAtTime": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }], "description": "Earliest time at which a credential that the trust of the DID relies on can stop passing (IDX-VT-EVAL-10); null when there is none or `trusted` is false." },
         "vsId": { "$ref": "#/$defs/Id" },
         "corporationId": { "$ref": "#/$defs/Id" },
         "match": { "oneOf": [{ "enum": ["CURRENT", "FORMER"] }, { "type": "null" }] },
