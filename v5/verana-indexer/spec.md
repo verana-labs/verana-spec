@@ -142,7 +142,7 @@ The value encodings of this section apply to all three: a camelCase id is still 
 - **decentralized identifier (DID, DIDs)** — A decentralized identifier, as specified in [DID-CORE](https://www.w3.org/TR/did-core/). A DID is a VID; the resolver and TRQP methods take DIDs.
 - **delegate** — An account that a corporation authorizes, through a `DelegateAuthorization` entry, to sign delegable messages on its behalf. See [delegate](https://verana-labs.github.io/verifiable-trust-vpr-spec/#term:delegate).
 - **DIDComm** — A peer-to-peer messaging protocol built on DIDs, as specified by the [DIDComm Messaging Specification](https://identity.foundation/didcomm-messaging/spec/).
-- **digest** — A `Digest` entry: the digest of a credential stored under a verifiable service entry, with its `revoked` and `expires` times. See [Digest](https://verana-labs.github.io/verifiable-trust-vpr-spec/#digest).
+- **digest** — A `Digest` entry: a credential digest anchored by an issuance, or a notarization stored with `MsgStoreDigest`, under a verifiable service entry, with its `revoked` and `expires` times. See [Digest](https://verana-labs.github.io/verifiable-trust-vpr-spec/#digest).
 - **ecosystem** — An `Ecosystem` entry, controlled by the corporation that owns its verifiable service entry, that publishes credential schemas and an ecosystem governance framework. See [ecosystem](https://verana-labs.github.io/verifiable-trust-vpr-spec/#term:ecosystem).
 - **ecosystem bar** — An `EcosystemBar` entry listing the barred participations of a corporation in an ecosystem; it refuses that corporation's acts in the ecosystem and does not change any entry's state. See [EcosystemBar](https://verana-labs.github.io/verifiable-trust-vpr-spec/#ecosystembar).
 - **epoch** — The fixed period at whose boundary the trust unit peg value moves, the distribution pool is paid out and the network gas price is converted; epochs are numbered from `0`. See [epoch](https://verana-labs.github.io/verifiable-trust-vpr-spec/#term:epoch).
@@ -2674,7 +2674,7 @@ Retrieve a paginated, filtered list of `Accreditation` entries across the networ
 | `accreditation_state` | enum | no | `PENDING` \| `FUTURE` \| `ACTIVE` \| `BARRED` \| `REVOKED` \| `SLASHED` \| `EXPIRED` \| `WITHDRAWN` \| `GENESIS_REMOVED` ([Accreditation State](#accreditation-state)). A deleted state implies `include_deleted=true` |
 | `onboarding_state` | enum | no | `PENDING` \| `VALIDATED` |
 | `renewal_pending` | boolean | no | Filter on `renewal_pending` |
-| `validator_accreditation_id` | uint64 | no | Entries whose validator is this entry; `0` selects root entries |
+| `validator_accreditation_id` | uint64 | no | Entries whose validator is this entry. Root entries have none: they are the entries of `role` `ECOSYSTEM` |
 | `validator_corporation_id` | uint64 | no | Entries whose `validator_corporation_id` is this corporation; root entries never match |
 | `only_valid` | boolean | no | `true` keeps only entries with `active` = `true`, as the node's `only_valid` |
 | `barred` | boolean | no | Filter on `barred` |
@@ -3887,14 +3887,15 @@ Retrieve a filtered list of `Digest` entries. Listing digests is an indexer func
 | --- | --- | --- | --- |
 | `vs_id` | uint64 | no | Anchoring entry |
 | `corporation_id` | uint64 | no | Owner of the anchoring entry |
-| `schema_id` | uint64 | no | Schema; `0` lists notarizations |
+| `schema_id` | uint64 | no | Schema |
+| `notarization` | boolean | no | `true`: notarizations (`schema_id` null); `false`: credential digests (`schema_id` set) |
 | `ecosystem_id` | uint64 | no | Ecosystem of the schema |
 | `source` | enum | no | `STORE_DIGEST`, `CREDENTIAL_ISSUANCE` or `GENESIS` |
 | `revoked` | boolean | no | `true`: `revoked` set; `false`: `revoked` null |
-| `include_deleted` | boolean | no | Includes expired entries (default `false`) |
+| `include_deleted` | boolean | no | Default `false`. `true` includes deleted entries |
 | `min_created` / `max_created` | timestamp | no | `created`, lower bound inclusive, upper bound exclusive |
 
-Supports [Pagination](#pagination) on the row `id`.
+Filters combine with AND. Supports [Pagination](#pagination) on the row `id`.
 
 **Response:** `{ digests: Digest[], block_height }`, each entry as in [Get Digest](#idx-di-qry-1-get-digest).
 
@@ -5182,7 +5183,7 @@ Replay the indexer events after a point, with the filters of [Subscribe Indexer 
 | `network` | boolean | no | `true` adds the network-scope events: those linked to no entry (exchange rates, epochs and gas price, distribution, module params, the network governance framework, the council group, validators) |
 | `after_block_height` | string | no | Only events of later blocks (default `0`) |
 | `after_id` | string | no | Only events whose `id` is greater |
-| `limit` | number | no | 1 to 500, default 100 |
+| `limit` | number | no | 1 to 1,024, default 100 |
 
 Selection:
 
@@ -6611,7 +6612,7 @@ The DIDs that publish credentials of given schemas as Linked VPs, each with the 
 | `trustSections` | string (comma-separated) | no | Sections added to each item, among `identity`, `reasons` and `services`, as for [`trust_sections`](#trust_sections-query-parameter) |
 | `trustServiceTypes` | string (comma-separated) | no | With the `services` section, the DID Document service types kept, as for `trust_service_types` |
 | `cursor` | string | no | Opaque cursor from `nextCursor` |
-| `limit` | number | no | DIDs per page, 1 to 1,000, default 100 |
+| `limit` | number | no | DIDs per page, 1 to 1,024, default 100 |
 
 ¹ Exactly one of `jsonSchemaDigestSri` and `schemaIds`. With both `ecosystemIds` and `ecosystemDids`, a credential is kept when either keeps it.
 
