@@ -19,8 +19,8 @@ This document is written against:
 | Reference | Version |
 | --- | --- |
 | [verana-node](https://github.com/verana-labs/verana-node) | `v0.11.0-dev.16` (commit `7f38c1e`) |
-| [VPR specification v5](https://github.com/verana-labs/verifiable-trust-vpr-spec) | commit `ddf7ad5` |
-| [Verifiable Trust specification v5](https://github.com/verana-labs/verifiable-trust-spec) | commit `147484c`; [TR-1], [TR-5], [TR-6], [VS-REQ-2] and [VT-CRED-W3C-LINKED-VP] as amended by verifiable-trust-spec#88 (`584e07e`) |
+| [VPR specification v5](https://github.com/verana-labs/verifiable-trust-vpr-spec) | commit `ddf7ad5`; `vpr_id` ([GlobalVariables](https://verana-labs.github.io/verifiable-trust-vpr-spec/#globalvariables), [[GLO]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#glo-global-variables)) and the `$id` of a credential schema ([[MOD-CS-MSG-1]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-cs-msg-1-create-credential-schema)) as amended by verifiable-trust-vpr-spec#213 (`cb3ca77`) |
+| [Verifiable Trust specification v5](https://github.com/verana-labs/verifiable-trust-spec) | commit `c7a0f63`; [TR-1], [TR-5], [TR-6], [VS-REQ-2] and [VT-CRED-W3C-LINKED-VP] as amended by verifiable-trust-spec#88 (`584e07e`) |
 
 The VPR and Verifiable Trust specifications are the source of truth. Where the VPR leaves a point open, this document follows the node, and a note `Note: VPR open point, verifiable-trust-vpr-spec#N item k.` names it. Where the node differs from an explicit VPR rule, a note `Note: node deviation, …` names the rule and the change that closes the difference. That change is either a node change, which this document already follows, or a VPR change that adopts the node rule, in which case this document follows the node until that change is decided. Where the VPR leaves a point open and a node change is underway, this document follows the node in the table above unless a note `Note: node change, …` names that change, in which case it follows the change ahead of the node. Every deviation is closed before this specification is released. The event names, attributes, message names, field names and JSON renderings named in this document are those of the node in the table above, except where a note names a node change, and except absent ids ([Integers](#integers)). The released specification names the node release that implements it.
 
@@ -1386,7 +1386,6 @@ State that changes with no event, and how the indexer handles it:
 | Corporation `active_version`, `acceptance_deadline`, `accepted_ngf_version`, and the sponsor cleared by a revoked sponsorship | From the gf and de events listed above |
 | Group membership | From the decoded `MsgUpdateGroupMembers` (transaction or captured proposal), the `MsgCreateCorporation` members and `EventLeaveGroup` (`address`); `EventUpdateGroup` carries no member list |
 | x/group proposal status: accepted or rejected by the end blocker after `voting_period_end`; aborted when the policy is updated | Inferred, see [List Proposals](#idx-gr-qry-3-list-proposals) (`status`) |
-| `json_schema` `$id` and `json_schema_id` of every schema on a restart under a new chain-id | Applied when the exported genesis is seeded ([Credential Schema methods](#credential-schema-methods)) |
 | Genesis state of every module | Seeded with origin `GENESIS` |
 
 ##### Membership by Verifiable Service Entry
@@ -2365,7 +2364,7 @@ The `CredentialSchema` object returned by these methods carries:
 | `ecosystem_id` | string | Owning ecosystem |
 | `created` | timestamp | Creation time |
 | `archived` | boolean | Archive flag |
-| `json_schema` | string | The stored JSON Schema, canonical, with the chain `$id` |
+| `json_schema` | string | The stored JSON Schema, canonical, with the `$id` the chain set, `vpr:verana:<vpr id>:cs:<id>` |
 | `issuer_grantor_accreditation_validity_period`, `verifier_grantor_accreditation_validity_period`, `issuer_accreditation_validity_period`, `verifier_accreditation_validity_period`, `holder_accreditation_validity_period` | number | Validity periods, in days |
 | `issuer_onboarding_mode` | enum | `ISSUER_ONBOARDING_MODE_OPEN`, `ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS`, `ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS` |
 | `verifier_onboarding_mode` | enum | `VERIFIER_ONBOARDING_MODE_OPEN`, `VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS`, `VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS`, `VERIFIER_ONBOARDING_MODE_CREDENTIAL` |
@@ -2380,9 +2379,9 @@ The `CredentialSchema` object returned by these methods carries:
 | `pricing_asset` | string | Denom or ISO 4217 code |
 | `digest_algorithm` | string | `sha384` or `sha512` |
 | `root_accreditation_ids` | string[] | Root `ECOSYSTEM` entries, as stored on chain |
-| `json_schema_id` | string | *(indexer-computed)* The schema's `vpr:` reference, `vpr:verana:<chain-id>:cs:<id>`, the `$id` of `json_schema` |
+| `json_schema_id` | string | *(indexer-computed)* The schema's `vpr:` reference, `vpr:verana:<vpr id>:cs:<id>`, the `$id` of `json_schema` |
 | `title`, `description` | string | *(indexer-computed)* The top-level `title` and `description` of `json_schema`, as [Pending Flat](#idx-ac-qry-5-pending-flat) returns them. The node requires both as non-empty strings, at creation and in genesis |
-| `json_schema_digest_sri` | string | *(indexer-computed)* The digest of `json_schema` as [ECS-EC](https://verana-labs.github.io/verifiable-trust-spec/#ecs-ec-essential-credential-schemas-ecosystem) computes it, in SRI form `sha384-<base64>`: the `$id` property removed, the rest canonicalized with JCS (RFC 8785), SHA-384. Unlike `json_schema` and `json_schema_id`, it does not depend on the chain-id, so it names the same schema content on every network |
+| `json_schema_digest_sri` | string | *(indexer-computed)* The digest of `json_schema` as [ECS-EC](https://verana-labs.github.io/verifiable-trust-spec/#ecs-ec-essential-credential-schemas-ecosystem) computes it, in SRI form `sha384-<base64>`: the `$id` property removed, the rest canonicalized with JCS (RFC 8785), SHA-384 |
 | `ecs_kind` | enum \| null | *(indexer-computed)* `SERVICE`, `ORGANIZATION`, `PERSONA`, `USER_AGENT` or `BADGE` when `json_schema_digest_sri` equals the reference digest of that essential schema in [ECS-EC](https://verana-labs.github.io/verifiable-trust-spec/#ecs-ec-essential-credential-schemas-ecosystem), else `null`: the comparison by which [Resolve](#idx-vt-qry-1-resolve) sets `ecsKind` |
 | `active_root_accreditation_id` | string \| null | *(indexer-computed)* The entry of `root_accreditation_ids` whose `accreditation_state` is `ACTIVE` at the response block (at most one), else `null` |
 | `modified` | timestamp | *(indexer-computed)* Block time of the latest [ActivityItem](#activityitem) with `entity_type` `CREDENTIAL_SCHEMA` and this key; `created` when there is none |
@@ -2395,8 +2394,8 @@ Sources:
 - `update_credential_schema`: the attributes carry the full state after the update: the five validity periods (days), `presentation_validity_period` (bare seconds, rendered `"<seconds>s"`), `verifier_credential_schema_ids` (comma-joined ids; an absent attribute is the empty list).
 - `archive_credential_schema`: `archived` = the decoded message's `archive`; the event carries no value.
 - `create_root_accreditation`: appends `accreditation_id` to `root_accreditation_ids`. `revoke_accreditation` and `expire_accreditation` of an entry of role `ECOSYSTEM`: remove it. An `ECOSYSTEM` entry that ends by time leaves `root_accreditation_ids` when its `expire_accreditation` is processed, as on chain, and never after `expire_accreditation_skipped` ([Deleted and Expired Entries](#deleted-and-expired-entries), rule 1). Note: VPR open point, verifiable-trust-vpr-spec#201 item 12.
-- Genesis `credential_schemas[]`: every field as given, except `json_schema`. The node stores it as it stores a created schema: `$id` set to `vpr:verana:<chain-id>:cs:<id>` with the chain-id of the chain being initialised, then JCS-canonicalized (RFC 8785, numbers as IEEE 754 doubles). The indexer MUST apply the same transformation. A restart from an export under a new chain-id therefore changes the `$id` (and `json_schema_id`) of every schema, with no event.
-- `title`, `description`, `json_schema_digest_sri` and `ecs_kind`: computed once, when the schema is created or seeded from genesis. `json_schema` never changes after creation ([[MOD-CS-MSG-2]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-cs-msg-2-update-credential-schema) does not update it), and a restart under a new chain-id changes only its `$id`, which none of the four depends on.
+- Genesis `credential_schemas[]`: every field as given, except `json_schema`. The VPR stores it as it stores a created schema: `$id` set to `vpr:verana:<vpr id>:cs:<id>` with the `vpr_id` of the genesis ([Genesis and restarts](#genesis-and-restarts)), then JCS-canonicalized (RFC 8785, numbers as IEEE 754 doubles). The indexer MUST apply the same transformation. An exported genesis carries the same `vpr_id`, so a restart under a new chain id changes no `$id` and no `json_schema_id`.
+- `title`, `description`, `json_schema_digest_sri` and `ecs_kind`: computed once, when the schema is created or seeded from genesis. `json_schema` never changes after creation ([[MOD-CS-MSG-2]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-cs-msg-2-update-credential-schema) does not update it).
 
 The value of `presentation_validity_period` or `verifier_credential_schema_ids` in force at a time t is read with `At-Block-Height` at the last block whose time is at or before t, or from [Get Credential Schema History](#idx-cs-qry-5-get-credential-schema-history). For a transaction, the value in force is the one when that transaction executed: an `update_credential_schema` later in the same block does not apply to it, and the history gives the order within the block.
 
@@ -2448,7 +2447,7 @@ Supports pagination through `max_id`, `min_id`, `limit` and `sort`, as explained
 
 `GET /v5/credential-schema/js/{id}`
 
-Retrieve the JSON Schema document of a credential schema: the stored canonical string, whose `$id` the chain set to `vpr:verana:<chain-id>:cs:<id>`. Clients dereferencing a `vpr:verana:…:cs:<id>` reference SHOULD use this method. *Aligned with VPR [[MOD-CS-QRY-3]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-cs-qry-3-render-json-schema).*
+Retrieve the JSON Schema document of a credential schema: the stored canonical string, whose `$id` the chain set to `vpr:verana:<vpr id>:cs:<id>`. Clients dereferencing a `vpr:verana:…:cs:<id>` reference SHOULD use this method. *Aligned with VPR [[MOD-CS-QRY-3]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#mod-cs-qry-3-render-json-schema).*
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -5076,6 +5075,7 @@ Response:
 | `is_running` | boolean | When `false`, every other method answers HTTP 503 |
 | `is_crawling` | boolean | When `false`, methods still answer but no new block is indexed |
 | `chain_id` | string | Chain id of the current segment |
+| `vpr_id` | string | Identifier of the VPR, from which schema references are built (`vpr:verana:<vpr id>:cs:<id>`): set at the first genesis and the same in every segment ([Genesis and restarts](#genesis-and-restarts)) |
 | `last_processed_height` | string | As [Get Block Height](#idx-indexer-qry-1-get-block-height) |
 | `last_processed_time` | timestamp | Its block time |
 | `node_latest_height` | string \| null | Latest block reported by the node; `null` when the node is unreachable |
@@ -5085,7 +5085,7 @@ Response:
 | `history_complete` | boolean | `false` when the indexer was seeded from an exported genesis without the history before it ([Genesis and restarts](#genesis-and-restarts)) |
 | `material_from_height` | string \| null | First block from which every persisted resolver evaluation used off-chain material fetched at its trigger; `null` when that holds from the first indexed block. Earlier blocks were re-indexed without their stored material ([IDX-OPS-2]) |
 | `segments` | object[] | The genesis segments indexed, oldest first: `chain_id`, `genesis` (`FIRST` or `EXPORTED`), `initial_height`, `genesis_time`, `last_height` (`null` for the current segment) |
-| `vpr_whitelist` | string[] | The [WL-VPR](https://verana-labs.github.io/verifiable-trust-spec/#wl-ecs-ecosystem-whitelists-and-vpr-scheme-resolution) `scheme` under which the resolver resolves `vpr:` references: one element, `vpr:verana:` followed by `chain_id` ([IDX-VT-EVAL-1]) |
+| `vpr_whitelist` | string[] | The [WL-VPR](https://verana-labs.github.io/verifiable-trust-spec/#wl-ecs-ecosystem-whitelists-and-vpr-scheme-resolution) `scheme` under which the resolver resolves `vpr:` references: one element, `vpr:verana:` followed by `vpr_id` ([IDX-VT-EVAL-1]) |
 | `ecs_whitelist` | string[] | The Ecosystem DIDs of the [WL-ECS](https://verana-labs.github.io/verifiable-trust-spec/#wl-ecs-ecosystem-whitelists-and-vpr-scheme-resolution) list set in the indexer's configuration, as `ecsWhitelist` of every [Resolve](#idx-vt-qry-1-resolve) response ([IDX-VT-EVAL-1]) |
 | `stopped_at` | timestamp \| null | When crawling stopped |
 | `stopped_reason` | string \| null | Why |
@@ -5465,16 +5465,16 @@ Retrieve the parameters of every module and the network governance variables in 
 | `delegation` | Delegation | `vs_account_fee_period` | [Get Verifiable Service Params](#idx-vs-qry-4-get-verifiable-service-params) |
 | `verifiable_service` | Verifiable Service | `vs_registration_deposit`, `ecosystem_creation_deposit`, `vid_rotation_max_transition` | [Get Verifiable Service Params](#idx-vs-qry-4-get-verifiable-service-params) |
 | `network_fees` | Network fees | `network_gas_price`, `max_gas_per_msg_type` | [Get Trust Deposit Params](#idx-td-qry-2-get-trust-deposit-params) |
-| `network_governance` | Network governance | `council_account`, `network_governance_framework_versions`, `ngf_acceptance_deadline`, `ngf_version` | [Get Governance Framework Params](#idx-gf-qry-5-get-governance-framework-params) |
+| `network_governance` | Network governance | `vpr_id`, `council_account`, `network_governance_framework_versions`, `ngf_acceptance_deadline`, `ngf_version` | [Get Governance Framework Params](#idx-gf-qry-5-get-governance-framework-params); `vpr_id`: [Get Indexer Status](#idx-indexer-qry-2-get-indexer-status) |
 | `governance_framework` | Governance Framework | `gf_acceptance_grace_min` | [Get Governance Framework Params](#idx-gf-qry-5-get-governance-framework-params) |
 
-These are all the parameters of the VPR modules of the node: the co and ec params are empty, and de, di and poa have none.
+Apart from `vpr_id` ([Genesis and restarts](#genesis-and-restarts)), these are all the parameters of the VPR modules of the node: the co and ec params are empty, and de, di and poa have none.
 
 #### Genesis and restarts
 
 The VPR modules emit no event at genesis. The indexer MUST seed every entity from the genesis `app_state` before it processes the first block, for a first genesis and an exported genesis alike, and MUST NOT wait for creation events that never come.
 
-**Source.** The genesis document of the chain: `initial_height`, `genesis_time`, `chain_id` and `app_state`, read from the node (CometBFT RPC `genesis_chunked`) or from the file the network published.
+**Source.** The genesis document of the chain: `initial_height`, `genesis_time`, `chain_id` and `app_state`, read from the node (CometBFT RPC `genesis_chunked`) or from the file the network published. `vpr_id`, the identifier of the VPR from which every schema reference `vpr:verana:<vpr id>:cs:<id>` is built, is read from the `app_state` ([[GLO]](https://verana-labs.github.io/verifiable-trust-vpr-spec/#glo-global-variables)): set at the first genesis, it is not the chain id, and an exported genesis carries it unchanged whatever its `chain_id`. Note: node deviation, `vpr_id` ([GlobalVariables](https://verana-labs.github.io/verifiable-trust-vpr-spec/#globalvariables), verifiable-trust-vpr-spec#213): the node at the pinned commit has no `vpr_id` in its genesis, its parameters or its queries, and builds the `$id` of a schema from the chain id, at creation, at genesis import and in its schema queries; a node change that adds `vpr_id` and builds the `$id` from it closes the difference.
 
 **Kind.** A genesis whose td `app_state` carries `network_gas_price_native` is an exported genesis; the node refuses such a genesis at an `initial_height` of 1. Any other genesis is a first genesis. Note: VPR open point, verifiable-trust-vpr-spec#203 item 2.
 
@@ -5484,7 +5484,7 @@ The VPR modules emit no event at genesis. The indexer MUST seed every entity fro
 
 **Restart from an exported genesis.** An export carries current state only. It holds no former identifier and no transition window, no deleted entry, no exchange record, and no past epoch, mint or payout. When the network restarts from an export of a chain the indexer has followed, the indexer MUST keep its own history across the restart:
 
-1. It continues only when `initial_height` is above its last processed block and `genesis_time` is not before that block's time. It SHOULD first finish the earlier chain up to block `initial_height` − 1. Otherwise it MUST start a separate index rather than merge.
+1. It continues only when `initial_height` is above its last processed block, `genesis_time` is not before that block's time, and the genesis carries the `vpr_id` of the indexed VPR. It SHOULD first finish the earlier chain up to block `initial_height` − 1. Otherwise it MUST start a separate index rather than merge.
 2. It keeps every `vid_history` and `ecosystem_vs_history` row, with open transition windows running on to their `transition_until`, every deleted entry with its [DeletedMarker](#deletedmarker), every exchange record, epoch, mint, payout and sponsor failure, every `ActivityItem`, every stored artifact ([IDX-OPS-2]) and every persisted evaluation ([IDX-VT-EVAL-12]). Ids are carried by the export and continue; `ActivityItem.id` keeps increasing. The material in force at block `initial_height` − 1 stays in force; the restart fetches only the material of an identifier that step 3 or step 4 opens.
 3. It compares each exported entity with its own state after block `initial_height` − 1, by key. An equal entity produces no item. A new or different one produces a `GENESIS` item with the full exported state. A live entity absent from the export is ended at `initial_height` with `deleted_at` = `genesis_time` and `end_reason` `GENESIS_REMOVED` ([Deleted and Expired Entries](#deleted-and-expired-entries)). Such an end counts as any other: an accreditation leaves the counter log of [Active Accreditation Count Semantics](#active-accreditation-count-semantics) and a participation leaves the participation counts at `initial_height`.
 4. A verifiable service entry whose exported `vid` differs from its open `vid_history` row closes that row (`replaced_at` = `genesis_time`, no transition window) and opens a row for the exported `vid`. The same applies to an ecosystem whose exported `vs_id` differs.
@@ -5532,7 +5532,7 @@ Notation: d is the resolved DID, H the evaluated block and T its time. For a cre
 
 - the indexed VPR state at H: live and deleted entries ([Deleted and Expired Entries](#deleted-and-expired-entries)), the derived [Accreditation State](#accreditation-state) flags, the [Identifier History and Matching](#identifier-history-and-matching) tables, the anchorings served by [List Digest Anchorings](#idx-di-qry-3-list-digest-anchorings), and the acceptance history served by [Check Acceptance](#idx-gf-qry-6-check-acceptance);
 - the off-chain material in force at H: the DID Document of d and of every DID the evaluation reaches (issuers, anchors, Ecosystem DIDs); the `LinkedVerifiablePresentation` service entries of these DIDs, except those of a DID reached only as the issuer of a credential result ([TR-6]), and the presentations and credentials they reference; and the VTJSCs, as fetched under [IDX-VT-EVAL-11];
-- the resolver's whitelists ([WL](https://verana-labs.github.io/verifiable-trust-spec/#wl-ecs-ecosystem-whitelists-and-vpr-scheme-resolution)). For [WL-VPR] the indexer is its own entry: a `vpr:` reference resolves only when its prefix is `vpr:verana:<chain-id>` of the indexed chain. For [WL-ECS] the indexer applies a list of Ecosystem DIDs set in its configuration, and returns it in every Resolve response as `ecsWhitelist`.
+- the resolver's whitelists ([WL](https://verana-labs.github.io/verifiable-trust-spec/#wl-ecs-ecosystem-whitelists-and-vpr-scheme-resolution)). For [WL-VPR] the indexer is its own entry: a `vpr:` reference resolves only when its prefix is `vpr:verana:<vpr id>` of the indexed VPR ([Genesis and restarts](#genesis-and-restarts)). For [WL-ECS] the indexer applies a list of Ecosystem DIDs set in its configuration, and returns it in every Resolve response as `ecsWhitelist`.
 
 Note: this settles whose [WL-ECS](https://verana-labs.github.io/verifiable-trust-spec/#wl-ecs-ecosystem-whitelists-and-vpr-scheme-resolution) an indexer applies under [TR-7](https://verana-labs.github.io/verifiable-trust-spec/#tr-trust-resolution): its configured list, published in each response.
 
@@ -5556,7 +5556,7 @@ Each credential is judged on its own, at T. The checks run in the order below; t
 | --- | --- | --- | --- |
 | 1 | The subject (`credentialSubject.id`) matches the entry of `presentedBy`: for d, the evaluated entry ([IDX-VT-EVAL-2]) | [VT-CRED-W3C-LINKED-VP](https://verana-labs.github.io/verifiable-trust-spec/#vt-cred-w3c-linked-vp-w3c-vtc-linked-vp) | `SUBJECT_MISMATCH` |
 | 2 | The proof verifies against the issuer's DID Document | [TR-2] | `SIGNATURE_INVALID`, `DID_DOCUMENT_NOT_FETCHED`, `IDENTIFIER_NOT_MATCHED` |
-| 3 | `credentialSchema.id` resolves to a VTJSC whose `vpr:` reference names a `CredentialSchema` of this chain at H, and whose `credentialSubject.digestSRI` equals the SRI digest of the stored `json_schema` ([Get JSON Schema](#idx-cs-qry-3-get-json-schema)); and that schema's `presentation_mode` is `PRESENTATION_MODE_PUBLIC` | [TR-3], [VT-CRED-W3C-LINKED-VP] | `SCHEMA_NOT_RESOLVED`, `SCHEMA_NOT_PUBLIC` |
+| 3 | `credentialSchema.id` resolves to a VTJSC whose `vpr:` reference names a `CredentialSchema` of this VPR at H, and whose `credentialSubject.digestSRI` equals the SRI digest of the stored `json_schema` ([Get JSON Schema](#idx-cs-qry-3-get-json-schema)); and that schema's `presentation_mode` is `PRESENTATION_MODE_PUBLIC` | [TR-3], [VT-CRED-W3C-LINKED-VP] | `SCHEMA_NOT_RESOLVED`, `SCHEMA_NOT_PUBLIC` |
 | 4 | The VTJSC is signed by an identifier that matches the ecosystem of that schema at T per [Matching per credential](#matching-per-credential): the current or a `FORMER` identifier (window open) of `Ecosystem.vs_id`, or, within the window of an ecosystem move, the identifier the former entry held at the block of the move; and its proof verifies against the DID Document of that identifier | [TR-3], [TR-10] | `VTJSC_ISSUER_MISMATCH`, `VTJSC_SIGNATURE_INVALID`, `DID_DOCUMENT_NOT_FETCHED` |
 | 5 | When the schema is essential (its `json_schema` matches a digest of [ECS-EC](https://verana-labs.github.io/verifiable-trust-spec/#ecs-ec-essential-credential-schemas-ecosystem); `ecsKind` names it), that Ecosystem DID is in `ecsWhitelist` | [TR-7] | `ECOSYSTEM_NOT_WHITELISTED` |
 | 6 | `validFrom` is null or at or before T, and `validUntil` is null or after T | [VT-CRED-W3C](https://verana-labs.github.io/verifiable-trust-spec/#w3c-vtcs-determining-credential-issuance-time) | `CREDENTIAL_NOT_YET_VALID`, `CREDENTIAL_EXPIRED` |
@@ -6803,7 +6803,7 @@ The Verana profile of TRQP v2 is identified by the profile version `verana-trqp/
 | Profile version | `verana-trqp/spec-v5` |
 | Authorization actions | `issue`, `verify`, `grant_issue`, `grant_verify`, `govern` |
 | Recognition actions | Same as authorization; the answer does not depend on the action |
-| Resource grammar | VPR schema reference `vpr:verana:<network>:cs:<n>`, `<network>` = the chain id |
+| Resource grammar | VPR schema reference `vpr:verana:<vpr id>:cs:<n>`, `<vpr id>` = the `vpr_id` of the indexed VPR |
 | Authorization authority | Current identifier of the `Ecosystem` entry that controls the resource |
 | Authorization entity | Current identifier of a `VerifiableService` entry |
 | Authorization trigger | The rule of the action and of the schema's onboarding mode ([TRQP authorization rules](#trqp-authorization-rules)) |
@@ -6846,7 +6846,7 @@ The answer is the indexer's state at H, evaluated at the time of H, as for any m
 
 ##### TRQP resource
 
-`resource` MUST match `^vpr:verana:[a-z0-9-]+:cs:[0-9]+$`. `<network>` is the chain id of the indexed chain and `<n>` the id of a `CredentialSchema` entry, the reference carried by the `$id` of its JSON Schema ([Get JSON Schema](#idx-cs-qry-3-get-json-schema)). The schema determines the ecosystem: `CredentialSchema.ecosystem_id`.
+`resource` MUST match `^vpr:verana:[a-z0-9-]+:cs:[0-9]+$`. `<vpr id>` is the `vpr_id` of the indexed VPR ([Genesis and restarts](#genesis-and-restarts)) and `<n>` the id of a `CredentialSchema` entry, the reference carried by the `$id` of its JSON Schema ([Get JSON Schema](#idx-cs-qry-3-get-json-schema)). The schema determines the ecosystem: `CredentialSchema.ecosystem_id`.
 
 ##### TRQP answers and errors
 
@@ -6869,7 +6869,7 @@ Body: the upstream authorization request.
 | `authority_id` | string | yes | DID of the ecosystem that controls the resource |
 | `entity_id` | string | yes | DID of the verifiable service entry tested |
 | `action` | string | yes | `issue`, `verify`, `grant_issue`, `grant_verify` or `govern` |
-| `resource` | string | yes | `vpr:verana:<network>:cs:<n>` |
+| `resource` | string | yes | `vpr:verana:<vpr id>:cs:<n>` |
 | `context.time` | date-time | no | Time T of the question ([TRQP evaluated time](#trqp-evaluated-time)) |
 | `At-Block-Height` | header | no | Evaluated block, when `context.time` is absent |
 
@@ -6996,7 +6996,7 @@ Content-Type: application/json
   "authority_id": "did:web:ecs.demos.testnet.verana.network",
   "entity_id":    "did:web:helvetia-trust.demos.testnet.verana.network",
   "action":       "issue",
-  "resource":     "vpr:verana:vna-testnet-2:cs:2",
+  "resource":     "vpr:verana:vna-testnet:cs:2",
   "context":      { "time": "2026-12-02T12:00:00Z" }
 }
 ```
@@ -7008,7 +7008,7 @@ Content-Type: application/json
   "authority_id":   "did:web:ecs.demos.testnet.verana.network",
   "entity_id":      "did:web:helvetia-trust.demos.testnet.verana.network",
   "action":         "issue",
-  "resource":       "vpr:verana:vna-testnet-2:cs:2",
+  "resource":       "vpr:verana:vna-testnet:cs:2",
   "authorized":     true,
   "time_requested": "2026-12-02T12:00:00Z",
   "time_evaluated": "2026-12-02T12:00:00Z",
@@ -7043,7 +7043,7 @@ Without `context.time`, at the last processed block 12001, Vesta Nordics is not 
   "authority_id":   "did:web:repair-network.demos.testnet.verana.network",
   "entity_id":      "did:web:vesta-nordics.demos.testnet.verana.network",
   "action":         "issue",
-  "resource":       "vpr:verana:vna-testnet-2:cs:3",
+  "resource":       "vpr:verana:vna-testnet:cs:3",
   "authorized":     false,
   "time_evaluated": "2026-12-01T16:40:00Z",
   "verana": {
@@ -7085,7 +7085,7 @@ Body: the upstream recognition request.
 | `authority_id` | string | yes | DID of any verifiable service entry of the corporation |
 | `entity_id` | string | yes | DID of the ecosystem that controls the resource |
 | `action` | string | yes | One of the authorization actions |
-| `resource` | string | yes | `vpr:verana:<network>:cs:<n>` |
+| `resource` | string | yes | `vpr:verana:<vpr id>:cs:<n>` |
 | `context.time` | date-time | no | Time T of the question ([TRQP evaluated time](#trqp-evaluated-time)) |
 | `At-Block-Height` | header | no | Evaluated block, when `context.time` is absent |
 
@@ -7159,7 +7159,7 @@ Content-Type: application/json
   "authority_id": "did:web:vesta-anchor.demos.testnet.verana.network",
   "entity_id":    "did:web:repair-network.demos.testnet.verana.network",
   "action":       "issue",
-  "resource":     "vpr:verana:vna-testnet-2:cs:3",
+  "resource":     "vpr:verana:vna-testnet:cs:3",
   "context":      { "time": "2026-12-02T12:00:00Z" }
 }
 ```
@@ -7171,7 +7171,7 @@ Content-Type: application/json
   "authority_id":   "did:web:vesta-anchor.demos.testnet.verana.network",
   "entity_id":      "did:web:repair-network.demos.testnet.verana.network",
   "action":         "issue",
-  "resource":       "vpr:verana:vna-testnet-2:cs:3",
+  "resource":       "vpr:verana:vna-testnet:cs:3",
   "recognized":     true,
   "time_requested": "2026-12-02T12:00:00Z",
   "time_evaluated": "2026-12-02T12:00:00Z",
@@ -7200,7 +7200,7 @@ When `entity_id` does not match the ecosystem that controls the resource, the an
   "authority_id":   "did:web:vesta-anchor.demos.testnet.verana.network",
   "entity_id":      "did:web:vesta-iberia.demos.testnet.verana.network",
   "action":         "issue",
-  "resource":       "vpr:verana:vna-testnet-2:cs:3",
+  "resource":       "vpr:verana:vna-testnet:cs:3",
   "recognized":     false,
   "time_evaluated": "2026-12-01T16:40:00Z",
   "message":        "out of spec-v5 recognition scope (corporation → ecosystem only)",

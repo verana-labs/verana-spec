@@ -41,10 +41,10 @@
 
   "resource_grammar": {
     "label":   "VPR schema reference",
-    "format":  "vpr:verana:<network>:cs:<schema-id>",
+    "format":  "vpr:verana:<vpr-id>:cs:<schema-id>",
     "pattern": "^vpr:verana:[a-z0-9-]+:cs:[0-9]+$",
-    "network": "The chain id of the indexed chain. A resource on another network is out of the profile.",
-    "example": "vpr:verana:vna-testnet-2:cs:3"
+    "vpr_id":  "The vpr_id of the indexed VPR, set at its first genesis and kept across restarts; not its chain id. A resource on another network is out of the profile.",
+    "example": "vpr:verana:vna-testnet:cs:3"
   },
 
   "identifiers": {
