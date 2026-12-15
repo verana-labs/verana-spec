@@ -32,7 +32,7 @@
     "trusted": { "type": "boolean", "description": "The DID qualifies as a Verifiable Service per VT [VS-REQ] at the evaluated time. Equal to `verifiableService.qualified`." },
     "evaluatedAtTime": { "$ref": "#/$defs/Timestamp", "description": "Time of the response block." },
     "evaluatedAtBlock": { "$ref": "#/$defs/Height", "description": "The response block." },
-    "expiresAtTime": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }], "description": "Earliest time at which a credential that the trust of the DID relies on can stop passing: the earliest `boundaries[].at` over the credentials with `reliedOn` true (the Service credential and the Organization or Persona credential of the anchor), whose ISSUER_EXPIRES boundaries carry the `expiresAtTime` of their issuers (IDX-VT-EVAL-10). The boundaries of other credential results and of `issuerAuthorizations` do not feed it. `null` when there is none or `trusted` is false. Not a TTL." },
+    "expiresAtTime": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }], "description": "Earliest time at which a credential that the trust of the DID relies on can stop passing: the earliest `boundaries[].at` over the credentials with `reliedOn` true, the Service credential and the Organization or Persona credential of the anchor (IDX-VT-EVAL-10). The boundaries of other credential results and of `issuerAuthorizations` do not feed it. `null` when there is none or `trusted` is false. Not a TTL." },
     "changedAtBlock": { "oneOf": [{ "$ref": "#/$defs/Height" }, { "type": "null" }], "description": "Block of the last re-evaluation at or before the response block that changed the persisted result; null for an evaluation made on request, which is not persisted." },
     "didDocumentFetchedAtBlock": { "oneOf": [{ "$ref": "#/$defs/Height" }, { "type": "null" }], "description": "Block whose trigger caused the fetch of the DID Document and Linked VPs used; null when no DID Document of the DID is in force." },
     "didDocumentError": { "oneOf": [{ "$ref": "#/$defs/FetchError" }, { "type": "null" }], "description": "The failure of the last fetch of the DID Document (IDX-VT-FETCH-1); with `didDocumentFetchedAtBlock` set, the earlier copy is in force (IDX-VT-FETCH-8). null after a successful fetch." },
@@ -101,7 +101,7 @@
         "corporationId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
         "match": { "oneOf": [{ "$ref": "#/$defs/MatchRole" }, { "type": "null" }] },
         "transitionUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
-        "resolvesAsVs": { "type": ["boolean", "null"], "description": "Issuer only: the issuer DID, evaluated for the entry it matched, qualifies as a Verifiable Service at the evaluated time (TR-6). A DID already under resolution in the run is treated as established (TR-1)." }
+        "resolvesAsVs": { "type": ["boolean", "null"], "description": "Issuer only, for a credential of a NO_DIGEST schema: the issuer DID, evaluated for the entry it matched, qualifies as a Verifiable Service at the evaluated time (TR-6). A DID already under resolution in the run is treated as established (TR-1). `null` otherwise; for a credential of an anchored schema, the credential's issuer is judged as of the effective issuance time (TR-6)." }
       }
     },
 
@@ -130,6 +130,7 @@
             "CREDENTIAL_NOT_YET_VALID",
             "CREDENTIAL_EXPIRED",
             "SERVICE_CREDENTIAL_MISSING",
+            "SERVICE_CREDENTIAL_NOT_UNIQUE",
             "IDENTITY_CREDENTIAL_MISSING",
             "IDENTITY_CREDENTIAL_NOT_UNIQUE",
             "CORPORATION_MISMATCH",
@@ -279,7 +280,7 @@
         "validUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
         "trusted": { "type": ["boolean", "null"], "description": "The credential passes TR at the evaluated time; null when this indexer does not evaluate it." },
         "failure": { "oneOf": [{ "$ref": "#/$defs/Failure" }, { "type": "null" }] },
-        "reliedOn": { "type": "boolean", "description": "The evaluation relies on this credential (IDX-VT-EVAL-9, step 4)." },
+        "reliedOn": { "type": "boolean", "description": "The evaluation relies on this result (IDX-VT-EVAL-9, step 4)." },
         "disregarded": { "type": "boolean", "description": "Failed, and not relied on (TR-8)." },
         "boundaries": { "type": "array", "items": { "$ref": "#/$defs/Boundary" } },
         "claims": { "type": "object", "description": "The `credentialSubject` claims, when `credentialClaims` is requested." }
@@ -513,7 +514,7 @@
         "identity": {
           "type": "object",
           "required": ["service", "controller"],
-          "description": "`trust_sections=identity`: the relied-on credential results whose `ecsKind` is SERVICE (`service`) and ORGANIZATION or PERSONA (`controller`), with `claims`.",
+          "description": "`trust_sections=identity`: the relied-on credential results whose `ecsKind` is SERVICE (`service`) and ORGANIZATION or PERSONA (`controller`), with `claims`; when several results carry that credential, the one whose (`linkedVp.serviceId`, `linkedVp.endpoint`) comes first in code-point order.",
           "properties": {
             "service": { "oneOf": [{ "$ref": "#/$defs/CredentialResult" }, { "type": "null" }] },
             "controller": { "oneOf": [{ "$ref": "#/$defs/CredentialResult" }, { "type": "null" }] }
