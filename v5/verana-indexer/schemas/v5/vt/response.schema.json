@@ -100,8 +100,7 @@
         "vsId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
         "corporationId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
         "match": { "oneOf": [{ "$ref": "#/$defs/MatchRole" }, { "type": "null" }] },
-        "transitionUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
-        "resolvesAsVs": { "type": ["boolean", "null"], "description": "Issuer only, for a credential of a NO_DIGEST schema: the issuer DID, evaluated for the entry it matched, qualifies as a Verifiable Service at the evaluated time (TR-6). A DID already under resolution in the run is treated as established (TR-1). `null` otherwise; for a credential of an anchored schema, the credential's issuer is judged as of the effective issuance time (TR-6)." }
+        "transitionUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] }
       }
     },
 
@@ -115,6 +114,7 @@
             "SUBJECT_MISMATCH",
             "SIGNATURE_INVALID",
             "SCHEMA_NOT_RESOLVED",
+            "SCHEMA_NOT_PUBLIC",
             "VTJSC_ISSUER_MISMATCH",
             "VTJSC_SIGNATURE_INVALID",
             "ECOSYSTEM_NOT_WHITELISTED",
@@ -242,7 +242,7 @@
       "required": [
         "id", "presentedBy", "linkedVp", "format", "schemaId", "ecosystemId", "ecsKind", "credentialAnchoring",
         "issuer", "subject", "digest", "issuedAtTime", "anchoring", "issuerAccreditationId", "holderAccreditationId",
-        "digestEntry", "gfAcceptance", "exclusions", "validFrom", "validUntil",
+        "digestEntry", "exclusions", "validFrom", "validUntil",
         "trusted", "failure", "reliedOn", "disregarded", "boundaries"
       ],
       "properties": {
@@ -274,7 +274,6 @@
         "issuerAccreditationId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }], "description": "The matched ISSUER entry; null when the issuer is authorized without one (OPEN)." },
         "holderAccreditationId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }], "description": "The matched HOLDER entry; null when the schema needs none." },
         "digestEntry": { "oneOf": [{ "$ref": "#/$defs/DigestState" }, { "type": "null" }] },
-        "gfAcceptance": { "oneOf": [{ "$ref": "#/$defs/GfAcceptance" }, { "type": "null" }] },
         "exclusions": { "type": "array", "items": { "$ref": "#/$defs/Exclusion" } },
         "validFrom": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
         "validUntil": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
