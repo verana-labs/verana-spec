@@ -66,9 +66,9 @@ The eight kinds of task, the actions of each and the data sent with each action 
 
 | Operation | What it does | Gives | Returns | Who | From | Status |
 |---|---|---|---|---|---|---|
-| `getService` | The service at a glance | The service | Its `vsId`, its identifier, its Corporation; its Service credential, issued or blocked with the reason; whether it presents an Organization or a Persona credential; what its DID Document publishes; counts: credentials held, open tasks, blocked flows | A, P | H8 | New |
-| `listCredentials` | Lists the credentials the service holds | Filters: the schema, the state, how the credential is presented; a cursor | Credentials: the schema and its ecosystem, the issuer, a summary of the claims, the validity, the state (valid, expired, revoked), and how it is presented: published, on request, or on approval | A, P | H1 | List |
-| `getCredential` | Reads one | The credential | The claims in full; the issuer; the issuance (its exchange, its date, its digest); the validity; the state, read at that moment; how it is presented and who may request it under its schema; the credential it replaced, or that replaced it; how many times it was presented over a period | A, P | H1, B11 | List |
+| `getService` | The service at a glance | The service | Its `vsId`, its identifier, its Corporation; its Service credential, issued or blocked with the reason; the Organization or Persona credential it presents, with the end of its validity, and whether it holds the credential that will replace it; what its DID Document publishes; counts: credentials held, open tasks, blocked flows | A, P | H8, G6 | New |
+| `listCredentials` | Lists the credentials the service holds | Filters: the schema, the state, how the credential is presented; a cursor | Credentials: the schema and its ecosystem, the issuer, a summary of the claims, the validity, the state (not yet valid, valid, expired, revoked, or not valid while its issuer does not resolve as a Verifiable Service), and how it is presented: published, on request, on approval, or not published yet, when it waits to replace the Organization or Persona credential the service publishes | A, P | H1, G6 | List |
+| `getCredential` | Reads one | The credential | The claims in full; the issuer; the issuance (its exchange, its date, its digest); the validity; the state, read at that moment; how it is presented and who may request it under its schema; the credential it replaced, or that replaced it, or the one it will replace and from when; how many times it was presented over a period | A, P | H1, B11, G6 | List |
 
 How the service looks to others (its trust state, the identity resolved for it) is not read here: a frontend reads it from trust resolution (section 9).
 
@@ -78,11 +78,13 @@ How the service looks to others (its trust state, the identity resolved for it) 
 |---|---|---|---|---|---|---|
 | `listPresentationsMade` | "Who checked my credentials" | Filters: the credential, the schema, the peer, the outcome, a period; a cursor | One entry per request received, newest first: the date; the service that asked, with its identity as resolved at that moment; the schemas asked; the credential presented; the outcome (presented, declined, refused with the reason, nothing to present); whether the presentation was recorded on the registry | A, P | H2 | List |
 | `getPresentationMade` | Reads one | The entry | The same, with the claims disclosed and the purpose the verifier stated | A, P | H2 | List |
-| `listPresentationsReceived` | "The services I checked" | Filters: the peer, the schema, the outcome, a period; a cursor | One entry per request sent, newest first: the date; the peer, with its identity as resolved at that moment; the schema; the outcome (presented, no answer); the state today of the credential received (valid, expired, revoked and since when) | A, P | H6 | New |
-| `getPresentationReceived` | Reads one, with what was verified | The entry | The claims received; the checks, each with its result: the signature, the issuer authorized when it issued, not revoked, within its validity, presented by its holder; the state of the credential read again at that moment, without a new presentation | A, P | H6 | New |
+| `listPresentationsReceived` | "The services I checked" | Filters: the peer, the schema, the outcome, a period; a cursor | One entry per request sent, newest first: the date; the peer, with its identity as resolved at that moment; the schema; the outcome (presented, no answer); the state today of the credential received (valid, expired, revoked and since when, or not valid while its issuer does not resolve as a Verifiable Service) | A, P | H6 | New |
+| `getPresentationReceived` | Reads one, with what was verified | The entry | The claims received; the checks, each with its result: the signature, the issuer authorized when it issued, the issuer a Verifiable Service when the presentation was received, not revoked, within its validity, presented by its holder; the state of the credential read again at that moment, without a new presentation | A, P | H6 | New |
 | `getPresentationEvidence` | The evidence of one presentation, for either party | The entry | The presentation as it was signed, its exchange, and the transaction that recorded it when there is one | A, P | H7 | New |
 
 A request the service refused because the requester was not authorized is an entry of `listPresentationsMade`, with that outcome: the holder sees who asked, also when nothing was disclosed.
+
+**Related to [verifiable-trust-spec#88](https://github.com/verana-labs/verifiable-trust-spec/pull/88), which is not merged.** Two things in sections 5 and 6 follow the rules of that pull request: the check that the issuer is a Verifiable Service when a presentation is received (`getPresentationReceived`), and the state "not valid while its issuer does not resolve as a Verifiable Service" (`listCredentials`, `listPresentationsReceived`). Under those rules every issuer is verified as a Verifiable Service at the time of the evaluation ([TR-6]), and a credential is not valid for as long as its issuer does not resolve as one ([TR-5]): it is valid again when the issuer does, and nothing is issued again. Both follow the pull request if it changes.
 
 ## 7. The credentials the service issued
 
@@ -97,7 +99,7 @@ A request the service refused because the requester was not authorized is an ent
 | Operation | What it does | Gives | Returns | Who | From | Status |
 |---|---|---|---|---|---|---|
 | `getServiceCredentialClaims` | Reads the claims of the Service credential | The service | The claims, and the state of the credential issued from them: issued, with its exchange, or blocked, with the reason | G | G1, G4 | List |
-| `setServiceCredentialClaims` | Sets them | The claims, as the Service schema defines them | The same. The service issues a new Service credential, records it, publishes it and withdraws the former one | G | G1, G2 | List |
+| `setServiceCredentialClaims` | Sets them | The claims, as the Service schema defines them | The same. The service issues a new Service credential, records it, and puts it in its DID Document in the place of the former one, in one change: it never presents two | G | G1, G2 | List |
 | `getSignInSettings` | Reads how people sign in | The service | The ways that are on; for an identity provider: its issuer, the audience, the claims a token must carry with their values, the claim that identifies the person, the origins allowed | G | A13 to A15, A19 | List |
 | `setSignInSettings` | Sets it | The same | The same. The last way that is on cannot be switched off | G | A14, A15 | List |
 | `getPolicy` | Reads what the service decides by itself | The service | The policy: the issuers whose offers it accepts without a person, and the rest of what C4 settles | G | C4 | List |
@@ -105,7 +107,7 @@ A request the service refused because the requester was not authorized is an ent
 | `listServiceEntries` | Lists the channels and the services the service declares in its DID Document: a website, an account on a social network, a messaging number, a shop | The service | Entries: the type, the address, whether the control of the address was checked, the date | A, P | G5 | Open |
 | `addServiceEntry` | Declares one | The type, the address | The entry | Open | G5 | Open |
 | `removeServiceEntry` | Withdraws one | The entry | Nothing | Open | G5 | Open |
-| `getNotificationSettings`, `setNotificationSettings` | Whether a person is told of each verification of the credentials, and where | The service | The settings | Open | H5 | Open |
+| `getNotificationSettings`, `setNotificationSettings` | Whether a person is told of each verification of the credentials, and of the coming expiry of the Organization or Persona credential the service publishes, and where | The service | The settings | Open | H5, G6 | Open |
 
 ## 9. Records and events
 
@@ -147,7 +149,7 @@ A public page for an organization, and a search of the organizations, are pages 
 | # | Point |
 |---|---|
 | 1 | **Channels declared by people (G5).** The screens of a business wallet let a person of the organization declare a website, an account or a number, published as an entry of the DID Document. Row A7 keeps the entries of a DID Document for the application of a service. To decide: whether a person signed in at an identity provider may declare and withdraw such entries, of which types, and who checks the control of a website |
-| 2 | **Notifications (H5).** Whether the agent sends a notice at each verification, or only gives the event to the application that sends it; where the choice of a person is kept |
+| 2 | **Notifications (H5, G6).** Whether the agent sends a notice at each verification, or only gives the event to the application that sends it; where the choice of a person is kept. The same for the warning ahead of the expiry of the Organization or Persona credential the service publishes, and how long ahead it is given |
 | 3 | **What a verifier keeps.** `getPresentationReceived` reads the state of a credential again later, and `getPresentationEvidence` returns the presentation: the service keeps what it received. For how long, and whether the owner sets it, is to state ([VT-PRES-VS-8] leaves it to the governance frameworks) |
 | 4 | **Refused requests.** That a request refused before any disclosure is recorded and listed with the service that asked |
 | 5 | **Who may start a flow and who may revoke (B10)**, for a delegate |
