@@ -28,6 +28,7 @@ Changelog:
 - Council-based governance (vt-vpr-spec)
 - Tokenomics updates
 - Visualizer specification (verana-spec/v5/verana-visualizer)
+- vt-flow 2.0: DIDComm v2 binding of the Verifiable Trust Protocol, moved to verifiable-trust-spec/bindings/didcomm-v2; it replaces verana-spec/v4/vt-flow-protocol
 
 ### V6 2027
 
