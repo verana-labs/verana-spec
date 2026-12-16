@@ -146,7 +146,7 @@ sequenceDiagram
   | `state-conflict` | `409` | The state of the service or of the account does not accept the operation ([VSP-SVC-12], [VSP-CUST-4]). |
   | `payment-required` | `402` | The operation is refused because causes hold, and a payment that is due (`PAYMENT_REQUIRED`) is one of them, alone or with others. `reasons` lists every cause. |
   | `causes-hold` | `409` | The operation is refused because causes hold, none of which is a payment that is due: a Resume, an operation on a suspended account, the closing of an account ([VSP-SVC-14], [VSP-CUST-5], [VSP-CUST-6]). |
-  | `reference-conflict` | `409` | A preparation whose `reference` was already used for another item. |
+  | `reference-conflict` | `409` | A preparation whose `reference` is held by a service of another item ([VSP-SVC-2]). |
   | `too-large` | `413` | A request body over the limit of [VSP-API-2]. |
   | `invalid-content` | `422` | A body that is well formed and whose content is refused: a field that is missing or invalid, an item that does not exist, terms that are not the ones in force, the signature of an acceptance that does not verify. |
   | `rate-limited` | `429` | A limit of [VSP-API-10]; `Retry-After` is set. |
@@ -563,11 +563,11 @@ sequenceDiagram
   { "id": "svc_8c41f0" }
   ```
 
-  A preparation with a `reference` the Corporation already used for the same item creates nothing: the answer is `200`, with the `id` of the service that exists. Errors: `invalid-request`; `invalid-content`, for an item that does not exist or is not offered; `reference-conflict`, for a `reference` already used for another item; `not-open` ([VSP-DISC-3]); `state-conflict`, when the customer account is `NEW` or `CLOSED`; `causes-hold` or `payment-required`, when it is `SUSPENDED` ([VSP-CUST-5]); `not-allowed`.
+  A preparation with a `reference` that a service of the Corporation holds for the same item creates nothing: the answer is `200`, with the `id` of that service. A service holds its `reference` until it is `CLOSED`: a preparation with the `reference` of a closed service creates a new service. Errors: `invalid-request`; `invalid-content`, for an item that does not exist or is not offered; `reference-conflict`, for a `reference` that a service of another item holds; `not-open` ([VSP-DISC-3]); `state-conflict`, when the customer account is `NEW` or `CLOSED`; `causes-hold` or `payment-required`, when it is `SUSPENDED` ([VSP-CUST-5]); `not-allowed`.
 
   **Read.** Returns the service. Errors: `not-found`.
 
-  **List.** Returns the services of the Corporation, closed ones included, most recent first, as a list ([VSP-API-8]). OPTIONAL filters, as query parameters: `state`, which MAY be given several times; `item`; `reference`. Errors: `invalid-request`.
+  **List.** Returns the services of the Corporation, closed ones included, most recent first, as a list ([VSP-API-8]). OPTIONAL filters, as query parameters: `state`, which MAY be given several times; `item`; `reference`. A `reference` can name several services, of which one at most is not closed. Errors: `invalid-request`.
 
   **Change.** The body names another item, to move the service to it:
 
