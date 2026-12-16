@@ -910,6 +910,7 @@
                           "Ecosystem",
                           "CredentialSchema",
                           "Credential",
+                          "Participation",
                           "Accreditation",
                           "ServiceEndpoint"
                         ]
@@ -922,10 +923,9 @@
                           },
                           {
                             "type": "object",
-                            "description": "The key of a credential or of a service endpoint.",
+                            "description": "The key of a credential or of a service endpoint (`vsId`, `id`), or of a participation (`vsId`, `schemaId`, `role`).",
                             "required": [
-                              "vsId",
-                              "id"
+                              "vsId"
                             ],
                             "properties": {
                               "vsId": {
@@ -940,6 +940,12 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "schemaId": {
+                                "$ref": "#/$defs/RegistryId"
+                              },
+                              "role": {
+                                "$ref": "#/$defs/Role"
                               }
                             }
                           }
@@ -1268,6 +1274,7 @@
                           "Ecosystem",
                           "CredentialSchema",
                           "Credential",
+                          "Participation",
                           "Accreditation",
                           "ServiceEndpoint"
                         ]
@@ -1280,10 +1287,9 @@
                           },
                           {
                             "type": "object",
-                            "description": "The key of a credential or of a service endpoint.",
+                            "description": "The key of a credential or of a service endpoint (`vsId`, `id`), or of a participation (`vsId`, `schemaId`, `role`).",
                             "required": [
-                              "vsId",
-                              "id"
+                              "vsId"
                             ],
                             "properties": {
                               "vsId": {
@@ -1298,6 +1304,12 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "schemaId": {
+                                "$ref": "#/$defs/RegistryId"
+                              },
+                              "role": {
+                                "$ref": "#/$defs/Role"
                               }
                             }
                           }
@@ -1321,6 +1333,7 @@
                           "Ecosystem",
                           "CredentialSchema",
                           "Credential",
+                          "Participation",
                           "Accreditation",
                           "ServiceEndpoint"
                         ]
@@ -1333,10 +1346,9 @@
                           },
                           {
                             "type": "object",
-                            "description": "The key of a credential or of a service endpoint.",
+                            "description": "The key of a credential or of a service endpoint (`vsId`, `id`), or of a participation (`vsId`, `schemaId`, `role`).",
                             "required": [
-                              "vsId",
-                              "id"
+                              "vsId"
                             ],
                             "properties": {
                               "vsId": {
@@ -1351,6 +1363,12 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "schemaId": {
+                                "$ref": "#/$defs/RegistryId"
+                              },
+                              "role": {
+                                "$ref": "#/$defs/Role"
                               }
                             }
                           }
@@ -1683,9 +1701,66 @@
             "$ref": "#/$defs/FilterValue"
           }
         },
+        "credentials": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "description": "A condition on a credential the service presents ([TG-FCT-3]).",
+            "additionalProperties": false,
+            "required": [
+              "schemaId"
+            ],
+            "properties": {
+              "schemaId": {
+                "$ref": "#/$defs/RegistryId"
+              },
+              "issuerVsId": {
+                "$ref": "#/$defs/RegistryId"
+              },
+              "claims": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "$ref": "#/$defs/FilterValue"
+                }
+              }
+            }
+          }
+        },
         "freeText": {
           "type": "string",
           "maxLength": 512
+        },
+        "textScope": {
+          "description": "The ecosystems whose credentials the free text is matched in ([TG-FCT-4]).",
+          "anyOf": [
+            {
+              "const": "ANY"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "ecosystemIds": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/RegistryId"
+                  },
+                  "minItems": 1
+                },
+                "schemaIds": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/RegistryId"
+                  },
+                  "minItems": 1
+                }
+              }
+            }
+          ]
         },
         "trust": {
           "enum": [
@@ -1769,7 +1844,8 @@
                     "schemas"
                   ]
                 }
-              }
+              },
+              "credentials": false
             }
           }
         },
@@ -1796,7 +1872,8 @@
                     "services"
                   ]
                 }
-              }
+              },
+              "credentials": false
             }
           }
         },
@@ -1824,7 +1901,8 @@
                     "jsonSchema"
                   ]
                 }
-              }
+              },
+              "credentials": false
             }
           }
         },
@@ -1847,7 +1925,8 @@
                     "serviceCard"
                   ]
                 }
-              }
+              },
+              "credentials": false
             }
           }
         }
@@ -1855,7 +1934,7 @@
     },
     "Hit": {
       "type": "object",
-      "description": "A hit ([TG-FCT-7]).",
+      "description": "A hit ([TG-FCT-9]).",
       "required": [
         "score",
         "snippet",
@@ -1879,7 +1958,7 @@
     },
     "SearchResponse": {
       "type": "object",
-      "description": "The answer of a search ([TG-FCT-7]).",
+      "description": "The answer of a search ([TG-FCT-9]).",
       "required": [
         "surface",
         "atBlock",
@@ -2084,7 +2163,7 @@
     },
     "VerifiableServiceSnippet": {
       "type": "object",
-      "description": "The snippet of a service ([TG-FCT-8]).",
+      "description": "The snippet of a service ([TG-FCT-10]).",
       "required": [
         "vsId",
         "did",
@@ -2115,7 +2194,7 @@
           "anyOf": [
             {
               "type": "object",
-              "description": "What the Service credential states ([TG-FCT-8]).",
+              "description": "What the Service credential states ([TG-FCT-10]).",
               "required": [
                 "selfIssued",
                 "name",
@@ -2165,7 +2244,7 @@
           "anyOf": [
             {
               "type": "object",
-              "description": "What the identity credential states ([TG-FCT-8]).",
+              "description": "What the identity credential states ([TG-FCT-10]).",
               "required": [
                 "kind",
                 "vsId",
@@ -2266,7 +2345,7 @@
         },
         "corporation": {
           "type": "object",
-          "description": "A corporation and its trust deposit ([TG-FCT-8]).",
+          "description": "A corporation and its trust deposit ([TG-FCT-10]).",
           "required": [
             "id",
             "tu",
@@ -2593,7 +2672,7 @@
         },
         "statistics": {
           "type": "object",
-          "description": "The counters of the indexer ([TG-FCT-8]).",
+          "description": "The counters of the indexer ([TG-FCT-10]).",
           "required": [
             "issued",
             "verified"
@@ -2613,7 +2692,7 @@
     },
     "EcosystemSnippet": {
       "type": "object",
-      "description": "The snippet of an ecosystem ([TG-FCT-8]).",
+      "description": "The snippet of an ecosystem ([TG-FCT-10]).",
       "required": [
         "id",
         "archived"
@@ -2628,7 +2707,7 @@
         },
         "serviceCard": {
           "type": "object",
-          "description": "A service as a card ([TG-FCT-8]).",
+          "description": "A service as a card ([TG-FCT-10]).",
           "required": [
             "vsId",
             "did",
@@ -2651,7 +2730,7 @@
               "anyOf": [
                 {
                   "type": "object",
-                  "description": "What the Service credential states ([TG-FCT-8]).",
+                  "description": "What the Service credential states ([TG-FCT-10]).",
                   "required": [
                     "selfIssued",
                     "name",
@@ -2701,7 +2780,7 @@
               "anyOf": [
                 {
                   "type": "object",
-                  "description": "What the identity credential states ([TG-FCT-8]).",
+                  "description": "What the identity credential states ([TG-FCT-10]).",
                   "required": [
                     "kind",
                     "vsId",
@@ -2804,7 +2883,7 @@
         },
         "corporation": {
           "type": "object",
-          "description": "A corporation and its trust deposit ([TG-FCT-8]).",
+          "description": "A corporation and its trust deposit ([TG-FCT-10]).",
           "required": [
             "id",
             "tu",
@@ -2884,7 +2963,7 @@
         },
         "statistics": {
           "type": "object",
-          "description": "The counters of the indexer ([TG-FCT-8]).",
+          "description": "The counters of the indexer ([TG-FCT-10]).",
           "required": [
             "issued",
             "verified"
@@ -3005,7 +3084,7 @@
     },
     "CorporationSnippet": {
       "type": "object",
-      "description": "The snippet of a corporation ([TG-FCT-8]).",
+      "description": "The snippet of a corporation ([TG-FCT-10]).",
       "required": [
         "id"
       ],
@@ -3015,7 +3094,7 @@
         },
         "serviceCard": {
           "type": "object",
-          "description": "A service as a card ([TG-FCT-8]).",
+          "description": "A service as a card ([TG-FCT-10]).",
           "required": [
             "vsId",
             "did",
@@ -3038,7 +3117,7 @@
               "anyOf": [
                 {
                   "type": "object",
-                  "description": "What the Service credential states ([TG-FCT-8]).",
+                  "description": "What the Service credential states ([TG-FCT-10]).",
                   "required": [
                     "selfIssued",
                     "name",
@@ -3088,7 +3167,7 @@
               "anyOf": [
                 {
                   "type": "object",
-                  "description": "What the identity credential states ([TG-FCT-8]).",
+                  "description": "What the identity credential states ([TG-FCT-10]).",
                   "required": [
                     "kind",
                     "vsId",
@@ -3383,7 +3462,7 @@
     },
     "CredentialSchemaSnippet": {
       "type": "object",
-      "description": "The snippet of a credential schema ([TG-FCT-8]).",
+      "description": "The snippet of a credential schema ([TG-FCT-10]).",
       "required": [
         "id",
         "archived"
@@ -3511,7 +3590,7 @@
         },
         "statistics": {
           "type": "object",
-          "description": "The counters of the indexer ([TG-FCT-8]).",
+          "description": "The counters of the indexer ([TG-FCT-10]).",
           "required": [
             "issued",
             "verified"
@@ -3535,7 +3614,7 @@
     },
     "ServiceEndpointSnippet": {
       "type": "object",
-      "description": "The snippet of a service endpoint ([TG-FCT-8]).",
+      "description": "The snippet of a service endpoint ([TG-FCT-10]).",
       "required": [
         "vsId",
         "id",
@@ -3579,7 +3658,7 @@
         },
         "serviceCard": {
           "type": "object",
-          "description": "A service as a card ([TG-FCT-8]).",
+          "description": "A service as a card ([TG-FCT-10]).",
           "required": [
             "vsId",
             "did",
@@ -3602,7 +3681,7 @@
               "anyOf": [
                 {
                   "type": "object",
-                  "description": "What the Service credential states ([TG-FCT-8]).",
+                  "description": "What the Service credential states ([TG-FCT-10]).",
                   "required": [
                     "selfIssued",
                     "name",
@@ -3652,7 +3731,7 @@
               "anyOf": [
                 {
                   "type": "object",
-                  "description": "What the identity credential states ([TG-FCT-8]).",
+                  "description": "What the identity credential states ([TG-FCT-10]).",
                   "required": [
                     "kind",
                     "vsId",
@@ -3767,7 +3846,8 @@
         "lastAppliedBlock",
         "lastAppliedTime",
         "indexerBlock",
-        "blockIntervalMs"
+        "blockIntervalMs",
+        "ecosystemList"
       ],
       "properties": {
         "appVersion": {
@@ -3823,6 +3903,19 @@
         "blockIntervalMs": {
           "type": "number",
           "description": "The expected block interval, in milliseconds."
+        },
+        "ecosystemList": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RegistryId"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },

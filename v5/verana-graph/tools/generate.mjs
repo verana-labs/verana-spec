@@ -36,7 +36,7 @@ const ECS_KINDS = [...ESSENTIAL, 'USER_AGENT', 'BADGE'];
 const CONTROLLER_KINDS = ['ORGANIZATION', 'PERSONA'];
 const ROLES = ['ECOSYSTEM', 'ISSUER_GRANTOR', 'ISSUER', 'VERIFIER_GRANTOR', 'VERIFIER', 'HOLDER'];
 const STATES = ['PENDING', 'FUTURE', 'ACTIVE', 'BARRED', 'EXPIRED'];
-const NODE_TYPES = ['VerifiableService', 'Corporation', 'Ecosystem', 'CredentialSchema', 'Credential', 'Accreditation', 'ServiceEndpoint'];
+const NODE_TYPES = ['VerifiableService', 'Corporation', 'Ecosystem', 'CredentialSchema', 'Credential', 'Participation', 'Accreditation', 'ServiceEndpoint'];
 const SURFACES = ['VerifiableService', 'Ecosystem', 'Corporation', 'CredentialSchema', 'ServiceEndpoint'];
 const QUERIES = ['A2', 'A5', 'A6', 'A8', 'B1', 'F1', 'G1'];
 const ERROR_CODES = ['invalid-request', 'unknown-query', 'unknown-filter', 'unknown-group', 'invalid-cursor', 'not-found', 'too-large', 'rate-limited', 'internal', 'unavailable'];
@@ -70,7 +70,7 @@ const governance = nullable(sent('The active version of a governance framework.'
   documents: arr(sent('A document.', { language: str('Its language.'), url: str('Its address.'), digestSri: str('Its digest.') })),
 }));
 const schemaItem = sent('A schema of an ecosystem.', { id, title: nullable(str('Its title.')), ecsKind: nullable(ref('EcsKind')), archived: bool('Archived.') });
-const serviceGroup = nullable(sent('What the Service credential states ([TG-FCT-8]).', {
+const serviceGroup = nullable(sent('What the Service credential states ([TG-FCT-10]).', {
   selfIssued: bool('The Service credential is self-issued.'),
   name: str('`name`.'),
   type: str('`type`.'),
@@ -79,7 +79,7 @@ const serviceGroup = nullable(sent('What the Service credential states ([TG-FCT-
   logoDigestSri: str('`logoDigestSri`.'),
   minimumAgeRequired: num('`minimumAgeRequired`.'),
 }));
-const controllerGroup = nullable(sent('What the identity credential states ([TG-FCT-8]).', {
+const controllerGroup = nullable(sent('What the identity credential states ([TG-FCT-10]).', {
   kind: { enum: CONTROLLER_KINDS },
   vsId: id,
   name: str('Organization `legalName`, or Persona `name`.'),
@@ -90,8 +90,8 @@ const controllerGroup = nullable(sent('What the identity credential states ([TG-
   registrationAuthorityEntityId: nullable(str('Organization `registrationAuthorityEntityId`.')),
   legalAddress: nullable({ type: 'object', description: 'Organization `legalAddress`, verbatim.' }),
 }));
-const corporationGroup = sent('A corporation and its trust deposit ([TG-FCT-8]).', { id, ...depositFields });
-const serviceCard = sent('A service as a card ([TG-FCT-8]).', {
+const corporationGroup = sent('A corporation and its trust deposit ([TG-FCT-10]).', { id, ...depositFields });
+const serviceCard = sent('A service as a card ([TG-FCT-10]).', {
   vsId: id,
   did: ref('Did'),
   trusted: bool('[TG-TRUST-4].'),
@@ -99,7 +99,7 @@ const serviceCard = sent('A service as a card ([TG-FCT-8]).', {
   controller: controllerGroup,
 });
 const counters = { issued: num('Credential issuances recorded.'), verified: num('Credential presentations recorded.') };
-const statistics = sent('The counters of the indexer ([TG-FCT-8]).', counters);
+const statistics = sent('The counters of the indexer ([TG-FCT-10]).', counters);
 const accreditationCounts = sent('Accreditations whose `accreditationState` is `ACTIVE`.', { total: num('Their number.'), byRole });
 
 const serviceInput = {
@@ -116,7 +116,7 @@ const input = (properties, required = [], withService = true) => ({
 });
 const nodeKey = sent('A node of the graph.', {
   type: { enum: NODE_TYPES },
-  id: { description: 'The key of the node.', anyOf: [{ type: 'string' }, sent('The key of a credential or of a service endpoint.', { vsId: id, id: nullable({ type: 'string' }) })] },
+  id: { description: 'The key of the node.', anyOf: [{ type: 'string' }, sent('The key of a credential or of a service endpoint (`vsId`, `id`), or of a participation (`vsId`, `schemaId`, `role`).', { vsId: id, id: nullable({ type: 'string' }), schemaId: id, role: ref('Role') }, ['id', 'schemaId', 'role'])] },
 });
 const INPUTS = {
   A2: input({}),
@@ -256,18 +256,35 @@ const defs = {
     ...received('The body of a search ([TG-FCT-1]).', {
       surface: { enum: SURFACES },
       filters: { type: 'object', additionalProperties: ref('FilterValue') },
+      credentials: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 8,
+        items: received('A condition on a credential the service presents ([TG-FCT-3]).', {
+          schemaId: id,
+          issuerVsId: id,
+          claims: { type: 'object', minProperties: 1, additionalProperties: ref('FilterValue') },
+        }, ['schemaId']),
+      },
       freeText: { type: 'string', maxLength: 512 },
+      textScope: {
+        description: 'The ecosystems whose credentials the free text is matched in ([TG-FCT-4]).',
+        anyOf: [
+          { const: 'ANY' },
+          { type: 'object', additionalProperties: false, minProperties: 1, properties: { ecosystemIds: { ...arr(id), minItems: 1 }, schemaIds: { ...arr(id), minItems: 1 } } },
+        ],
+      },
       trust: { enum: ['TRUSTED', 'UNTRUSTED', 'ANY'] },
       includeArchived: { type: 'boolean' },
       snippet: { type: 'object', additionalProperties: { type: 'boolean' } },
       limit: { type: 'integer', minimum: 1, maximum: 200 },
       cursor: { type: 'string', minLength: 1, maxLength: 4096 },
     }, ['surface']),
-    allOf: SURFACES.map((s) => ({ if: { properties: { surface: { const: s } }, required: ['surface'] }, then: { properties: { snippet: { propertyNames: { enum: GROUPS[s] } } } } })),
+    allOf: SURFACES.map((s) => ({ if: { properties: { surface: { const: s } }, required: ['surface'] }, then: { properties: { snippet: { propertyNames: { enum: GROUPS[s] } }, ...(s === 'VerifiableService' ? {} : { credentials: false }) } } })),
   },
-  Hit: sent('A hit ([TG-FCT-7]).', { score: num('Its score.'), snippet: { type: 'object' }, highlights: arr({ type: 'string' }) }),
+  Hit: sent('A hit ([TG-FCT-9]).', { score: num('Its score.'), snippet: { type: 'object' }, highlights: arr({ type: 'string' }) }),
   SearchResponse: {
-    ...sent('The answer of a search ([TG-FCT-7]).', {
+    ...sent('The answer of a search ([TG-FCT-9]).', {
       surface: { enum: SURFACES },
       atBlock: id,
       evaluatedAtTime: time,
@@ -282,7 +299,7 @@ const defs = {
     })),
   },
 
-  VerifiableServiceSnippet: snippet('VerifiableService', 'The snippet of a service ([TG-FCT-8]).', {
+  VerifiableServiceSnippet: snippet('VerifiableService', 'The snippet of a service ([TG-FCT-10]).', {
     vsId: id,
     did: ref('Did'),
     trusted: bool('[TG-TRUST-4].'),
@@ -313,7 +330,7 @@ const defs = {
     }),
     statistics,
   }),
-  EcosystemSnippet: snippet('Ecosystem', 'The snippet of an ecosystem ([TG-FCT-8]).', { id, archived: bool('Archived.') }, {
+  EcosystemSnippet: snippet('Ecosystem', 'The snippet of an ecosystem ([TG-FCT-10]).', { id, archived: bool('Archived.') }, {
     serviceCard,
     corporation: corporationGroup,
     accreditations: accreditationCounts,
@@ -321,14 +338,14 @@ const defs = {
     governance,
     schemas: arr(schemaItem),
   }),
-  CorporationSnippet: snippet('Corporation', 'The snippet of a corporation ([TG-FCT-8]).', { id }, {
+  CorporationSnippet: snippet('Corporation', 'The snippet of a corporation ([TG-FCT-10]).', { id }, {
     serviceCard,
     trustDeposit: sent('Its account and its trust deposit.', { policyAddress: str('Its account.'), ...depositFields }),
     governance,
     ecosystems: sent('The ecosystems it controls.', { total: num('Their number.'), entries: arr(sent('An ecosystem.', { id, archived: bool('Archived.') })) }),
     services: sent('The services it owns.', { total: num('Their number.'), entries: arr(sent('A service.', { vsId: id, did: ref('Did'), trusted: bool('[TG-TRUST-4].') })) }),
   }),
-  CredentialSchemaSnippet: snippet('CredentialSchema', 'The snippet of a credential schema ([TG-FCT-8]).', { id, archived: bool('Archived.') }, {
+  CredentialSchemaSnippet: snippet('CredentialSchema', 'The snippet of a credential schema ([TG-FCT-10]).', { id, archived: bool('Archived.') }, {
     schema: sent('What the schema is.', {
       title: str('Its title.'),
       description: str('Its description.'),
@@ -344,7 +361,7 @@ const defs = {
     statistics,
     jsonSchema: str('The stored JSON Schema.'),
   }),
-  ServiceEndpointSnippet: snippet('ServiceEndpoint', 'The snippet of a service endpoint ([TG-FCT-8]).', {
+  ServiceEndpointSnippet: snippet('ServiceEndpoint', 'The snippet of a service endpoint ([TG-FCT-10]).', {
     vsId: id,
     id: { type: 'string' },
     type: endpointType,
@@ -361,6 +378,7 @@ const defs = {
     lastAppliedTime: nullable(time),
     indexerBlock: nullable(id),
     blockIntervalMs: num('The expected block interval, in milliseconds.'),
+    ecosystemList: nullable(arr(id)),
   }),
   ReadyMessage: sent('The first message of the block progress subscription ([TG-STATUS-2]).', { type: { const: 'ready' }, block: id, blockTime: time, blockIntervalMs: num('The expected block interval, in milliseconds.') }),
   BlockMessage: sent('A block applied ([TG-STATUS-2]).', { type: { const: 'block' }, block: id, blockTime: time }),
