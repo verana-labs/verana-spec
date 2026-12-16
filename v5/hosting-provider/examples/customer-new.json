@@ -1,0 +1,10 @@
+{
+  "corporationId": "42",
+  "state": "NEW",
+  "reasons": [],
+  "terms": null,
+  "billing": {
+    "status": "NOT_SET",
+    "url": "https://provider.example/billing"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "position": "000000000042",
+      "occurredAt": "2026-12-06T18:05:00Z",
+      "type": "service.state",
+      "serviceId": "svc_8c41f0",
+      "data": {
+        "state": "PREPARED"
+      }
+    }
+  ],
+  "position": "000000000042",
+  "reset": false
+}
