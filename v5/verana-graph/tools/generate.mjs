@@ -41,10 +41,10 @@ const SURFACES = ['VerifiableService', 'Ecosystem', 'Corporation', 'CredentialSc
 const QUERIES = ['A2', 'A5', 'A6', 'A8', 'B1', 'F1', 'G1'];
 const ERROR_CODES = ['invalid-request', 'unknown-query', 'unknown-filter', 'unknown-group', 'invalid-cursor', 'not-found', 'too-large', 'rate-limited', 'internal', 'unavailable'];
 const GROUPS = {
-  VerifiableService: ['service', 'controller', 'corporation', 'endpoints', 'ecosystems', 'accreditations', 'credentials'],
-  Ecosystem: ['serviceCard', 'corporation', 'accreditations', 'governance', 'schemas'],
+  VerifiableService: ['service', 'controller', 'corporation', 'endpoints', 'ecosystems', 'accreditations', 'credentials', 'statistics'],
+  Ecosystem: ['serviceCard', 'corporation', 'accreditations', 'statistics', 'governance', 'schemas'],
   Corporation: ['serviceCard', 'trustDeposit', 'governance', 'ecosystems', 'services'],
-  CredentialSchema: ['schema', 'declaration', 'ecosystem', 'accreditations', 'jsonSchema'],
+  CredentialSchema: ['schema', 'declaration', 'ecosystem', 'accreditations', 'statistics', 'jsonSchema'],
   ServiceEndpoint: ['serviceCard'],
 };
 
@@ -98,6 +98,8 @@ const serviceCard = sent('A service as a card ([TG-FCT-8]).', {
   service: serviceGroup,
   controller: controllerGroup,
 });
+const counters = { issued: num('Credential issuances recorded.'), verified: num('Credential presentations recorded.') };
+const statistics = sent('The counters of the indexer ([TG-FCT-8]).', counters);
 const accreditationCounts = sent('Accreditations whose `accreditationState` is `ACTIVE`.', { total: num('Their number.'), byRole });
 
 const serviceInput = {
@@ -295,7 +297,7 @@ const defs = {
     accreditations: sent('Its accreditations whose `accreditationState` is `ACTIVE`.', {
       total: num('Their number.'),
       byRole,
-      entries: arr(sent('An accreditation.', { id, role: ref('Role'), schemaId: id, schemaTitle: nullable({ type: 'string' }), ecosystemId: id })),
+      entries: arr(sent('An accreditation.', { id, role: ref('Role'), schemaId: id, schemaTitle: nullable({ type: 'string' }), ecosystemId: id, ...counters })),
     }),
     credentials: sent('The credentials it presents that are not essential.', {
       total: num('Their number.'),
@@ -309,11 +311,13 @@ const defs = {
         claims: { type: 'object' },
       })),
     }),
+    statistics,
   }),
   EcosystemSnippet: snippet('Ecosystem', 'The snippet of an ecosystem ([TG-FCT-8]).', { id, archived: bool('Archived.') }, {
     serviceCard,
     corporation: corporationGroup,
     accreditations: accreditationCounts,
+    statistics,
     governance,
     schemas: arr(schemaItem),
   }),
@@ -337,6 +341,7 @@ const defs = {
     )),
     ecosystem: sent('The ecosystem that owns it.', { id, archived: bool('Archived.') }),
     accreditations: accreditationCounts,
+    statistics,
     jsonSchema: str('The stored JSON Schema.'),
   }),
   ServiceEndpointSnippet: snippet('ServiceEndpoint', 'The snippet of a service endpoint ([TG-FCT-8]).', {

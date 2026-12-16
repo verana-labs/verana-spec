@@ -1737,7 +1737,8 @@
                     "endpoints",
                     "ecosystems",
                     "accreditations",
-                    "credentials"
+                    "credentials",
+                    "statistics"
                   ]
                 }
               }
@@ -1763,6 +1764,7 @@
                     "serviceCard",
                     "corporation",
                     "accreditations",
+                    "statistics",
                     "governance",
                     "schemas"
                   ]
@@ -1818,6 +1820,7 @@
                     "declaration",
                     "ecosystem",
                     "accreditations",
+                    "statistics",
                     "jsonSchema"
                   ]
                 }
@@ -2459,7 +2462,9 @@
                   "role",
                   "schemaId",
                   "schemaTitle",
-                  "ecosystemId"
+                  "ecosystemId",
+                  "issued",
+                  "verified"
                 ],
                 "properties": {
                   "id": {
@@ -2483,6 +2488,14 @@
                   },
                   "ecosystemId": {
                     "$ref": "#/$defs/RegistryId"
+                  },
+                  "issued": {
+                    "type": "number",
+                    "description": "Credential issuances recorded."
+                  },
+                  "verified": {
+                    "type": "number",
+                    "description": "Credential presentations recorded."
                   }
                 }
               }
@@ -2575,6 +2588,24 @@
                   }
                 }
               }
+            }
+          }
+        },
+        "statistics": {
+          "type": "object",
+          "description": "The counters of the indexer ([TG-FCT-8]).",
+          "required": [
+            "issued",
+            "verified"
+          ],
+          "properties": {
+            "issued": {
+              "type": "number",
+              "description": "Credential issuances recorded."
+            },
+            "verified": {
+              "type": "number",
+              "description": "Credential presentations recorded."
             }
           }
         }
@@ -2848,6 +2879,24 @@
               "additionalProperties": {
                 "type": "number"
               }
+            }
+          }
+        },
+        "statistics": {
+          "type": "object",
+          "description": "The counters of the indexer ([TG-FCT-8]).",
+          "required": [
+            "issued",
+            "verified"
+          ],
+          "properties": {
+            "issued": {
+              "type": "number",
+              "description": "Credential issuances recorded."
+            },
+            "verified": {
+              "type": "number",
+              "description": "Credential presentations recorded."
             }
           }
         },
@@ -3457,6 +3506,24 @@
               "additionalProperties": {
                 "type": "number"
               }
+            }
+          }
+        },
+        "statistics": {
+          "type": "object",
+          "description": "The counters of the indexer ([TG-FCT-8]).",
+          "required": [
+            "issued",
+            "verified"
+          ],
+          "properties": {
+            "issued": {
+              "type": "number",
+              "description": "Credential issuances recorded."
+            },
+            "verified": {
+              "type": "number",
+              "description": "Credential presentations recorded."
             }
           }
         },

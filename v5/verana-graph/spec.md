@@ -87,7 +87,7 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
   | An enum of the registry or of the indexer | The name the indexer returns, verbatim, for instance `CREDENTIAL_FORMAT_W3C_JSONLD` |
   | A trust unit amount | A decimal string with 18 fractional digits |
   | A DID | The exact string, compared case-sensitively |
-  | A counter the graph computes | A JSON number |
+  | A counter (`issued`, `verified`, a number of records) | A JSON number |
 
 - [TG-GEN-5] **Fields.** Every field this specification defines for an object is present in it: a field that has no value is `null`, and a list that has no entry is an empty list.
 - [TG-GEN-6] **Current state only.** The graph answers for its last applied block and for the evaluated time. It keeps no history and accepts no `At-Block-Height` header and no time parameter. Every answer carries `atBlock`, the last applied block, and `evaluatedAtTime`.
@@ -106,6 +106,7 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
   | U4 | An exclusion or its lifting, the revocation of a digest and a changed VTJSC belong to the own result of each credential they affect: at the block of the event, the indexer re-evaluates the services that present such a credential | Open |
   | U5 | A service whose derivation depends on itself through the issuers of its credentials is not trusted | No rule in the VT spec nor in the draft; [TG-TRUST-5] states the one the graph applies |
   | U6 | The failure of a Resolve response that belongs to no credential names `NOT_A_DID` when the identifier is not a DID, and `DID_DOCUMENT_NOT_FETCHED` when no DID Document of it is in force | In the draft, as `verifiableService.failure` |
+  | U7 | Resolve returns `issued` and `verified`, the numbers of credential issuances and of credential presentations the indexer counts, for the entry when the request sets `statistics`, and in each item of its `accreditations` and `ecosystems` sections and of their `credentialSchemas`. A `statistics` channel of the change stream carries, inline, the new values of those that changed at the block for the entry of the envelope | Not in the draft, which serves these counters on the methods of each module only; to be asked for in review |
 
 ## [TG-INGEST] Ingestion
 
@@ -124,7 +125,8 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
       "accreditations": true,
       "ecosystems": true,
       "presentations": true,
-      "services": true
+      "services": true,
+      "statistics": true
     }
   }
   ```
@@ -140,17 +142,18 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
     "corporation": { "governanceFramework": true },
     "accreditations": { "states": ["PENDING", "FUTURE", "ACTIVE", "BARRED", "EXPIRED"] },
     "ecosystems": { "includeArchived": true, "governanceFramework": true, "credentialSchemas": true },
-    "services": true
+    "services": true,
+    "statistics": true
   }
   ```
 
 - [TG-INGEST-5] **Bootstrap.** A graph with no record follows the [bootstrap pattern](../verana-indexer/spec.md#bootstrap-pattern) of the indexer spec: it subscribes and buffers the block messages from connect, takes B from the `subscribed` acknowledgement, enumerates the DIDs at B − 1 with List Indexed DIDs, reconciles each of them at B − 1 ([TG-INGEST-7]), sets its last applied block to B − 1, then applies the buffered messages from B on. Until then it answers every query with `unavailable` ([TG-ERR-2]).
-- [TG-INGEST-6] **Live.** For each block message, in order, and for each envelope of it, the graph reconciles the pair (`did`, `vsId`) of the envelope at that block ([TG-INGEST-7]), with one Resolve whatever the number of channels that changed. It does not apply the inline values of the `trust` channel ([TG-TRUST-1]). A block message with no change advances the last applied block as well.
+- [TG-INGEST-6] **Live.** For each block message, in order, and for each envelope of it, the graph reconciles the pair (`did`, `vsId`) of the envelope at that block ([TG-INGEST-7]), with one Resolve whatever the number of channels that changed. It does not apply the inline values of the `trust` channel ([TG-TRUST-1]). It applies the values of the `statistics` channel as they come (U7), and issues no Resolve for an envelope in which no other channel changed. A block message with no change advances the last applied block as well.
 - [TG-INGEST-7] **Reconciliation.** To reconcile a pair (`did`, `vsId`) at a block, the graph reads Resolve ([TG-INGEST-4]) and:
 
   | When `match` is | The graph |
   | --- | --- |
-  | `CURRENT` | Replaces, in one commit, what it holds for that service by what the response states: the service, its endpoints, the credentials whose `presentedBy` is `did`, the accreditations, the corporation that owns it, and the ecosystems whose `match` is `CURRENT` with their schemas. A record or an edge of that service that the response no longer states is removed ([TG-ACT-3]) |
+  | `CURRENT` | Replaces, in one commit, what it holds for that service by what the response states: the service, its endpoints, the credentials whose `presentedBy` is `did`, the accreditations, the corporation that owns it, the ecosystems whose `match` is `CURRENT` with their schemas, and the counters of each (U7). A record or an edge of that service that the response no longer states is removed ([TG-ACT-3]) |
   | `FORMER` | Records `did` as a former identifier of the service, with `replacedAt` and `transitionUntil`, and nothing else |
   | `null` | Removes `did` from the former identifiers of the service |
 
@@ -190,6 +193,7 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
   | `formerDids` | array | `did`, `replacedAt`, `transitionUntil` of each former identifier recorded ([TG-INGEST-7]) |
   | `corporationId` | string | The corporation that owns the entry, for its whole life |
   | `documentFailure` | enum \| null | `NOT_A_DID` or `DID_DOCUMENT_NOT_FETCHED` when Resolve reports it (U6), else `null` |
+  | `issued`, `verified` | number | The credential issuances and the credential presentations recorded under the entry, as the indexer counts them (U7) |
 
 - [TG-MODEL-3] **`Credential`.** One node per credential a service presents, essential or not. A credential that several Linked VPs of one DID Document carry is one node. A result with no `id` is keyed by its `schemaId`, its `issuer.vsId` and its `issuedAtTime`.
 
@@ -226,6 +230,7 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
   | `corporationId` | string | The corporation that controls it |
   | `archived` | boolean | |
   | `governanceFramework` | object \| null | As for a corporation |
+  | `issued`, `verified` | number | Those recorded under its schemas (U7) |
 
 - [TG-MODEL-6] **`CredentialSchema`.**
 
@@ -241,6 +246,7 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
   | `jsonSchemaId` | string | Its reference, `vpr:verana:<vpr id>:cs:<id>` |
   | `jsonSchemaDigestSri` | string | The digest of its JSON Schema |
   | `jsonSchema` | string | The stored JSON Schema |
+  | `issued`, `verified` | number | Those recorded under the schema (U7) |
 
 - [TG-MODEL-7] **`Accreditation`.**
 
@@ -255,6 +261,7 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
   | `accreditationState` | enum | As the indexer derives it ([Accreditation State](../verana-indexer/spec.md#accreditation-state)) |
   | `excludedAbove` | boolean | As the indexer derives it |
   | `participation` | object \| null | `tu`, `slashCount`, `barred`, `excluded` of the participation it belongs to |
+  | `issued`, `verified` | number | Those recorded under the entry (U7) |
 
 - [TG-MODEL-8] **`ServiceEndpoint`.** One node per service entry of the DID Document other than `LinkedVerifiablePresentation`: `vsId`, `id`, `type` (a string or a list of strings) and `serviceEndpoint`, verbatim.
 - [TG-MODEL-9] **Edges.** The graph holds these edges. Each is written with the node it starts from, and can be followed in both directions.
@@ -547,7 +554,7 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
   | 4 | Stemming, tolerance of typing errors and synonyms are OPTIONAL: they can add hits, never remove one that rules 1 to 3 admit |
   | 5 | With no `freeText`, or an empty one, the hits are those of the filters and of the gates alone |
 
-- [TG-FCT-6] **Ranking.** Hits are ordered by score, then by key. The score combines the match of the text ([TG-FCT-4]) with the signals below; their direction is normative, their weight is not. They are signals for ordering, not facts to act on: `tu` is the value at the last reconciliation of the service ([TG-INGEST-3]).
+- [TG-FCT-6] **Ranking.** Hits are ordered by score, then by key. The score combines the match of the text ([TG-FCT-4]) with the signals below; their direction is normative, their weight is not. They are signals for ordering, not facts to act on: `tu` is the value at the last reconciliation of the service ([TG-INGEST-3]), and `issued` and `verified` are totals since the origin of the registry.
 
   | Signal | Direction |
   | --- | --- |
@@ -555,6 +562,7 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
   | `slashCount` of that deposit | Lowers |
   | `barred` of that deposit | Lowers |
   | For an ecosystem or a schema: the number of accreditations under it whose `accreditationState` is `ACTIVE` | Raises, less than proportionally |
+  | `issued` and `verified` of the service, of the ecosystem or of the schema the hit is; for a service endpoint, of the service that exposes it | Raises, less than proportionally |
 
 - [TG-FCT-7] **Answer.**
 
@@ -587,8 +595,9 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
   | `corporation` | `id`, and `tu`, `slashCount`, `barred`, `excluded` of its trust deposit, each `null` when the corporation has none or is not yet a node | Never |
   | `endpoints` | `id`, `type`, `serviceEndpoint` of each of its service endpoints | `[]` |
   | `ecosystems` | Each ecosystem it identifies: `id`, `archived`, and `schemas`, each with `id`, `title`, `ecsKind`, `archived` | `[]` |
-  | `accreditations` | `total`, `byRole` (role to number) and `entries`, each with `id`, `role`, `schemaId`, `schemaTitle`, `ecosystemId`, of its accreditations whose `accreditationState` is `ACTIVE` | `total` `0` |
+  | `accreditations` | `total`, `byRole` (role to number) and `entries`, each with `id`, `role`, `schemaId`, `schemaTitle`, `ecosystemId`, `issued`, `verified`, of its accreditations whose `accreditationState` is `ACTIVE` | `total` `0` |
   | `credentials` | `total` and `entries`, each with `id`, `schemaId`, `schemaTitle`, `ecosystemId`, `issuerVsId`, `trusted`, `claims`, of the credentials it presents that are not essential | `total` `0` |
+  | `statistics` | `issued`, `verified` of the service | Never |
 
   Groups of the other surfaces. `serviceCard` is a service as a card: `vsId`, `did`, `trusted`, and the `service` and `controller` groups above.
 
@@ -597,6 +606,7 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
   | `Ecosystem` | `serviceCard` | The service that identifies it | Never |
   | `Ecosystem` | `corporation` | As the group of the same name above, for the corporation that controls it | Never |
   | `Ecosystem` | `accreditations` | `total` and `byRole` of the accreditations under its schemas whose `accreditationState` is `ACTIVE` | `total` `0` |
+  | `Ecosystem` | `statistics` | `issued`, `verified` of the ecosystem | Never |
   | `Ecosystem` | `governance` | Its `governanceFramework` ([TG-MODEL-5]) | `null` |
   | `Ecosystem` | `schemas` | Each of its schemas: `id`, `title`, `ecsKind`, `archived` | `[]` |
   | `Corporation` | `serviceCard` | The service that identifies it | Never |
@@ -608,6 +618,7 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
   | `CredentialSchema` | `declaration` | `subjectKind`, `presentationMode`, `credentialFormat`, `credentialAnchoring`, `issuerOnboardingMode`, `verifierOnboardingMode`, `holderOnboardingMode` | Never |
   | `CredentialSchema` | `ecosystem` | `id`, `archived` of the ecosystem that owns it | Never |
   | `CredentialSchema` | `accreditations` | `total` and `byRole` of the accreditations under it whose `accreditationState` is `ACTIVE` | `total` `0` |
+  | `CredentialSchema` | `statistics` | `issued`, `verified` of the schema | Never |
   | `CredentialSchema` | `jsonSchema` | The stored JSON Schema, as a string | Never |
   | `ServiceEndpoint` | `serviceCard` | The service that exposes it | Never |
 
@@ -615,10 +626,10 @@ The indexer keeps, for each service, its own evaluation, and re-evaluates no ser
 
   | Surface | Default groups | Other groups |
   | --- | --- | --- |
-  | `VerifiableService` | `service`, `controller`, `corporation`, `endpoints` | `ecosystems`, `accreditations`, `credentials` |
-  | `Ecosystem` | `serviceCard`, `corporation`, `accreditations` | `governance`, `schemas` |
+  | `VerifiableService` | `service`, `controller`, `corporation`, `endpoints` | `ecosystems`, `accreditations`, `credentials`, `statistics` |
+  | `Ecosystem` | `serviceCard`, `corporation`, `accreditations`, `statistics` | `governance`, `schemas` |
   | `Corporation` | `serviceCard`, `trustDeposit` | `governance`, `ecosystems`, `services` |
-  | `CredentialSchema` | `schema`, `declaration`, `ecosystem` | `accreditations`, `jsonSchema` |
+  | `CredentialSchema` | `schema`, `declaration`, `ecosystem` | `accreditations`, `statistics`, `jsonSchema` |
   | `ServiceEndpoint` | `serviceCard` | |
 
 - [TG-FCT-10] **Untrusted content.** The claims of a credential, the names, the descriptions, the logo and avatar addresses and the service endpoints the graph returns are written by the parties that publish them. The graph returns them verbatim and vouches for none. A client MUST treat them as untrusted content.
