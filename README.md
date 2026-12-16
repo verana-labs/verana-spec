@@ -50,8 +50,9 @@ The `playground/` directory is unversioned: it specifies the [Verana Playground]
 | ---------------- | ------------------------------------------------------------------- | ------ |
 | Verana Frontend  | [`v5/verana-frontend/spec.md`](./v5/verana-frontend/spec.md)         | Draft  |
 | Verifiable Service Hosting Provider | [`v5/hosting-provider/spec.md`](./v5/hosting-provider/spec.md) | Draft |
+| VS Agent | [`v5/vs-agent/spec.md`](./v5/vs-agent/spec.md), guide: [`v5/vs-agent/guide.md`](./v5/vs-agent/guide.md) | Draft |
 
-The v5 specifications of the other components are in preparation; the v5 frontend specification states what it requires from the indexer and from a Verifiable Service until they exist. [`v5/vs-agent/feature-list.md`](./v5/vs-agent/feature-list.md) is the working list of what the VS Agent v5 has to provide, [`v5/vs-agent/spec-inputs.md`](./v5/vs-agent/spec-inputs.md) gathers the inputs for its specification, and [`v5/vs-agent/frontend-operations.md`](./v5/vs-agent/frontend-operations.md) lists the operations a frontend uses to manage a wallet.
+The v5 specifications of the other components are in preparation; the v5 frontend specification states what it requires from the indexer until it exists. [`v5/vs-agent/feature-list.md`](./v5/vs-agent/feature-list.md) is the working list of what the VS Agent v5 has to provide, [`v5/vs-agent/spec-inputs.md`](./v5/vs-agent/spec-inputs.md) gathers the inputs for its specification, and [`v5/vs-agent/frontend-operations.md`](./v5/vs-agent/frontend-operations.md) lists the operations a frontend uses to manage a wallet.
 
 ### Playground
 
@@ -80,7 +81,7 @@ The major version of a component release is the generation that it implements.
 Components of the same generation work together. From `5.0.0`, these interfaces stay compatible for the whole generation:
 
 - the Verana Indexer API
-- the VT Flow Protocol
+- the VT Flow Protocol (from v5, the [DIDComm v2 binding of the Verifiable Trust Protocol](https://github.com/verana-labs/verifiable-trust-spec/blob/main/bindings/didcomm-v2/spec.md), vt-flow 2.0, published in the verifiable-trust-spec repository)
 - the authentication and flow management methods of the VS Agent Administration API
 - the Verifiable Service Hosting Provider API
 
