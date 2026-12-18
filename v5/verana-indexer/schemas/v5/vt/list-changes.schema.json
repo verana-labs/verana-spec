@@ -21,7 +21,7 @@
     },
     "corporationId": {
       "$ref": "subscribe.schema.json#/$defs/Id",
-      "description": "As `corporationId` of the `subscribe` message; with `dids`, the intersection."
+      "description": "As `corporationId` of the `subscribe` message, combined with `dids` and `vsAccounts` as there."
     },
     "vsAccounts": {
       "type": "array",
