@@ -16,7 +16,7 @@ What the agent does not do, in any shape: sign a provider descriptor, hold a del
 
 ## 2. A tenant from preparation to closing
 
-1. **Prepare.** The provider calls `PUT /v5/tenants/{tenantId}` with the Corporation and the host label. The agent creates `did:webvh:...:<name>.<domain>`, its keys and, if the Corporation has none in this installation, a VS account. It answers `preparing`, then emits `tenant.prepared` with the DID and the account. Nothing is written on the registry.
+1. **Prepare.** The provider calls `PUT /v5/tenants/{tenantId}` with the Corporation and the host label, or with a host of the customer. The agent creates `did:webvh:...:<name>.<domain>`, or `did:webvh:...:<host>`, its keys and, if the Corporation has none in this installation, a VS account. It answers `preparing`, then emits `tenant.prepared` with the DID and the account. Nothing is written on the registry.
 2. **Register.** The Corporation registers the service entry itself, from the frontend, with the DID and the VS account the provider shows it. The agent plays no part.
 3. **Activate.** The provider sees the entry on the registry and calls `/activate` with the `vsId` and its provider entry. The agent checks the entry against the registry, publishes the DID Document with the `HostingProvider` entry and starts serving. The tenant has no Service credential yet: `getService` says `blocked: CLAIMS`.
 4. **Configure.** A member of the Corporation signs in at the address of the tenant and sets the claims of the Service credential. The agent issues the credential to itself, records the issuance with the VS account, publishes it and sends Trigger Resolver. If the Corporation has not accepted the governance framework of the Service schema, the record blocks with `EGF_ACCEPTANCE`; the frontend offers the acceptance; the agent retries when it reads it.
@@ -115,13 +115,13 @@ When the holder accepts, the agent records the issuance with the VS account (`is
 
 | v4 | v5 |
 |---|---|
-| One identifier per installation, `PUBLIC_API_BASE_URL` | One identifier per tenant, on its own host ([VSA-PUB-HOST]) |
+| One identifier per installation, `PUBLIC_API_BASE_URL` | One identifier per tenant, on its own host ([VSA-PUB-HOST]): a label under the domain of the installation, or a host of the customer ([VSA-TEN-OPS-10]) |
 | `VERANA_CORPORATION_ID`, an account from a mnemonic, `vs_operator` | A Corporation per tenant read from the registry; a VS account per Corporation created by the agent ([VSA-OVR-TEN]) |
 | `ADMIN_API_AUTH_MODE`, `AGENT_MODE` | Sign-in settings per tenant ([VSA-ADM-SET-2]); the policy of a tenant ([VSA-ADM-SET-4]) |
-| Admin API `/v2`, scopes `auth`, `agent`, `didcomm`, `openid4vc`, `anoncreds`, `vt` | Administration interface `/v5` for people and systems ([VSA-ADM]); the application scopes under `/v5/tenants/{tenantId}/` ([VSA-APP]); the `vt` scope replaced by flows and tasks |
+| Admin API `/v2`, scopes `auth`, `agent`, `didcomm`, `openid4vc`, `anoncreds`, `vt` | Administration interface `/v5` for people and systems ([VSA-ADM]); the application interface under `/v5/tenants/{tenantId}/` ([VSA-APP]), method by method in section 11; the `vt` scope replaced by flows and tasks |
 | Flows keyed by `participantSessionId`; `sendOobLink`, `validateFlow`, `rejectFlow`, `editCredentialClaims` | Flows keyed by `flowId`, with tasks; `validate`, `refuse`, `request-information`, `offer` as actions ([VSA-ADM-TASK-6]) |
 | Error envelope `error.code`, `error.message` | Problem details, `urn:verana:vsa:error:` ([VSA-ADM-CONV-4]) |
-| Events webhook `{scope}.{module}.{event}` | Events read after a position, optional stream ([VSA-ADM-REC]); webhook per tenant ([VSA-APP-4]) |
+| Events webhook `{scope}.{module}.{event}` | Events read after a position, optional stream ([VSA-ADM-REC]); webhook per tenant ([VSA-APP-EVT-2]) |
 | vt-flow 1.0 over DIDComm v1 and v2 | The DIDComm v2 binding only ([VSA-CHAN]) |
 | Transactions sent as they come | One queue per VS account, pre-checks, blocked reasons ([VSA-VPR]) |
 | Bootstrap creates the identifier | Tenants prepared and activated ([VSA-TEN], [VSA-LIFE]) |
@@ -146,3 +146,166 @@ A platform that speaks the runtime contract to its cells adapts the names in its
 - **Separate normative text.** The specification carries no example and no rationale. This document carries both, so the specification stays short.
 - **Conventions by reference.** The administration interface reuses the conventions of the hosting provider interface, so one client library serves both and an implementer learns one set of rules.
 - **The frontend binds to the agent.** The frontend specification states operations without paths. The agent specification gives them names and paths; the frontend adopts them without a change of behavior.
+
+## 10. How the agent reads the registry
+
+- **One call before each message.** The agent asks the indexer with Check VS Account Message ([VSA-VPR-PRE-1]). The answer gives the reason of a block, the fees and the debit. The agent computes no fee.
+- **An exchange without a record.** When the check answers `transaction_required` `false`, the agent sends no message, and the flow shows the record step as `SKIPPED` ([VSA-VPR-PRE-5]).
+- **Two streams.** The change stream gives the identifiers, the terms of the service entry, the bars and the accreditations. The events give the groups, the delegates, the acceptances of an ecosystem framework and the exchange records ([VSA-VPR-READ-1]).
+- **Selection by VS account.** A new tenant on a VS account that the installation already holds needs no new subscription. The agent selects by its identifier a tenant whose service entry names none of its VS accounts.
+- **No notice for a date.** The indexer does not report an accreditation that ends, or a transition window that closes. The agent holds each date and compares it with its clock ([VSA-VPR-READ-5]).
+- **No notice for a balance.** No stream reports the balance of an account. A flow blocked with `FUNDS` or `FEES` proceeds at a retry, at most 10 minutes later ([VSA-ADM-BLOCK-2]).
+- **A transaction that the indexer does not know.** The agent sets a timeout height on each transaction. The answer `UNKNOWN` at or above that height means that the transaction is lost, and the agent sends its messages again ([VSA-VPR-TX-4]).
+- **Several messages in one transaction.** The check answers for one message. The agent adds the debits of the messages itself. After a failure, it sends each message alone, so that one message blocks only its own flow ([VSA-VPR-TX-8]).
+- **The node.** The agent reads the account number, the sequence and the gas estimate from the node, because the indexer does not serve them ([VSA-VPR-TX-7]).
+
+## 11. The v4 methods of the application, one by one
+
+The v4 Administration API had 64 methods in the scopes `agent`, `didcomm`, `openid4vc` and `anoncreds`. This section gives the decision for each one: 20 are kept, 11 are changed, 33 are removed.
+
+A method that is kept has the same body and the same answer, with three differences. Its path starts with `/v5/tenants/{tenantId}`. It names a peer by `channelId`, not by `connectionId`. It follows the conventions and the errors of the administration interface.
+
+Three reasons explain the decisions:
+
+- **One channel for each peer, on DIDComm v2 only.** A connection of v4 becomes a channel. The sub-connection has no equivalent.
+- **One protocol for each exchange.** The Verifiable Trust Protocol carries each issuance and each presentation, with a service or with a user agent. A flow and its tasks replace the methods that drove Issue Credential 2.0 and Present Proof 2.0 step by step.
+- **The agent manages what it can manage.** It creates credential definitions, revocation registries and status lists, and it finds the credential to revoke from its id.
+
+### Scope `agent`
+
+| v4 method | Decision | In v5 |
+|---|---|---|
+| `getAgentInfo` | Changed | `getService` under the application prefix, and the public descriptor ([VSA-ADM-WAL-1], [VSA-ADM-DESC-1]) |
+| `getLiveness` | Changed | `GET /v5/health/live` on each internal listener, for the installation ([VSA-OBS-4]) |
+| `getReadiness` | Changed | `GET /v5/health/ready` ([VSA-OBS-4]) |
+
+### Scope `didcomm`
+
+| v4 method | Decision | In v5 |
+|---|---|---|
+| `listProtocols` | Kept | [VSA-APP-MOD-2] |
+| `listConnections`, `getConnection` | Changed | `listChannels`, `getChannel`: one channel for each peer, with the result of the peer verification ([VSA-APP-CHAN-2]) |
+| `terminateConnection` | Changed | `terminateChannel` ([VSA-APP-CHAN-3]) |
+| `deleteConnection` | Changed | `deleteChannel`, refused while a flow of the channel is open ([VSA-APP-CHAN-4]) |
+| `createInvitation` | Changed | `createInvitation` for a standalone invitation; `referPeer` for a referral; no sub-connection ([VSA-APP-INV-2], [VSA-APP-INV-4]) |
+| `listInvitations`, `getInvitation`, `deleteInvitation` | Kept | [VSA-APP-INV-3] |
+| `sendBasicMessage`, `listBasicMessages` | Kept | [VSA-APP-MOD-3], [VSA-APP-MOD-4] |
+| `sendReceipts`, `sendReactions` | Kept | [VSA-APP-MOD-3] |
+| `sendProfile`, `requestProfile` | Kept | [VSA-APP-MOD-3], [VSA-APP-MOD-6] |
+| `shareMedia` | Kept | [VSA-APP-MOD-3], [VSA-APP-MOD-5] |
+| `offerCall`, `acceptCall`, `rejectCall`, `endCall` | Kept | [VSA-APP-MOD-3] |
+| `sendMenu`, `sendQuestion` | Kept | [VSA-APP-MOD-3] |
+| `requestMrz`, `requestEmrtdData` | Kept | [VSA-APP-MOD-3], [VSA-APP-MOD-7] |
+| `createPresentationRequest` | Removed | `requestPresentation`, with a channel, an invitation or a DID as the peer ([VSA-APP-FLOW-1]) |
+| `acceptPresentationRequest` | Removed | The action `approve` of the task `PRESENTATION_APPROVAL` ([VSA-ADM-TASK-6]) |
+| `acceptPresentation` | Removed | The agent verifies the presentation and ends the flow itself ([VSA-VTI-PRES-1]) |
+| `declinePresentationExchange` | Removed | The action `decline` of the task, or `abandonFlow` ([VSA-ADM-FLOW-14]) |
+| `listPresentations`, `getPresentation` | Removed | `listFlows`, `getFlow`, and the presentations made and received ([VSA-ADM-PRES]) |
+| `deletePresentation` | Removed | None: the agent keeps a flow for the life of the tenant ([VSA-DATA-2]) |
+| `createCredentialOffer` | Removed | `offerCredential`, with a channel, an invitation or a DID as the peer ([VSA-APP-FLOW-1]) |
+| `acceptCredentialOffer` | Removed | The action `accept` of the task `ISSUANCE_OFFER`, or the policy of the tenant ([VSA-ADM-SET-4]) |
+| `acceptCredentialRequest` | Removed | The agent records and delivers the credential itself after the offer ([VSA-VTI-ISS-1]) |
+| `acceptCredential` | Removed | The agent checks and stores the credential itself ([VSA-VTI-ISS-2]) |
+| `declineCredentialExchange` | Removed | The action `decline` of the task, or `abandonFlow` |
+| `listCredentialExchanges`, `getCredentialExchange` | Removed | `listFlows`, `getFlow`, and the credentials held and issued ([VSA-ADM-WAL], [VSA-ADM-ISSUED]) |
+| `deleteCredentialExchange` | Removed | None |
+
+### Scope `openid4vc`
+
+| v4 method | Decision | In v5 |
+|---|---|---|
+| `createCredentialOffer` | Changed | `offerCredential` with the peer form `wallet`. The flow carries the offer URI in `link` ([VSA-APP-FLOW-4]) |
+| `listCredentialExchanges`, `getCredentialExchange` | Removed | `listFlows`, `getFlow` |
+| `deleteCredentialExchange` | Removed | None |
+| `createPresentationRequest` | Changed | `requestPresentation` with the peer form `wallet`. The request is signed, has the identifier of the tenant as client identifier, and carries one DCQL query ([VSA-VTI-OID-4]). `claims[]` selects the claims ([VSA-ADM-FLOW-9]) |
+| `listPresentations`, `getPresentation` | Removed | `listFlows`, `getFlow`, and `getPresentationReceived` with its `checks` ([VSA-ADM-PRES-4]) |
+| `deletePresentation` | Removed | None |
+| `listSigningCertificates` | Removed | None: the verifier is identified by its DID, not by a certificate |
+| `listStatusLists`, `createStatusList`, `deleteStatusList` | Removed | None: the agent creates and fills the status lists ([VSA-PUB-VT-4]) |
+| `revokeCredential` | Removed | `revokeIssuedCredential`, by the id of the credential ([VSA-ADM-ISSUED-3]) |
+
+### Scope `anoncreds`
+
+| v4 method | Decision | In v5 |
+|---|---|---|
+| `listCredentialDefinitions` | Kept | [VSA-APP-AC-2] |
+| `createCredentialDefinition` | Changed | By `schemaId`. It returns the one definition of the tenant for the schema, and creates it if necessary ([VSA-APP-AC-3]) |
+| `deleteCredentialDefinition` | Removed | None: the agent serves a definition while a credential refers to it ([VSA-PUB-AC-3]) |
+| `exportCredentialDefinition`, `importCredentialDefinition` | Removed | None: no call returns a private key ([VSA-SEC-1]) |
+| `listRevocationRegistries`, `createRevocationRegistry`, `deleteRevocationRegistry` | Removed | None: the agent manages the registries ([VSA-APP-AC-1]) |
+| `revokeCredential` | Removed | `revokeIssuedCredential` ([VSA-ADM-ISSUED-3]) |
+
+Two methods are new. `queryFeatures` replaces the feature queries that the configuration of v4 named. `abandonFlow` ends a flow that the tenant started.
+
+The event `vpr.notification` of v4 is not carried over. An application that needs the transactions of the registry reads them from the indexer.
+
+## 12. Deployment
+
+This section shows one way to deploy an installation. It adds no rule to the specification.
+
+### 12.1 The listeners
+
+| Listener | Set by | Who reaches it | What it serves |
+|---|---|---|---|
+| Public | The platform | The internet, through the edge | The public surface and the administration interface of each tenant |
+| Tenant management | `TENANCY_LISTEN` | The control plane only | [VSA-TEN], health |
+| Application | `APP_LISTEN` | The applications of the tenants | [VSA-APP], health |
+| Metrics | `METRICS_LISTEN` | The monitoring system | The counters of [VSA-OBS-2], health |
+
+Only the public listener is open to the internet. The agent refuses a request on an internal listener whose `Host` is the host of a tenant ([VSA-SEC-5]).
+
+### 12.2 One ingress for all tenants
+
+A tenant is not an ingress. It is a host name that the agent knows.
+
+```
+*.svc.example        one wildcard DNS record, one wildcard certificate
+      |
+    edge             one catch-all rule; it keeps the Host header
+      |
+    agent            finds the tenant from the Host header [VSA-PUB-HOST-1]
+```
+
+A new tenant under `TENANT_DOMAIN` needs no change of the infrastructure. The DNS record and the certificate already cover its host.
+
+The edge must permit two types of long connection. The trusted channel can use a `wss` endpoint ([VSA-PUB-DIDCOMM-1]). The event stream is a `GET` that stays open ([VSA-ADM-REC-4]): for it, the edge must not buffer the answer, and its idle limit must be longer than the interval of the comment lines.
+
+### 12.3 A host of the customer
+
+A customer can use its own domain, for example `agent.customer.example` ([VSA-TEN-OPS-10]). There is still one ingress. The additions are a DNS record of the customer and one certificate for each host.
+
+1. The customer points the host to the edge. A subdomain uses a CNAME record. An apex domain needs an ALIAS record, or the addresses of the edge.
+2. The platform makes sure that the customer controls the host, for example with a TXT record. The agent does not do this check.
+3. The platform calls `prepareTenant` with `host`.
+4. The edge gets a certificate for the host with ACME at the first connection. Before it asks for the certificate, it calls `GET /v5/hosts/{host}` on the agent ([VSA-TEN-OPS-11]). It continues only on the answer `200`. Thus nobody can make the edge ask for certificates of hosts that are not tenants.
+5. The catch-all rule of the edge sends the request to the agent, as for each other tenant.
+
+Software that issues certificates on demand has such a question to a backend. A hosted service for customer host names is an alternative. In Kubernetes, the control plane can also create one certificate object for each host.
+
+The identifier contains the host. A later change of host is an identifier rotation ([VSA-LIFE-TEN-5]). A host of the customer does not make the identifier portable: the export of a tenant contains no key ([VSA-TEN-OPS-6]).
+
+### 12.4 Several installations
+
+A hosting platform can operate several installations as cells. A router in front of the cells holds the map from a host to its cell. The cells can then share one `TENANT_DOMAIN`. Without such a map, each cell needs its own domain.
+
+The same router suspends a hosted service. It closes each path of the tenant except the open paths that the installation states ([VSA-PUB-OPEN-1]). The agent is not told.
+
+### 12.5 Several replicas
+
+The specification states the behavior of an installation, not its processes. If several replicas of the agent share one store, the implementation must keep three things single:
+
+- **The subscriptions to the indexer.** One replica holds them at a time ([VSA-VPR-READ-1]). The others get the changes from the store.
+- **The sender of each VS account.** Two senders on one account use the same sequence, and one transaction fails ([VSA-VPR-TX-3]).
+- **Each open connection.** A `wss` channel or an event stream is held by one replica. An event must go to the replica that holds the connection.
+
+A leader election or a dedicated worker process gives these properties.
+
+### 12.6 The application of a tenant
+
+The application listener is never open to the internet.
+
+- **One service.** The application is on the same private network as the agent. An application key is optional ([VSA-APP-CONV-2]).
+- **Many tenants, application in the network of the installation.** The application calls the listener with the key of its tenant. A member of the Corporation creates the key in the settings ([VSA-ADM-SET-8]).
+- **Many tenants, application of a customer outside.** The platform puts a gateway with TLS in front of the application listener, on a host that is not the host of a tenant. The gateway sends `/v5/tenants/{tenantId}/` to the agent. The key authenticates the application to the agent, so the gateway does not need its own accounts.
+
+The webhook goes in the other direction: the agent calls the URL of the application. In an installation with many tenants, the agent refuses a URL that resolves to a private address ([VSA-SEC-6]).
