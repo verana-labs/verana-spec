@@ -83,6 +83,8 @@ Per [[VS-CONN-VS]][vt-spec-conn-vs], both parties **MUST** verify the peer is a 
 
 On check failure, the failing party **MUST** terminate the session with `problem-report` code `vt-flow.not-a-verifiable-service` (Flow State transitions to `ERROR`).
 
+A check that the Validator cannot complete, because a read of the indexer or of its own storage fails, is not a check failure. The Validator **MUST NOT** act on the message, **MUST** answer with `problem-report` code `vt-flow.internal-error` and `who_retries` `you`, and **MUST NOT** move a flow to `ERROR`, so that the Applicant can send the message again.
+
 Implementations MAY cache VS-CONN-VS results to avoid redundant trust resolution if the result was obtained recently.
 
 The DIDComm-version-specific binding mechanism (e.g., DID Exchange Request DID under v1, `from_prior` header under v2) is independent of vt-flow itself and is not normative for this protocol. Under DIDComm v1, a Validator MAY perform the VS-CONN-VS check earlier (before sending the DID Exchange response) as an optimisation to avoid establishing a connection that will be terminated immediately.
