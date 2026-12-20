@@ -84,7 +84,7 @@ How the service looks to others (its trust state, the identity resolved for it) 
 
 A request the service refused because the requester was not authorized is an entry of `listPresentationsMade`, with that outcome: the holder sees who asked, also when nothing was disclosed.
 
-**Related to [verifiable-trust-spec#88](https://github.com/verana-labs/verifiable-trust-spec/pull/88), which is not merged.** Two things in sections 5 and 6 follow the rules of that pull request: the check that the issuer is a Verifiable Service when a presentation is received (`getPresentationReceived`), and the state "not valid while its issuer does not resolve as a Verifiable Service" (`listCredentials`, `listPresentationsReceived`). Under those rules every issuer is verified as a Verifiable Service at the time of the evaluation ([TR-6]), and a credential is not valid for as long as its issuer does not resolve as one ([TR-5]): it is valid again when the issuer does, and nothing is issued again. Both follow the pull request if it changes.
+Two things in sections 5 and 6 follow the rule that every issuer is verified as a Verifiable Service at the time of the evaluation ([TR-6]): the check that the issuer is a Verifiable Service when a presentation is received (`getPresentationReceived`), and the state "not valid while its issuer does not resolve as a Verifiable Service" (`listCredentials`, `listPresentationsReceived`). A credential in that state is valid again when its issuer resolves as a Verifiable Service, and nothing is issued again.
 
 ## 7. The credentials the service issued
 
