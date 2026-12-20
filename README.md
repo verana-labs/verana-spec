@@ -48,6 +48,7 @@ The `playground/` directory is unversioned: it specifies the [Verana Playground]
 
 | Component        | Spec                                                                | Status |
 | ---------------- | ------------------------------------------------------------------- | ------ |
+| Verana Indexer   | [`v5/verana-indexer/spec.md`](./v5/verana-indexer/spec.md)           | Draft  |
 | Verana Frontend  | [`v5/verana-frontend/spec.md`](./v5/verana-frontend/spec.md)         | Draft  |
 | Verifiable Service Hosting Provider | [`v5/hosting-provider/spec.md`](./v5/hosting-provider/spec.md) | Draft |
 
