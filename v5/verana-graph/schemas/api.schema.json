@@ -47,18 +47,22 @@
       ]
     },
     "AccreditationState": {
-      "description": "The state of a live accreditation, as the indexer derives it.",
+      "description": "The state of an accreditation, as the indexer derives it.",
       "enum": [
         "PENDING",
         "FUTURE",
         "ACTIVE",
         "BARRED",
-        "EXPIRED"
+        "REVOKED",
+        "SLASHED",
+        "EXPIRED",
+        "WITHDRAWN",
+        "GENESIS_REMOVED"
       ]
     },
     "Failure": {
       "type": "object",
-      "description": "Why a service or a credential is not trusted ([TG-TRUST-5]).",
+      "description": "Why a service or a credential is not trusted ([TG-TRUST-7]).",
       "required": [
         "rule",
         "code"
@@ -94,7 +98,7 @@
         },
         "trusted": {
           "type": "boolean",
-          "description": "[TG-TRUST-4]."
+          "description": "[TG-TRUST-6]."
         },
         "serviceName": {
           "anyOf": [
@@ -203,7 +207,7 @@
         },
         "trusted": {
           "type": "boolean",
-          "description": "[TG-TRUST-5]."
+          "description": "[TG-TRUST-7]."
         },
         "failure": {
           "anyOf": [
@@ -2180,7 +2184,7 @@
         },
         "trusted": {
           "type": "boolean",
-          "description": "[TG-TRUST-4]."
+          "description": "[TG-TRUST-6]."
         },
         "isCorporation": {
           "type": "boolean",
@@ -2672,7 +2676,7 @@
                   },
                   "trusted": {
                     "type": "boolean",
-                    "description": "[TG-TRUST-5]."
+                    "description": "[TG-TRUST-7]."
                   },
                   "claims": {
                     "type": "object"
@@ -2736,7 +2740,7 @@
             },
             "trusted": {
               "type": "boolean",
-              "description": "[TG-TRUST-4]."
+              "description": "[TG-TRUST-6]."
             },
             "service": {
               "anyOf": [
@@ -3135,7 +3139,7 @@
             },
             "trusted": {
               "type": "boolean",
-              "description": "[TG-TRUST-4]."
+              "description": "[TG-TRUST-6]."
             },
             "service": {
               "anyOf": [
@@ -3487,7 +3491,7 @@
                   },
                   "trusted": {
                     "type": "boolean",
-                    "description": "[TG-TRUST-4]."
+                    "description": "[TG-TRUST-6]."
                   }
                 }
               }
@@ -3711,7 +3715,7 @@
             },
             "trusted": {
               "type": "boolean",
-              "description": "[TG-TRUST-4]."
+              "description": "[TG-TRUST-6]."
             },
             "service": {
               "anyOf": [

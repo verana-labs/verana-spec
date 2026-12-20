@@ -35,7 +35,7 @@ const ESSENTIAL = ['SERVICE', 'ORGANIZATION', 'PERSONA'];
 const ECS_KINDS = [...ESSENTIAL, 'USER_AGENT', 'BADGE'];
 const CONTROLLER_KINDS = ['ORGANIZATION', 'PERSONA'];
 const ROLES = ['ECOSYSTEM', 'ISSUER_GRANTOR', 'ISSUER', 'VERIFIER_GRANTOR', 'VERIFIER', 'HOLDER'];
-const STATES = ['PENDING', 'FUTURE', 'ACTIVE', 'BARRED', 'EXPIRED'];
+const STATES = ['PENDING', 'FUTURE', 'ACTIVE', 'BARRED', 'REVOKED', 'SLASHED', 'EXPIRED', 'WITHDRAWN', 'GENESIS_REMOVED'];
 const NODE_TYPES = ['VerifiableService', 'Corporation', 'Ecosystem', 'CredentialSchema', 'Credential', 'Participation', 'Accreditation', 'ServiceEndpoint'];
 const SURFACES = ['VerifiableService', 'Ecosystem', 'Corporation', 'CredentialSchema', 'ServiceEndpoint'];
 const QUERIES = ['A2', 'A5', 'A6', 'A8', 'B1', 'F1', 'G1'];
@@ -95,7 +95,7 @@ const corporationGroup = sent('A corporation and its trust deposit ([TG-FCT-10])
 const serviceCard = sent('A service as a card ([TG-FCT-10]).', {
   vsId: id,
   did: ref('Did'),
-  trusted: bool('[TG-TRUST-4].'),
+  trusted: bool('[TG-TRUST-6].'),
   service: serviceGroup,
   controller: controllerGroup,
 });
@@ -143,13 +143,13 @@ const defs = {
   Did: str('A DID, or the identifier of an entry that is not a DID.', { minLength: 1, maxLength: 2048 }),
   EcsKind: { description: 'The essential schema of [ECS-EC] a schema is.', enum: ECS_KINDS },
   Role: { description: 'The role of an accreditation.', enum: ROLES },
-  AccreditationState: { description: 'The state of a live accreditation, as the indexer derives it.', enum: STATES },
-  Failure: sent('Why a service or a credential is not trusted ([TG-TRUST-5]).', { rule: str('The rule that does not hold.'), code: str('The code of the failure.') }),
+  AccreditationState: { description: 'The state of an accreditation, as the indexer derives it.', enum: STATES },
+  Failure: sent('Why a service or a credential is not trusted ([TG-TRUST-7]).', { rule: str('The rule that does not hold.'), code: str('The code of the failure.') }),
 
   ServiceRef: sent('A service ([TG-QRY-3]).', {
     vsId: id,
     did: ref('Did'),
-    trusted: bool('[TG-TRUST-4].'),
+    trusted: bool('[TG-TRUST-6].'),
     serviceName: nullable(str('`name` of its Service credential.')),
     controllerName: nullable(str('Organization `legalName`, or Persona `name`, of its identity credential.')),
     controllerKind: nullable({ enum: CONTROLLER_KINDS }),
@@ -160,7 +160,7 @@ const defs = {
     schemaId: nullable(id),
     issuedAtTime: nullable(time),
     expiresAtTime: nullable(time),
-    trusted: bool('[TG-TRUST-5].'),
+    trusted: bool('[TG-TRUST-7].'),
     failure: nullable(ref('Failure')),
   }),
   CorporationRef: sent('A corporation ([TG-QRY-3]).', { id, service: serviceRef }),
@@ -303,7 +303,7 @@ const defs = {
   VerifiableServiceSnippet: snippet('VerifiableService', 'The snippet of a service ([TG-FCT-10]).', {
     vsId: id,
     did: ref('Did'),
-    trusted: bool('[TG-TRUST-4].'),
+    trusted: bool('[TG-TRUST-6].'),
     isCorporation: bool('It identifies a corporation.'),
     isEcosystem: bool('It identifies at least one ecosystem.'),
   }, {
@@ -325,7 +325,7 @@ const defs = {
         schemaTitle: nullable({ type: 'string' }),
         ecosystemId: nullable(id),
         issuerVsId: nullable(id),
-        trusted: bool('[TG-TRUST-5].'),
+        trusted: bool('[TG-TRUST-7].'),
         claims: { type: 'object' },
       })),
     }),
@@ -344,7 +344,7 @@ const defs = {
     trustDeposit: sent('Its account and its trust deposit.', { policyAddress: str('Its account.'), ...depositFields }),
     governance,
     ecosystems: sent('The ecosystems it controls.', { total: num('Their number.'), entries: arr(sent('An ecosystem.', { id, archived: bool('Archived.') })) }),
-    services: sent('The services it owns.', { total: num('Their number.'), entries: arr(sent('A service.', { vsId: id, did: ref('Did'), trusted: bool('[TG-TRUST-4].') })) }),
+    services: sent('The services it owns.', { total: num('Their number.'), entries: arr(sent('A service.', { vsId: id, did: ref('Did'), trusted: bool('[TG-TRUST-6].') })) }),
   }),
   CredentialSchemaSnippet: snippet('CredentialSchema', 'The snippet of a credential schema ([TG-FCT-10]).', { id, archived: bool('Archived.') }, {
     schema: sent('What the schema is.', {
