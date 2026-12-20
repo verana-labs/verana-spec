@@ -19,7 +19,7 @@ The [Verana Frontend v5 Specification](../verana-frontend/spec.md) was written b
 | 4 | Verana Frontend v5 | [`../verana-frontend/spec.md`](../verana-frontend/spec.md): [VFE-CON], [VFE-OBS], [VFE-PROV-8], [VFE-SEC] | The flows, the tasks, the blocked states and the descriptor a person sees: section 5.1 |
 | 5 | Release policy | [`README`](../../README.md), Versioning | `/v5` paths, release numbers, which methods stay compatible for the generation (A20) |
 | 6 | VS Agent v4 and VT Flow Protocol v4 | [`../../v4/vs-agent/spec.md`](../../v4/vs-agent/spec.md), [`../../v4/vt-flow-protocol/spec.md`](../../v4/vt-flow-protocol/spec.md) | The starting point: section 7 |
-| 7 | Verana Indexer v5 (draft) | pull request 144 of this repository | What the agent reads from the registry: section 8 |
+| 7 | Verana Indexer v5 (draft) | [`../verana-indexer/spec.md`](../verana-indexer/spec.md) | What the agent reads from the registry: section 8 |
 | 8 | Feature list | [`feature-list.md`](feature-list.md) | The features, with the decisions taken and their dates |
 | 9 | Operations for a frontend | [`frontend-operations.md`](frontend-operations.md) | Every operation a frontend uses to manage a wallet: flows, tasks, documents, credentials, presentations, configuration; who may call each; the screens they serve |
 

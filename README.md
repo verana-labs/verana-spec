@@ -52,7 +52,7 @@ The `playground/` directory is unversioned: it specifies the [Verana Playground]
 | Verana Frontend  | [`v5/verana-frontend/spec.md`](./v5/verana-frontend/spec.md)         | Draft  |
 | Verifiable Service Hosting Provider | [`v5/hosting-provider/spec.md`](./v5/hosting-provider/spec.md) | Draft |
 
-The v5 specifications of the other components are in preparation; the v5 frontend specification states what it requires from the indexer and from a Verifiable Service until they exist. [`v5/vs-agent/feature-list.md`](./v5/vs-agent/feature-list.md) is the working list of what the VS Agent v5 has to provide, [`v5/vs-agent/spec-inputs.md`](./v5/vs-agent/spec-inputs.md) gathers the inputs for its specification, and [`v5/vs-agent/frontend-operations.md`](./v5/vs-agent/frontend-operations.md) lists the operations a frontend uses to manage a wallet.
+The v5 specifications of the other components are in preparation. The v5 frontend specification states what it requires from a Verifiable Service until the VS Agent v5 specification exists, and what it requires from the indexer, not yet bound to the methods of the Indexer v5 specification. [`v5/vs-agent/feature-list.md`](./v5/vs-agent/feature-list.md) is the working list of what the VS Agent v5 has to provide, [`v5/vs-agent/spec-inputs.md`](./v5/vs-agent/spec-inputs.md) gathers the inputs for its specification, and [`v5/vs-agent/frontend-operations.md`](./v5/vs-agent/frontend-operations.md) lists the operations a frontend uses to manage a wallet.
 
 ### Playground
 
