@@ -513,21 +513,24 @@ The previews of amounts MUST be computed from the live parameters of the chain, 
 
 ### [VFE-TRUST-CLAIMS] Identity Claims
 
-- [VFE-TRUST-CLAIMS-1] The identity shown on cards and headers MUST come from the claims of the essential credentials the resolver returns for the identifier, with the attribute names of the VT spec v5:
+- [VFE-TRUST-CLAIMS-1] The **names** shown on cards and headers (the name of a service, the name of its controller) MUST be the resolved names the indexer returns for the identifier ([VFE-IDX-21]), and a name MUST always be shown with the trust state that the indexer returns beside it ([VFE-TRUST-STATE]). The indexer returns no resolved name when no authorized issuer of an ecosystem of its whitelist stands behind it, for example for a credential whose issuer is not authorized for its schema: the frontend then shows the identifier as the name ([VFE-TRUST-CLAIMS-3]) and MUST NOT take a name from the claims of a credential. The other elements of the identity come from the claims of the essential credentials the resolver returns for the identifier, with the attribute names of the VT spec v5:
 
   | Element shown | Source |
   |---|---|
-  | Service name, description | Service credential `name`, `description` (rendered per `descriptionFormat`) |
+  | Service name | the resolved name of the service |
+  | Service description | Service credential `description` (rendered per `descriptionFormat`) |
   | Service type | Service credential `type` |
   | Service logo | Service credential `logoUri` |
   | Minimum age | Service credential `minimumAgeRequired`, rendered as `18+`, `0+`, … |
   | Terms and privacy links | Service credential `termsAndConditionsUri`, `privacyPolicyUri` |
-  | Organization name, logo | Organization credential `legalName`, `logoUri` |
+  | Organization name | the resolved name of the controller, of kind Organization |
+  | Organization logo | Organization credential `logoUri` |
   | Country flag | Organization credential `legalJurisdiction`: the flag of its first two letters when they are an ISO 3166-1 alpha-2 country code; no flag for the codes that are not a country (an international organization). Persona credential `controllerCountryCode`. |
   | Legal address | Organization credential `legalAddress` (a structured address, rendered on several lines) |
   | Registration | Organization credential `registrationAuthorityId` (with `otherRegistrationAuthorityId` when the register has no code of its own) and `registrationAuthorityEntityId`, then each entry of `otherRegistrations`; `lei` when present |
   | Kind and legal form | Organization credential `entityCategory`, `entityLegalFormCode`, and `otherLegalForm` when it is given |
-  | Persona name, avatar, description | Persona credential `name`, `avatarUri`, `description` (per `descriptionFormat`) |
+  | Persona name | the resolved name of the controller, of kind Persona |
+  | Persona avatar, description | Persona credential `avatarUri`, `description` (per `descriptionFormat`) |
   | Issuer of a credential | the identifier of the issuer, linked to its service page or card |
 
 - [VFE-TRUST-CLAIMS-2] A service is shown by its Service credential and by the identity of its controller: the Organization or the Persona credential presented by the service itself, or by the issuer of its Service credential ([VS-REQ-3], [VS-REQ-4]). A Corporation is shown by the identity resolved for its own identifier.
@@ -1261,7 +1264,7 @@ The previews of amounts MUST be computed from the live parameters of the chain, 
 | [VFE-IDX-18] | Network parameters and state | all module parameters (`GlobalVariables`); the network gas price | `network_gas_price` and `network_gas_price_native` with the epoch they apply to and the time of the next boundary; the trust unit peg value, `tu_decay_rate`, and the next value; the exchange rates with their state, last update, expiry and feeders; a price conversion between two assets; the time of the last block |
 | [VFE-IDX-19] | Council | none | the council account; its group (members as Corporations, weights), its decision policy; its proposals through [VFE-IDX-5] |
 | [VFE-IDX-20] | Statistics | network-wide; per ecosystem; per schema; per Corporation; per service | counts of Corporations, services, ecosystems, schemas and current accreditations; trust units and score; issuances and presentations, in total and over a period; fees distributed; series by hour or by day over a period, with the totals of the previous period of the same length; the entities with the most activity |
-| [VFE-IDX-21] | Trust resolution | resolve an identifier, selecting sections (essential credentials, accreditations by state, service endpoints of the DID Document, presented credentials); the inline enrichment of [VFE-IDX-0] | `trusted`, `expiresAtTime`, the reasons of the result ([VFE-TRUST-STATE-3]); the claims of each essential credential and its issuer; for each presented credential its schema, ecosystem and URL |
+| [VFE-IDX-21] | Trust resolution | resolve an identifier, selecting sections (essential credentials, accreditations by state, service endpoints of the DID Document, presented credentials); the inline enrichment of [VFE-IDX-0] | `trusted`, `expiresAtTime`, the reasons of the result ([VFE-TRUST-STATE-3]); the resolved names of the identifier (the name of the service, the name and the kind of its controller) with the `trusted` they are shown with, or none ([VFE-TRUST-CLAIMS-1]); the claims of each essential credential and its issuer; for each presented credential its schema, ecosystem and URL |
 | [VFE-IDX-22] | Indexer status | none | last indexed block height and time; whether it is following the chain; its version; the chain id; the block interval; the networks and ecosystems of its whitelists |
 | [VFE-IDX-23] | Events | list by scope (a Corporation, an account, the whole network), after a block height; subscription over WebSocket, one scope per subscription | per block: the height, the time and the events; per event: the message type or the operation of the chain that caused it, the transaction hash and message index, the entities it concerns and the Corporations it concerns |
 | [VFE-IDX-24] | History | the activity timeline of an entity (Corporation, service, ecosystem, schema, accreditation, participation, delegate authorization, sponsorship) | per item: the date, the transaction, the message or the end-of-block operation, the account that signed, the fields changed with their former and new values |
