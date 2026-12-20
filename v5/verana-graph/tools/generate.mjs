@@ -88,6 +88,7 @@ const controllerGroup = nullable(sent('What the identity credential states ([TG-
   country: nullable(str('Organization `legalAddress.country`, or Persona `controllerCountryCode`.')),
   registrationAuthorityId: nullable(str('Organization `registrationAuthorityId`.')),
   registrationAuthorityEntityId: nullable(str('Organization `registrationAuthorityEntityId`.')),
+  evidenceBasis: nullable(str('Organization `evidenceBasis`.')),
   legalAddress: nullable({ type: 'object', description: 'Organization `legalAddress`, verbatim.' }),
 }));
 const corporationGroup = sent('A corporation and its trust deposit ([TG-FCT-10]).', { id, ...depositFields });
@@ -143,7 +144,7 @@ const defs = {
   EcsKind: { description: 'The essential schema of [ECS-EC] a schema is.', enum: ECS_KINDS },
   Role: { description: 'The role of an accreditation.', enum: ROLES },
   AccreditationState: { description: 'The state of a live accreditation, as the indexer derives it.', enum: STATES },
-  Failure: sent('Why a service or a credential is not trusted ([TG-TRUST-3], [TG-TRUST-4]).', { rule: str('The rule that does not hold.'), code: str('The code of the failure.') }),
+  Failure: sent('Why a service or a credential is not trusted ([TG-TRUST-5]).', { rule: str('The rule that does not hold.'), code: str('The code of the failure.') }),
 
   ServiceRef: sent('A service ([TG-QRY-3]).', {
     vsId: id,
@@ -159,7 +160,7 @@ const defs = {
     schemaId: nullable(id),
     issuedAtTime: nullable(time),
     expiresAtTime: nullable(time),
-    trusted: bool('[TG-TRUST-3].'),
+    trusted: bool('[TG-TRUST-5].'),
     failure: nullable(ref('Failure')),
   }),
   CorporationRef: sent('A corporation ([TG-QRY-3]).', { id, service: serviceRef }),
@@ -324,7 +325,7 @@ const defs = {
         schemaTitle: nullable({ type: 'string' }),
         ecosystemId: nullable(id),
         issuerVsId: nullable(id),
-        trusted: bool('[TG-TRUST-3].'),
+        trusted: bool('[TG-TRUST-5].'),
         claims: { type: 'object' },
       })),
     }),

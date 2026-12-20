@@ -58,7 +58,7 @@
     },
     "Failure": {
       "type": "object",
-      "description": "Why a service or a credential is not trusted ([TG-TRUST-3], [TG-TRUST-4]).",
+      "description": "Why a service or a credential is not trusted ([TG-TRUST-5]).",
       "required": [
         "rule",
         "code"
@@ -203,7 +203,7 @@
         },
         "trusted": {
           "type": "boolean",
-          "description": "[TG-TRUST-3]."
+          "description": "[TG-TRUST-5]."
         },
         "failure": {
           "anyOf": [
@@ -2254,6 +2254,7 @@
                 "country",
                 "registrationAuthorityId",
                 "registrationAuthorityEntityId",
+                "evidenceBasis",
                 "legalAddress"
               ],
               "properties": {
@@ -2319,6 +2320,17 @@
                     {
                       "type": "string",
                       "description": "Organization `registrationAuthorityEntityId`."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "evidenceBasis": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "Organization `evidenceBasis`."
                     },
                     {
                       "type": "null"
@@ -2660,7 +2672,7 @@
                   },
                   "trusted": {
                     "type": "boolean",
-                    "description": "[TG-TRUST-3]."
+                    "description": "[TG-TRUST-5]."
                   },
                   "claims": {
                     "type": "object"
@@ -2790,6 +2802,7 @@
                     "country",
                     "registrationAuthorityId",
                     "registrationAuthorityEntityId",
+                    "evidenceBasis",
                     "legalAddress"
                   ],
                   "properties": {
@@ -2855,6 +2868,17 @@
                         {
                           "type": "string",
                           "description": "Organization `registrationAuthorityEntityId`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "evidenceBasis": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Organization `evidenceBasis`."
                         },
                         {
                           "type": "null"
@@ -3177,6 +3201,7 @@
                     "country",
                     "registrationAuthorityId",
                     "registrationAuthorityEntityId",
+                    "evidenceBasis",
                     "legalAddress"
                   ],
                   "properties": {
@@ -3242,6 +3267,17 @@
                         {
                           "type": "string",
                           "description": "Organization `registrationAuthorityEntityId`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "evidenceBasis": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Organization `evidenceBasis`."
                         },
                         {
                           "type": "null"
@@ -3741,6 +3777,7 @@
                     "country",
                     "registrationAuthorityId",
                     "registrationAuthorityEntityId",
+                    "evidenceBasis",
                     "legalAddress"
                   ],
                   "properties": {
@@ -3806,6 +3843,17 @@
                         {
                           "type": "string",
                           "description": "Organization `registrationAuthorityEntityId`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "evidenceBasis": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Organization `evidenceBasis`."
                         },
                         {
                           "type": "null"
