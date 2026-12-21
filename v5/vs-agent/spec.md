@@ -24,7 +24,7 @@ This document is normative. Examples, walkthroughs and the rationale of the desi
 
 Each normative section carries an identifier in brackets in its heading, of the form `VSA-<AREA>-<SECTION>`. A statement numbered inside a section appends an ordinal: `[VSA-ADM-AUTH-3]` is the third statement of [VSA-ADM-AUTH]. An identifier is stable: a statement that a revision removes leaves its identifier unused, and a new statement takes a new identifier. A row of a normative table is addressed by the identifier of its section and the value of its key column.
 
-Identifiers of other specifications are cited in brackets: `[VS-REQ-2]` and `[TR-6]` are rules of the VT spec, `[VTB-DC-CHAN-7]` is a rule of the [DIDComm v2 binding](https://github.com/verana-labs/verifiable-trust-spec/blob/main/bindings/didcomm-v2/spec.md) of the Verifiable Trust Protocol (the binding), `[MOD-AC-MSG-10]` is a message of the VPR spec, `[IDX-VT-QRY-1]` is a method of the [Indexer v5 specification](../verana-indexer/spec.md), and `[VSP-API-1]` is a rule of the [Verifiable Service Hosting Provider v5 specification](../hosting-provider/spec.md).
+Identifiers of other specifications are cited in brackets: `[VS-REQ-2]` and `[TR-6]` are rules of the VT spec, `[VTB-DC-CHAN-7]` is a rule of the [DIDComm v2 binding](https://github.com/verana-labs/verifiable-trust-spec/blob/main/bindings/v5/didcomm-v2/spec.md) of the Verifiable Trust Protocol (the binding), `[MOD-AC-MSG-10]` is a message of the VPR spec, `[IDX-VT-QRY-1]` is a method of the [Indexer v5 specification](../verana-indexer/spec.md), and `[VSP-API-1]` is a rule of the [Verifiable Service Hosting Provider v5 specification](../hosting-provider/spec.md).
 
 ### Normative and non-normative content
 
@@ -70,7 +70,7 @@ This document specifies the agent in full: an implementor needs no specification
 | **Corporation** | As the VPR spec defines it: the owner of service entries, with a group of members, delegates and a `policy_address`. |
 | **VS account** | An account named by a service entry (`vs_account`) that signs the registry messages of the service ([MOD-VS-MSG-1]). It serves one Corporation and one or many of its entries. |
 | **Delegate** | An account that holds a `DelegateAuthorization` of a Corporation, with message types. |
-| **Address** | The `https` origin and base path at which the administration interface of one or several tenants of one Corporation is served. It is the `audience` of a session. |
+| **Address** | The `https` origin and base path at which the agent serves the administration interface on the host of a tenant. Each tenant has one address. At the address of a tenant, a caller reaches the tenants of the Corporation of that tenant. It is the `audience` of a session. |
 | **Session** | The result of a wallet login: one account, one Corporation, one address, one token. |
 | **Identity-provider token** | An access token issued by the OpenID Connect provider that the sign-in settings of a tenant name. |
 | **Flow** | The record of one exchange of the Verifiable Trust Protocol ([VT-PROTO]) as one party sees it: an onboarding process, an issuance or a presentation. |
@@ -110,13 +110,19 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 
 ### Interface inventory
 
-| Interface | Reach | Base | Section |
-|---|---|---|---|
-| Public surface of a tenant | Public, per tenant host | `https://<host of the tenant>` | [VSA-PUB] |
-| Administration interface | Public, at the address of a tenant | `<address>/v5` | [VSA-ADM] |
-| Tenant management interface | Internal | `<tenancy base>/v5` | [VSA-TEN] |
-| Application interface | Internal | `<application base>/v5/tenants/{tenantId}` | [VSA-APP] |
-| Registry and indexer | Outbound | The endpoints of [VSA-CFG-ENV] | [VSA-VPR] |
+| Interface | Reach | Base | What names the tenant | Section |
+|---|---|---|---|---|
+| Public surface of a tenant | Public, per tenant host | `https://<host of the tenant>` | The host of the request | [VSA-PUB] |
+| Administration interface | Public, at the address of a tenant | `<address>/v5` | The host of the request gives the Corporation; `vsId` names the tenant | [VSA-ADM] |
+| Tenant management interface | Internal | `<tenancy base>/v5` | `{tenantId}` in the path | [VSA-TEN] |
+| Application interface | Internal | `<application base>/v5/tenants/{tenantId}` | `{tenantId}` in the path | [VSA-APP] |
+| Registry and indexer | Outbound | The endpoints of [VSA-CFG-ENV] | Not applicable | [VSA-VPR] |
+
+The administration interface and the application interface serve two kinds of caller.
+
+The administration interface serves the people and the systems of the owning Corporation. It carries what Verifiable Trust requires of every service: the flows, the tasks, the documents, the credentials, the presentations and the records. It also carries the sign-in and the settings of a tenant. Every conforming agent serves it.
+
+The application interface serves the application that a service was built for. It is an optional feature ([Conformance targets](#conformance-targets)). It serves the same flows and records for one tenant. It adds the channels, the invitations, the flows with user agents and wallets, and the application protocols.
 
 ### [VSA-OVR-TEN] Tenants, Corporations and accounts
 
@@ -138,7 +144,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 | Variable | Required | Content |
 |---|---|---|
 | `VPR_CHAIN_ID` | Yes | The chain id of the registry. Used for transactions and reported as `chainId` in the descriptor. |
-| `VPR_RPC_URL` | Yes | The RPC endpoint of a node. The agent broadcasts its transactions through it, and reads from it only what [VSA-VPR-TX-7] names. |
+| `VPR_RPC_URL` | Yes | The RPC endpoint of a node. The agent broadcasts its transactions through it, and reads from it what [VSA-VPR-TX-7] names. |
 | `VPR_INDEXER_URLS` | Yes | One or several indexer base URLs, in order of preference. |
 | `VPR_ECS_WHITELIST` | Yes | The Ecosystem DIDs the installation trusts for the essential credential schemas ([WL-ECS]). |
 | `DID_METHOD` | No | `webvh` (default) or `web`. The method of every identifier the installation creates. |
@@ -170,7 +176,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 
 ### [VSA-PUB-HOST] Host of a tenant
 
-- [VSA-PUB-HOST-1] Each tenant has an `https` origin of its own. The agent MUST find the tenant of a request from the host of the request and MUST serve nothing of another tenant on that host. A host that names no tenant served by the installation is answered `404`.
+- [VSA-PUB-HOST-1] Each tenant has an `https` origin of its own. The agent MUST find the tenant of a request from the host of the request. On that host, the agent MUST serve nothing of another tenant, except through the administration interface ([VSA-ADM-CONV-8]). A host that names no tenant served by the installation is answered `404`.
 - [VSA-PUB-HOST-2] The identifier of a tenant is created on its host ([VSA-LIFE-TEN-2]). It MUST say nothing of the installation that serves it.
 - [VSA-PUB-HOST-3] The agent MUST compose every URL it publishes for a tenant, in its DID Document, in a credential, in metadata, from the origin of the tenant.
 - [VSA-PUB-HOST-4] The agent MUST answer a public path this section does not define, or that belongs to a feature that is off, with `404`.
@@ -210,9 +216,9 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 
 ### [VSA-PUB-DIDCOMM] Trusted channel endpoint
 
-- [VSA-PUB-DIDCOMM-1] The `serviceEndpoint` of the `DIDCommMessaging` entry of a tenant is an `https` URL on the host of the tenant, or a `wss` URL on it. The agent MUST accept a DIDComm v2 message as the body of a `POST` on the `https` endpoint, and as one WebSocket message on the `wss` endpoint.
+- [VSA-PUB-DIDCOMM-1] The `serviceEndpoint` of the `DIDCommMessaging` entry of a tenant is an object with `uri` and `accept` ([VTB-DC-CHAN-1]). Its `uri` is an `https` URL on the host of the tenant, or a `wss` URL on it. The agent MUST accept a DIDComm v2 message as the body of a `POST` on the `https` endpoint, and as one WebSocket message on the `wss` endpoint.
 - [VSA-PUB-DIDCOMM-2] The agent MUST deliver a message to the tenant whose endpoint received it, and to no other. A message encrypted for a DID the tenant does not hold is discarded.
-- [VSA-PUB-DIDCOMM-3] The agent MUST implement the channel rules of the binding ([VTB-DC-CHAN-1] to [VTB-DC-CHAN-9]). It MUST NOT serve DIDComm v1 as a trusted channel ([VT-CHAN-2]).
+- [VSA-PUB-DIDCOMM-3] The agent MUST implement the channel rules of the binding ([VTB-DC-CHAN-1] to [VTB-DC-CHAN-9]). A channel of another protocol is not a trusted channel ([VT-CHAN-2]), and this document states no rule for it.
 
 ### [VSA-PUB-INV] Invitations
 
@@ -257,12 +263,12 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 
 ## [VSA-ADM] Administration Interface
 
-*The interface through which the people and the systems of the owning Corporation manage a tenant. One address serves one or several tenants of one Corporation. A hosting provider does not reach it.*
+*The interface through which the people and the systems of the owning Corporation manage its tenants. Each tenant has an address on its own host. At the address of a tenant, a caller reaches every tenant of the same Corporation that the installation holds. A hosting provider does not reach it.*
 
 ### [VSA-ADM-CONV] Conventions
 
 - [VSA-ADM-CONV-1] The interface follows the conventions of the hosting provider interface, with the agent in the role of the provider and this document in the role of that specification: base and versions ([VSP-API-1]), transport and bodies ([VSP-API-2]), bearer tokens and no cookie ([VSP-API-3]), fields ([VSP-API-4]), identifiers and numbers ([VSP-API-5]), dates ([VSP-API-6]), text for people ([VSP-API-7]), lists ([VSP-API-8]), cross-origin calls ([VSP-API-9]), limits ([VSP-API-10]).
-- [VSA-ADM-CONV-2] `{base}` is the `serviceEndpoint` of the `VsAgentAdminAPI` entry, without a trailing slash. Every path of this section starts with `{base}/v5`. The address is `{base}`.
+- [VSA-ADM-CONV-2] `{base}` is the `serviceEndpoint` of the `VsAgentAdminAPI` entry of a tenant: the origin of the tenant followed by `ADMIN_BASE_PATH`, without a trailing slash. Every path of this section starts with `{base}/v5`. The address of the tenant is `{base}`.
 - [VSA-ADM-CONV-3] The body limit of [VSP-API-2] applies to every call except the upload of a document, whose limit is `DOCUMENT_MAX_SIZE`.
 - [VSA-ADM-CONV-4] An error is a problem details object in the form of [VSP-ERR-1], with `type` `urn:verana:vsa:error:` followed by a code of this table. The list is closed for a version of this interface. A client treats a type it does not know by its status ([VSP-ERR-3]).
 
@@ -286,11 +292,12 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 - [VSA-ADM-CONV-5] Every object this section defines has a JSON Schema in `schemas/admin.schema.json`, which is normative for its shape. An object the agent returns MAY carry fields the schema does not define, which a client ignores. An object a client sends MUST NOT.
 - [VSA-ADM-CONV-6] Each call has the name this section gives it in bold. The OpenAPI document `openapi.json` is built from the schemas and adds no rule.
 - [VSA-ADM-CONV-7] The methods of [VSA-ADM-DESC], [VSA-ADM-AUTH], [VSA-ADM-FLOW], [VSA-ADM-TASK] and [VSA-ADM-DOC] are stable for the generation: a later release of the generation adds fields, parameters, values and types to them, and removes or changes none. The other methods MAY change in a minor release, and the descriptor states the `apiVersion` they belong to.
+- [VSA-ADM-CONV-8] **The tenants of an address.** The agent MUST find the tenant of a call from the host of the request ([VSA-PUB-HOST-1]). At the address of that tenant, the agent MUST serve every `active` tenant of the same Corporation that the installation holds. `vsId` names one of those tenants, in a path and in an object. The agent MUST answer `not-found` for the `vsId` of another tenant. The descriptor at each of those addresses lists the same tenants.
 
 ### [VSA-ADM-SCOPE] Callers and what they reach
 
 - [VSA-ADM-SCOPE-1] A call carries one of two credentials in `Authorization: Bearer`: a session token ([VSA-ADM-AUTH]) or an identity-provider token ([VSA-ADM-OIDC]). The agent MUST tell them apart by its own record of the tokens it issued, and MUST treat a value it did not issue as an identity-provider token.
-- [VSA-ADM-SCOPE-2] A session reaches every tenant of its Corporation served at its address. An identity-provider token reaches the one tenant whose sign-in settings name its issuer and audience. Every list of this section covers the tenants the caller reaches, and every object names its tenant by `vsId`.
+- [VSA-ADM-SCOPE-2] A session reaches every tenant that its address serves ([VSA-ADM-CONV-8]). An identity-provider token reaches one tenant: the tenant of the address of the call, when the sign-in settings of that tenant name the issuer and the audience of the token. Every list of this section covers the tenants the caller reaches, and every object names its tenant by `vsId`.
 - [VSA-ADM-SCOPE-3] Three kinds of caller are distinguished in this section: **A**, an account admitted for the Corporation; **G**, an account of kind A that is a member of the group, or a delegate whose authorization lists `RegisterVerifiableService`; **P**, a person with an identity-provider token. A call that names no kind is open to A and P.
 - [VSA-ADM-SCOPE-4] A caller of kind P MUST NOT reach [VSA-ADM-SET], [VSA-ADM-ISSUED-3], a task bound to a message type ([VSA-ADM-TASK-5]), nor the acts of callers of kind A and G beyond their kind and date. The agent refuses such a call with `not-allowed`.
 - [VSA-ADM-SCOPE-5] Every write of this section is an act. The agent MUST record, for each act, its date, its target, its action and its author: the account of the session, or the subject claim of the identity-provider token ([VSA-ADM-OIDC-3]).
@@ -305,7 +312,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 | `chainId` | `VPR_CHAIN_ID` |
 | `vprId` | The identifier of the registry ([VSA-CFG-ENV-3]) |
 | `audience` | `{base}` |
-| `services[]` | Per tenant served at the address: `vsId`, `vid`, `formerVids[]` (identifiers within their transition window), `corporationId`, `signIn` (`wallet`: boolean; `identityProvider`: `null` or `{ issuer, audience }`) |
+| `services[]` | Per tenant that the address serves ([VSA-ADM-CONV-8]): `vsId`, `vid`, `formerVids[]` (identifiers within their transition window), `corporationId`, `signIn` (`wallet`: boolean; `identityProvider`: `null` or `{ issuer, audience }`) |
 | `flowTypes[]` | The values of `type` of [VSA-ADM-FLOW-1] the tenants support |
 | `startable[]` | The flows a caller starts here: among `ISSUANCE_HOLDER`, `ISSUANCE_ISSUER`, `PRESENTATION_VERIFIER` |
 | `taskKinds[]` | The values of `kind` of [VSA-ADM-TASK-2] the agent emits |
@@ -314,12 +321,12 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 | `eventStream` | Boolean: whether [VSA-ADM-REC-4] is served |
 | `containers[]` | The containers of [VSA-VTI-CONT] the installation supports |
 
-- [VSA-ADM-DESC-2] The agent MUST answer the descriptor from the host of any tenant of the address, with `Cache-Control: max-age=60`, and MUST allow cross-origin reads of it from any origin.
+- [VSA-ADM-DESC-2] The agent MUST answer the descriptor with `Cache-Control: max-age=60`, and MUST allow cross-origin reads of it from any origin.
 
 ### [VSA-ADM-AUTH] Wallet login
 
 - [VSA-ADM-AUTH-1] The exchange is that of [VSP-AUTH-1], [VSP-AUTH-4] to [VSP-AUTH-7], with the agent as the provider and the string `vs-agent-auth:<audience>:<corporationId>:<nonce>` as the signed string. The agent builds the string itself from its own `audience`.
-- [VSA-ADM-AUTH-2] **createChallenge.** `POST {base}/v5/auth/challenge`, public. Body: `account`, `corporationId`. Answer `200`: `nonce`, `expiresAt`, `audience`. The agent MUST answer `not-found` when no tenant of `corporationId` is served at the address.
+- [VSA-ADM-AUTH-2] **createChallenge.** `POST {base}/v5/auth/challenge`, public. Body: `account`, `corporationId`. Answer `200`: `nonce`, `expiresAt`, `audience`. The agent MUST answer `not-found` when `corporationId` is not the Corporation of the tenant of the address.
 - [VSA-ADM-AUTH-3] **createToken.** `POST {base}/v5/auth/token`, public. Body: `account`, `pubKey` (`type`, `value`), `signature`, `nonce`. Answer `200`: `token`, `expiresAt`, `access`. Errors: `signature-invalid`, `not-admitted`, `unavailable`.
 - [VSA-ADM-AUTH-4] The agent admits an account that is, for the Corporation named, a member of its group, or a delegate whose authorization is not expired and whose acceptance of the governance framework of the Corporation is current or within its grace period. It MUST read this from an indexer ([IDX-GR-QRY-2], [IDX-DE-QRY-1]) at sign-in and again at least every 60 seconds during the life of a token, and MUST end a token whose account is no longer admitted. When no indexer answers, the agent admits nobody and answers `unavailable`.
 - [VSA-ADM-AUTH-5] `access` carries: `corporationId`; `member` (boolean); `delegate`: `null` or `{ msgTypes[], expiresAt, acceptanceStatus }`; `vsIds[]`, the tenants the session reaches; `configure` (boolean), true for a caller of kind G.
@@ -357,7 +364,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 | `tasks[]` | The open tasks of the flow ([VSA-ADM-TASK-1]) |
 | `block` | When `BLOCKED`: `{ reason, detail, retries, nextRetryAt, data }` ([VSA-ADM-BLOCK]); else `null` |
 | `timeline[]` | Messages and transactions, oldest first: `{ at, kind: "MESSAGE" \| "TRANSACTION", direction: "IN" \| "OUT", name, summary, txHash, outcome, actor }` |
-| `data` | What was exchanged, as the role may see it: `claims`, `documents[]`, `offer`, `outcome[]` per schema (`{ schemaId, result: "PRESENTED" \| "NO_ANSWER", disclosed }`), `summaryDocumentId` |
+| `data` | What was exchanged, as the role may see it: `claims`, `documents[]`, `presentations[]` (the presentations given as proofs, each `{ schemaId, issuer, claims }`), `offer`, `outcome[]` ([VSA-ADM-FLOW-15]), `summaryDocumentId` |
 | `startedAt`, `lastEventAt`, `expiresAt` | Dates; `expiresAt` when the current step has a deadline |
 | `version` | Changes at every change of the flow |
 
@@ -376,14 +383,15 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 - [VSA-ADM-FLOW-4] **listFlows.** `GET {base}/v5/flows`. Query: `vsId`, `type`, `role`, `status` (repeatable), `attention` (boolean: `WAITING_INPUT` or `BLOCKED`), `schemaId`, `peer`, `accreditationId`, `exchangeId`, `reference`, `includeFinal` (boolean, default false), `limit`, `cursor`. Order: `lastEventAt` descending. The items carry the flow without `timeline`, `data` and `tasks[].data`.
 - [VSA-ADM-FLOW-5] **countFlows.** `GET {base}/v5/flows/count`, the same filters without `limit` and `cursor`. Answer: `{ total, byStatus: { <status>: n } }`.
 - [VSA-ADM-FLOW-6] **getFlow.** `GET {base}/v5/flows/{flowId}`. Answer: the flow in full.
-- [VSA-ADM-FLOW-7] **requestCredential.** `POST {base}/v5/flows/issuances/requests`. Body: `vsId`, `issuer` (a DID), `schemaId`, OPTIONAL `claims`, `documentIds[]`, `reference`. Answer `201`: the flow, of type `ISSUANCE` and role `HOLDER`. The agent verifies the issuer ([VT-PROTO-VERIF]) before it sends the request.
+- [VSA-ADM-FLOW-7] **requestCredential.** `POST {base}/v5/flows/issuances/requests`. Body: `vsId`, `issuer` (a DID), `schemaId`, OPTIONAL `claims`, `documentIds[]`, `credentialIds[]`, `replaces`, `reference`. `credentialIds[]` names credentials that the tenant holds: the agent attaches a presentation of each one as a proof ([VTB-DC-MSG-4]). `replaces` is the `exchangeId` of a credential that the tenant holds: the tenant asks its re-issuance ([VT-PROTO-NOTIF-3]). Answer `201`: the flow, of type `ISSUANCE` and role `HOLDER`. The agent verifies the issuer ([VT-PROTO-VERIF]) before it sends the request. It refuses with `invalid-content` a credential that the tenant does not hold.
 - [VSA-ADM-FLOW-8] **offerCredential.** `POST {base}/v5/flows/issuances/offers`, kind A. Body: `vsId`, `peer` (a DID), `schemaId`, OPTIONAL `reference`, OPTIONAL `offer`: `{ claims, validUntil, comment, summaryDocumentId, replaces }` as [VSA-ADM-TASK-6] defines for the action `offer`. Answer `201`: the flow, of type `ISSUANCE` and role `ISSUER`. With `offer`, the agent validates the claims ([VSA-ADM-TASK-3]) and sends the offer; without it, the flow opens at `iss.review` with an `ISSUANCE_REVIEW` task.
-- [VSA-ADM-FLOW-9] **requestPresentation.** `POST {base}/v5/flows/presentations/requests`. Body: `vsId`, `peer` (a DID), `requests[]` (`{ schemaId, anchored, claims[] }`), OPTIONAL `purpose`, `reference`. `claims[]` is OPTIONAL: the names of the claims of the schema that the holder discloses. Without it, the agent requests every claim of the schema. Answer `201`: the flow, of type `PRESENTATION` and role `VERIFIER`. The agent MUST refuse with `invalid-content`: a claim that the JSON Schema of the schema does not define, or a claim named twice; a schema declared `PUBLIC`; a mix of schemas declared on request with schemas declared on approval or for persons ([VT-PRES-VS-3]); `anchored` false for a schema whose presentation validity period is greater than 0 ([VT-PRES-VS-9]); `anchored` true for a User Agent schema.
+- [VSA-ADM-FLOW-9] **requestPresentation.** `POST {base}/v5/flows/presentations/requests`. Body: `vsId`, `peer` (a DID), `requests[]` (`{ schemaId, anchored, claims[], max }`), OPTIONAL `purpose`, `reference`. `claims[]` is OPTIONAL: the names of the claims of the schema that the holder discloses. Without it, the agent requests every claim of the schema. A credential of the W3C container is presented whole, and `claims[]` has no effect on it ([VT-PRES-VS-7]). `max` is OPTIONAL, default `1`: how many credentials of a schema declared on request the agent asks for ([VSA-ADM-FLOW-15]). Answer `201`: the flow, of type `PRESENTATION` and role `VERIFIER`. The agent MUST refuse with `invalid-content`: a claim that the JSON Schema of the schema does not define, or a claim named twice; a schema declared `PUBLIC`; a mix of schemas declared on request with schemas declared on approval or for persons ([VT-PRES-VS-3]); `anchored` false for a schema whose presentation validity period is greater than 0 ([VT-PRES-VS-9]); `anchored` true for a User Agent schema.
 - [VSA-ADM-FLOW-10] **retryFlow.** `POST {base}/v5/flows/{flowId}/retry`. Answer `200`: the flow. The agent tries the blocked step again at once. `state-conflict` when the flow is not `BLOCKED`.
 - [VSA-ADM-FLOW-11] **reportTransaction.** `POST {base}/v5/flows/{flowId}/transactions`, kind A. Body: `txHash`. Answer `202`: the flow. The agent MUST confirm the transaction and its effect through an indexer ([IDX-INDEXER-QRY-9]) before it acts on it, and MUST ignore a report it cannot confirm. A transaction that executes a proposal of a group is confirmed only when its `proposal_executions` reports the success of that proposal.
 - [VSA-ADM-FLOW-12] An onboarding flow is opened by the agent, in the role `APPLICANT` when the registry shows a pending entry of the identifier of a tenant, and in the role `VALIDATOR` when it shows a pending entry under an accreditation of a tenant and the request of the applicant arrives ([VT-PROTO-OP-1]). No call starts one.
 - [VSA-ADM-FLOW-13] A flow with a user agent is opened by the application interface ([VSA-APP]) or by the user agent. No call of this section starts one.
-- [VSA-ADM-FLOW-14] **abandonFlow.** `POST {base}/v5/flows/{flowId}/abandon`, kind A. Answer `200`: the flow, `WITHDRAWN`. Accepted for an issuance or a presentation that a call of this section started and that is not final. The agent sends the notification of the binding to the peer, when the flow has one, and answers the `link` of the flow with `404`. `state-conflict` otherwise.
+- [VSA-ADM-FLOW-14] **abandonFlow.** `POST {base}/v5/flows/{flowId}/abandon`, kind A. Answer `200`: the flow, `WITHDRAWN`. Accepted for an issuance or a presentation that a call of this section started and that is not final. The agent ends each open thread of Issue Credential 2.0 or of Present Proof 2.0 of the flow with the problem report of that protocol ([VTB-DC-ERR-4]). It sends no other message to the peer: the Verifiable Trust Protocol has no message for this event. The agent answers the `link` of the flow with `404`. `state-conflict` otherwise.
+- [VSA-ADM-FLOW-15] **Outcome of a presentation.** `data.outcome[]` of a flow of role `VERIFIER` has one item per credential that the holder answered: `{ schemaId, exchangeId, result, disclosed }`, with `result` `PRESENTED`, or `NO_LONGER_AVAILABLE` when the holder reports that the credential ceased to be presentable ([VT-PROTO-4]). It has one item `{ schemaId, result: "NO_ANSWER" }` per schema that got no answer. For a schema declared on request, the agent sends `next` while the last answer carries `more` and fewer than `max` credentials are answered ([VT-PRES-VS-6]).
 
 ### [VSA-ADM-TASK] Tasks
 
@@ -398,7 +406,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 | `ONBOARDING_SIGN_VALIDATION` | validator | The decision taken (`validate` data), and `reason` why a person signs: `NO_VS_ACCOUNT` or `NOT_AUTHORIZED` |
 | `ISSUANCE_INFORMATION` | holder | As `ONBOARDING_INFORMATION`, for an issuance |
 | `ISSUANCE_OFFER` | holder | `issuer`, `schemaId`, `claims`, `recorded` (boolean), `comment`, `replaces`, `summaryDocumentId` |
-| `ISSUANCE_REVIEW` | issuer | `holder`, `schemaId`, the claims and documents submitted, `holderEntry` (the HOLDER entry when the schema requires one, else `null`), `fees` the Corporation will pay |
+| `ISSUANCE_REVIEW` | issuer | `holder`, `schemaId`, the claims, the documents and the presentations submitted, `replaces` when the holder asks a re-issuance, `holderEntry` (the HOLDER entry when the schema requires one, else `null`), `fees` the Corporation will pay |
 | `PRESENTATION_APPROVAL` | holder | `verifier`, `basis[]` per schema (`ACCREDITATION`, `CREDENTIAL`, `OPEN`), `purpose`, per schema `recorded`, `anchored` and `credentials[]` presentable (`credentialId`, `issuer`, `receivedAt`, `validUntil`, `claims`) |
 
 - [VSA-ADM-TASK-3] **Claims.** Wherever an action carries `claims`, the agent MUST validate them against the JSON Schema of the credential schema (draft 2020-12), with the `id` of the subject set by the agent to the identifier of the holder, and MUST refuse a failure with `invalid-content` and one violation per failing path.
@@ -408,8 +416,8 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 
 | Kind | `action` | `data` |
 |---|---|---|
-| `ONBOARDING_REQUEST` | `send` | `claims`, `documentIds[]` |
-| `ONBOARDING_INFORMATION`, `ISSUANCE_INFORMATION` | `send` | `claims`, `documentIds[]` |
+| `ONBOARDING_REQUEST` | `send` | `claims`, `documentIds[]`, `credentialIds[]` (held credentials presented as proofs, as in [VSA-ADM-FLOW-7]) |
+| `ONBOARDING_INFORMATION`, `ISSUANCE_INFORMATION` | `send` | `claims`, `documentIds[]`, `credentialIds[]` |
 | | `withdraw` (onboarding), `abandon` (issuance) | none. For an onboarding, the agent acts once the registry shows the withdrawal |
 | `ONBOARDING_REVIEW` | `request-information` | `text`; OPTIONAL `schemaIds[]`, `url` (`https`), `urlExpiresAt` |
 | | `validate` | `validationFees`, `issuanceFees`, `verificationFees`, `issuanceFeeDiscount`, `verificationFeeDiscount`; OPTIONAL `effectiveUntil`, `summaryDocumentId` |
@@ -430,7 +438,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 - [VSA-ADM-DOC-1] A document belongs to a flow and to a round: the request, the answer or the offer it is sent with. Its fields: `documentId`, `flowId`, `name`, `mediaType`, `size`, `digestSri`, `direction` (`OUT`, `IN`), `round` (the message it was sent with, or `null` while not sent), `createdAt`.
 - [VSA-ADM-DOC-2] **uploadDocument.** `POST {base}/v5/flows/{flowId}/documents`, body `multipart/form-data` with one part `file`. Answer `201`: the document. Errors: `too-large`, `unsupported-media-type`, `state-conflict` when the flow is final.
 - [VSA-ADM-DOC-3] **listDocuments.** `GET {base}/v5/flows/{flowId}/documents`. Order: `createdAt` ascending. **downloadDocument.** `GET {base}/v5/documents/{documentId}`, answer: the bytes, with `Content-Disposition: attachment`, `Content-Type` as stored, and `X-Content-Type-Options: nosniff`. **deleteDocument.** `DELETE {base}/v5/documents/{documentId}`, answer `204`; `state-conflict` once the round is sent.
-- [VSA-ADM-DOC-4] A document sent to a peer is carried as an attachment of the binding ([VTB-DC-MSG-3]), with its digest. A document received is stored with the digest the peer gave, verified.
+- [VSA-ADM-DOC-4] A document sent to a peer is carried as an attachment of the binding ([VTB-DC-MSG-4]). The agent stores a document it receives with the digest it computes, and MUST verify the `data.hash` of an attachment that the peer gives as a link. A summary document is carried as the attachment that the `summary` of the message names.
 
 ### [VSA-ADM-BLOCK] Blocked flows
 
@@ -464,7 +472,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 
 - [VSA-ADM-PRES-1] **Made.** One entry per presentation request a tenant received, with: `presentationId`, `vsId`, `at`, `verifier` (`did`, and `identity` as resolved then), `schemaIds[]`, `credentialId` presented or `null`, `outcome` (`PRESENTED`, `DECLINED`, `REFUSED` with `reason`, `NOTHING_TO_PRESENT`), `recorded` (boolean), `flowId`. A request the tenant refused before any disclosure, because the requester was not authorized, is an entry with `outcome` `REFUSED`.
 - [VSA-ADM-PRES-2] **listPresentationsMade.** `GET {base}/v5/services/{vsId}/presentations/made`. Query: `credentialId`, `schemaId`, `peer`, `outcome`, `from`, `to`, `limit`, `cursor`. Order: `at` descending. **getPresentationMade.** `GET {base}/v5/presentations/made/{presentationId}`: the entry with `disclosed` and `purpose`.
-- [VSA-ADM-PRES-3] **Received.** One entry per presentation request a tenant sent, with: `presentationId`, `vsId`, `at`, `holder` (`did`, `identity`), `schemaId`, `outcome` (`PRESENTED`, `NO_ANSWER`), `state` of the credential received as read at the call ([VSA-ADM-WAL-3], with `since` for `REVOKED` and `EXPIRED`), `flowId`.
+- [VSA-ADM-PRES-3] **Received.** One entry per item of the outcome of a request that a tenant sent ([VSA-ADM-FLOW-15]), with: `presentationId`, `vsId`, `at`, `holder` (`did`, `identity`), `schemaId`, `exchangeId`, `outcome` (`PRESENTED`, `NO_LONGER_AVAILABLE`, `NO_ANSWER`), `state` of the credential received as read at the call ([VSA-ADM-WAL-3], with `since` for `REVOKED` and `EXPIRED`), `flowId`.
 - [VSA-ADM-PRES-4] **listPresentationsReceived.** `GET {base}/v5/services/{vsId}/presentations/received`, query `peer`, `schemaId`, `outcome`, `from`, `to`, `limit`, `cursor`, order `at` descending. **getPresentationReceived.** `GET {base}/v5/presentations/received/{presentationId}`: the entry with `claims` and `checks[]`, each `{ check, result, at }` with `check` in `SIGNATURE`, `ISSUER_AUTHORIZED_AT_ISSUANCE`, `ISSUER_VERIFIED`, `NOT_REVOKED`, `WITHIN_VALIDITY`, `HOLDER_BINDING`, `ANCHORED`.
 - [VSA-ADM-PRES-5] **getPresentationEvidence.** `GET {base}/v5/presentations/{presentationId}/evidence`: `presentation` (as signed), `exchangeId`, `txHash` or `null`, `digest` or `null` ([VT-PRES-VS-7]).
 - [VSA-ADM-PRES-6] The agent MUST keep a presentation received, with its evidence, for the retention period of the tenant ([VSA-ADM-SET-4]), and MUST keep the entry of [VSA-ADM-PRES-3] without the presentation after that period.
@@ -546,14 +554,14 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 
 - [VSA-APP-CHAN-1] **Model.** A channel is the trusted channel of a tenant with one peer ([VSA-CHAN-3]). Its fields: `channelId`, `peer` (as in [VSA-ADM-FLOW-1]), `state` (`ESTABLISHED`, `NOT_CONNECTED`, `TERMINATED`), `verification` (`{ result, at }`, with `result` in `PENDING`, `VERIFIED`, `FAILED`: the peer verification of [VSA-CHAN-2]), `invitationId` (the invitation whose acceptance opened the channel, else `null`), `createdAt`, `lastMessageAt`.
 - [VSA-APP-CHAN-2] **listChannels.** `GET {app}/channels`. Query: `state`, `kind` (`SERVICE`, `USER_AGENT`), `peer` (a DID), `invitationId`, `limit`, `cursor`. Order: `lastMessageAt` descending. **getChannel.** `GET {app}/channels/{channelId}`.
-- [VSA-APP-CHAN-3] **terminateChannel.** `POST {app}/channels/{channelId}/terminate`. Answer `200`: the channel, `TERMINATED`. The agent tells the peer that the channel ends, and sends no other message on it. A peer that cannot be reached does not fail the call. An exchange with that peer continues only over a new channel ([VT-PROTO-7]).
-- [VSA-APP-CHAN-4] **deleteChannel.** `DELETE {app}/channels/{channelId}`. Query: `notify` (boolean, default `true`: the agent first tells the peer, as [VSA-APP-CHAN-3] states). Answer `204`. `state-conflict` while a flow of the channel is not final. The flows of the channel keep its `channelId`.
+- [VSA-APP-CHAN-3] **terminateChannel.** `POST {app}/channels/{channelId}/terminate`. Answer `200`: the channel, `TERMINATED`. The agent closes the channel as [VTB-DC-CHAN-9] states: it sends the problem report of that rule, and then rejects every message of the peer on the channel. A peer that cannot be reached does not fail the call. An exchange with that peer continues only over a new channel ([VT-PROTO-7]).
+- [VSA-APP-CHAN-4] **deleteChannel.** `DELETE {app}/channels/{channelId}`. Query: `notify` (boolean, default `true`: the agent first sends the problem report of [VTB-DC-CHAN-9]). Answer `204`. `state-conflict` while a flow of the channel is not final. The flows of the channel keep its `channelId`.
 - [VSA-APP-CHAN-5] The agent MUST send a message of an application protocol ([VSA-APP-MOD]) only on an `ESTABLISHED` channel whose peer is `VERIFIED`, and MUST refuse the call with `state-conflict` otherwise ([VT-PROTO-5]). It MUST discard and count ([VSA-OBS-2]) a message of an application protocol that it receives from a peer that is not `VERIFIED`.
 
 ### [VSA-APP-INV] Invitations
 
 - [VSA-APP-INV-1] **Model.** An invitation: `invitationId`, `state` (`CREATED`, `ACCEPTED`), `reusable`, `invitation` (the object of [VSA-PUB-INV-1]), `shortUrl` ([VSA-PUB-INV-2]), `flowId` (the flow the invitation was created for, else `null`), `acceptances[]` (each `{ channelId, reused, acceptedAt }`, with `reused` true when the peer accepted on a channel it held), `createdAt`. A single-use invitation has at most one acceptance. A reusable invitation stays `ACCEPTED` and records each acceptance.
-- [VSA-APP-INV-2] **createInvitation.** `POST {app}/invitations`. Body: OPTIONAL `reusable` (default `false`), `goal`, `goalCode`. Answer `201`: the invitation. The application puts `invitation` or `shortUrl` in a link or in a QR code. The agent builds no other URL.
+- [VSA-APP-INV-2] **createInvitation.** `POST {app}/invitations`. Body: OPTIONAL `reusable` (default `false`), `goal`, `goalCode`. Answer `201`: the invitation. The application puts `invitation` or `shortUrl` in a link or in a QR code.
 - [VSA-APP-INV-3] **listInvitations.** `GET {app}/invitations`. Query: `state`, `reusable`, `channelId` (a channel of `acceptances`), `limit`, `cursor`. Order: `createdAt` descending. **getInvitation.** `GET {app}/invitations/{invitationId}`. **deleteInvitation.** `DELETE {app}/invitations/{invitationId}`, answer `204`: the agent accepts the invitation no more ([VSA-CHAN-7]), and a channel it opened keeps its `invitationId`. `state-conflict` for the invitation of a flow that is not final.
 - [VSA-APP-INV-4] **referPeer.** `POST {app}/channels/{channelId}/referrals`. Body: `did`, OPTIONAL `label`, `imageUrl`, `goal`, `goalCode`. Answer `202`: `{ messageId }`. The agent sends to the peer an invitation whose `from` is `did`, as the one item of a `share-media` message of `https://didcomm.org/media-sharing/1.0`: the attachment has the media type `application/didcomm-plain+json` and holds the invitation in `data.json`; `label` is the `description` of the message and the `metadata.title` of the item, and `imageUrl` its `metadata.icon`. The agent keeps no record, does not resolve `did`, and MUST be able to send this message when it does not serve the Media Sharing module.
 
@@ -665,7 +673,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 - [VSA-VPR-TX-4] The agent MUST set a timeout height on each transaction. It MUST confirm each transaction by its hash through an indexer ([IDX-INDEXER-QRY-9]), and MUST read the record it created ([IDX-EX-QRY-1], [IDX-DI-QRY-1], [IDX-AC-QRY-1]), before it moves the flow on, and MUST record the hash and the outcome in the timeline. A transaction that the indexer answers `UNKNOWN`, with a `block_height` at or above the timeout height, is lost: the agent MUST send its messages again.
 - [VSA-VPR-TX-5] When a transaction fails, the agent MUST run the pre-check again for each of its messages. A message that the pre-check refuses blocks its flow with the reason of [VSA-VPR-PRE-1]. A message that the pre-check allows blocks its flow with `TRANSACTION` when it was the only message of the transaction, and is sent again as [VSA-VPR-TX-8] states when it was not. A message of a flow that ended is dropped from the queue.
 - [VSA-VPR-TX-6] Trigger Resolver is sent after each change of the DID Document of a tenant that adds or removes a published credential or a VTJSC, and after each new Service credential ([VS-REQ-8]).
-- [VSA-VPR-TX-7] The agent reads from the node the account number and the sequence of each VS account, and the gas estimate of a transaction it prepares. It MUST NOT read anything else from the node: it makes every other read of the registry through an indexer ([VSA-VPR-PRE-2], [VSA-VPR-READ-3]).
+- [VSA-VPR-TX-7] The agent reads from the node the account number and the sequence of each VS account, and the gas estimate of a transaction it prepares. An indexer serves every other read of the registry that this document requires ([VSA-VPR-PRE-2], [VSA-VPR-READ-3]). This document does not forbid another read of the node.
 - [VSA-VPR-TX-8] When the queue of an account holds several messages, the agent MUST put several of them in one transaction. The pre-check answers for one message alone: the agent MUST add the `fees.debit` of the messages of one transaction, and MUST put in it only messages whose sum the `budget` of their service entry and the spendable balance of the funding account cover. When a transaction of several messages fails, the agent MUST send each message that the pre-check still allows in a transaction of its own, so that a message blocks only its own flow.
 
 ### [VSA-VPR-PRE] Pre-checks
@@ -685,7 +693,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 | `NO_EXCHANGE_RATE` | `EXCHANGE_RATE` |
 | Any other code | `TRANSACTION` |
 
-- [VSA-VPR-PRE-2] The agent MUST make every read of [VSA-VPR-PRE-1] through an indexer, and MUST NOT read the node for them.
+- [VSA-VPR-PRE-2] The agent makes every read of [VSA-VPR-PRE-1] through an indexer.
 - [VSA-VPR-PRE-3] The agent MUST take the fees of an exchange from the answer of the check, and MUST NOT compute them itself. `fees.debit` is what the `fees` of a task show, and `fees.trust_fees` gives `max_trust_fees` ([VSA-VPR-TX-3]).
 - [VSA-VPR-PRE-4] The agent MUST fill the `data` of a reason ([VSA-ADM-BLOCK-1]) from the answer of the check: `required` from `fees.debit`; `available` and `nextCycleAt` of `BUDGET` from `budget`; `available` and `account` of `FUNDS` from `funding_account`; `payer` from `fee_payer`. It reads what the check does not carry with the methods of the indexer: the version of a governance framework ([IDX-GF-QRY-6]), and the `kind` of a bar from the trust deposit of the Corporation ([IDX-TD-QRY-1]) or of the participation ([IDX-AC-QRY-2]).
 - [VSA-VPR-PRE-5] The VT spec states when an exchange needs a record ([VT-PROTO-ISS-3], [VT-DECL-RECORD-1]), and `transaction_required` of the check gives the answer for the tenant. When it is `false` for a Record Credential Issuance or a Record Credential Presentation, the agent MUST NOT send the message, MUST NOT block the flow for a code of that answer, and reports the step that makes the record as `SKIPPED`. For a presentation, the reading of the holder prevails ([VT-DECL-RECORD-3]): when its answer requires a record, the agent MUST record the presentation or end the exchange.
@@ -706,7 +714,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 
 - [VSA-VPR-READ-2] The agent MUST act on a change within 60 seconds of the block that carries it, for admission ([VSA-ADM-AUTH-4]), ownership ([VSA-OVR-TEN-4]), onboarding flows ([VSA-ADM-FLOW-12]), blocked flows ([VSA-ADM-BLOCK-2]) and accreditation notifications ([VT-PROTO-NOTIF-2]).
 - [VSA-VPR-READ-3] Every other read uses the methods of the Indexer v5 specification named in this document. The agent MUST try the indexers of `VPR_INDEXER_URLS` in order and MUST report `UNAVAILABLE` when none answers.
-- [VSA-VPR-READ-4] The agent MUST run trust resolution through an indexer ([IDX-VT-QRY-1]), and MUST NOT run it itself. It MUST run it for each peer verification, for each `ISSUER_NOT_RESOLVED` state and for the identity of a peer in a presentation entry. Wherever the agent returns the names a resolution gave (`identity`), it MUST return the `trusted` value of that resolution with them.
+- [VSA-VPR-READ-4] The agent runs trust resolution through an indexer ([IDX-VT-QRY-1]). It MUST run it for each peer verification, for each `ISSUER_NOT_RESOLVED` state and for the identity of a peer in a presentation entry. Wherever the agent returns the names a resolution gave (`identity`), it MUST return the `trusted` value of that resolution with them.
 - [VSA-VPR-READ-5] An indexer reports no change that the passing of a date alone causes. The agent MUST compare with its clock each date it relies on: the end of a transition window, the start and the end of an accreditation, the `expiresAtTime` of a trust resolution, the end of validity of a credential, the end of a budget cycle. It MUST act within 60 seconds of that date, as [VSA-VPR-READ-2] states for a change.
 - [VSA-VPR-READ-6] After a subscription is interrupted, the agent MUST read the changes it missed ([IDX-VT-QRY-2], [IDX-INDEXER-QRY-6]) from the last block it applied, and MUST apply them in the order of their blocks.
 
@@ -730,21 +738,21 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 
 ### [VSA-VTI-OP] Onboarding
 
-- [VSA-VTI-OP-1] As applicant, the agent MUST open the flow at `op.started` when the registry shows a pending entry of the identifier of a tenant, MUST open the channel with the service of the validator accreditation entry, MUST send the request ([VT-PROTO-OP-1], [VTB-DC-ISS-1]) with the claims and documents it holds or those of the `ONBOARDING_REQUEST` task, and MUST answer each information request as [VSA-ADM-TASK-2] states. A requested schema declared on request is presented by the agent itself; one declared on approval opens a `PRESENTATION_APPROVAL` task in a child flow; a `PUBLIC` one is left to the validator to read.
+- [VSA-VTI-OP-1] As applicant, the agent MUST open the flow at `op.started` when the registry shows a pending entry of the identifier of a tenant, MUST open the channel with the service of the validator accreditation entry, MUST send the request ([VT-PROTO-OP-1], [VTB-DC-MSG-1]) with the claims and documents it holds or those of the `ONBOARDING_REQUEST` task, and MUST answer each information request as [VSA-ADM-TASK-2] states. A requested schema declared on request is presented by the agent itself; one declared on approval opens a `PRESENTATION_APPROVAL` task in a child flow; a `PUBLIC` one is left to the validator to read.
 - [VSA-VTI-OP-2] As validator, the agent MUST accept a request only when the registry shows a pending entry under an accreditation of the tenant whose identifier is the peer of the channel ([VT-PROTO-OP-1]), MUST open `ONBOARDING_REVIEW`, and on `validate` MUST store the digest of the summary when one is given, send Validate Onboarding, wait for its execution, then send the outcome with the summary ([VT-PROTO-OP-3], [VT-PROTO-OP-4]).
 - [VSA-VTI-OP-3] For a HOLDER entry, the agent MUST follow the outcome with an issuance flow whose `parentFlowId` is the onboarding flow, in the role the tenant has ([VT-PROTO-OP-5]).
 - [VSA-VTI-OP-4] A `withdraw` action, or a withdrawal the registry shows, ends the flow `WITHDRAWN` and sends the notification of the binding to the validator.
 
 ### [VSA-VTI-ISS] Issuance
 
-- [VSA-VTI-ISS-1] As issuer, the agent MUST verify the holder ([VT-PROTO-VERIF]), MUST check the HOLDER entry when the schema requires one, MUST send the offer, and on acceptance MUST record the issuance (Record Credential Issuance, with Store Digest when the schema anchors a digest) before it delivers the credential, unless the exchange needs no record ([VSA-VPR-PRE-5]) ([VT-PROTO-ISS-1] to [VT-PROTO-ISS-6], [CIB-1] to [CIB-5], [CIT-1] to [CIT-5]). The `exchange_id` of the record is the one the holder gave in its request, or one the agent chooses when the issuer started.
-- [VSA-VTI-ISS-2] As holder, the agent MUST verify the issuer on each offer, MUST accept by itself when the policy of the tenant lists the issuer and the schema, and MUST open `ISSUANCE_OFFER` otherwise. On reception it MUST verify the credential against the record ([CIT-3]), MUST store it, MUST publish it when its schema is `PUBLIC` and MUST send `exchange-recorded` as the binding states.
+- [VSA-VTI-ISS-1] As issuer, the agent MUST verify the holder ([VT-PROTO-VERIF]), MUST check the HOLDER entry when the schema requires one, MUST send the offer, and on acceptance MUST record the issuance (Record Credential Issuance, with Store Digest when the schema anchors a digest) before it delivers the credential, unless the exchange needs no record ([VSA-VPR-PRE-5]) ([VT-PROTO-ISS-1] to [VT-PROTO-ISS-6], [CIB-1] to [CIB-5], [CIT-1] to [CIT-5]). The `exchange_id` of the record is the one the holder gave, in its `issuance-request` or in its `credential-request` ([VT-PROTO-ISS-2], [VTB-DC-ISS-3]). Before its offer, the agent sends the information requests of the `ISSUANCE_REVIEW` task ([VT-PROTO-ISS-1]).
+- [VSA-VTI-ISS-2] As holder, the agent MUST verify the issuer on each offer, MUST accept by itself when the policy of the tenant lists the issuer and the schema, and MUST open `ISSUANCE_OFFER` otherwise. It accepts with the `exchange_id` of its request, or with one that it generates when the issuer started ([VT-PROTO-ISS-2]). On reception it MUST verify the credential against the record ([CIT-3]), MUST store it, MUST publish it when its schema is `PUBLIC` and MUST send the `ack` of the binding ([VTB-DC-ISS-4]).
 - [VSA-VTI-ISS-3] A re-issuance carries `replaces` ([VT-PROTO-NOTIF-3]); the agent MUST mark the former credential `replacedBy` on reception, and MUST revoke the former issued credential when the schema has a revocable digest.
-- [VSA-VTI-ISS-4] An offer stays open for `offerValidity`; the agent then ends the flow `DECLINED` and sends the notification of the binding.
+- [VSA-VTI-ISS-4] An offer stays open for `offerValidity`; the agent then ends the flow `DECLINED`, and ends the thread of the offer with the problem report of Issue Credential 2.0 ([VTB-DC-ERR-4]).
 
 ### [VSA-VTI-PRES] Presentation
 
-- [VSA-VTI-PRES-1] As verifier, the agent MUST send the request ([VT-PRES-VS-1], [VTB-DC-PRES-1]), MUST on each answer record the presentation (Record Credential Presentation, with Store Digest when `anchored`) before it asks for the presentation, unless the exchange needs no record ([VSA-VPR-PRE-5]), MUST verify each presentation received as [VT-PRES-VS-6] states and MUST keep the evidence ([VT-PRES-VS-7]). The presentation request names the claims of the call ([VSA-ADM-FLOW-9]), in the request format of the container of the schema ([VT-PRES-VS-7], [VT-PRES-VS-MSG-3]). A schema not answered within the time limit of the request is `NO_ANSWER`.
+- [VSA-VTI-PRES-1] As verifier, the agent MUST send the request ([VT-PRES-VS-1], [VTB-DC-MSG-1]), MUST on each answer record the presentation (Record Credential Presentation, with Store Digest when `anchored`) before it asks for the presentation, unless the exchange needs no record ([VSA-VPR-PRE-5]), MUST verify each presentation received as [VT-PRES-VS-6] states and MUST keep the evidence ([VT-PRES-VS-7]). The presentation request names the claims of the call ([VSA-ADM-FLOW-9]), in the request format of the container of the schema ([VT-PRES-VS-7], [VTB-DC-PRES-FMT]). A schema not answered within the time limit of the request is `NO_ANSWER`.
 - [VSA-VTI-PRES-2] As holder, the agent MUST verify that the verifier may request each schema ([VT-PRES-VS-2], [PRB-1] to [PRB-5]) and MUST refuse a request from one that may not, before any disclosure. For a schema declared on request it MUST answer by itself with the presentable credentials; for one declared on approval it MUST open `PRESENTATION_APPROVAL`. It MUST present a credential only after it has verified the record of the presentation ([VT-PRES-VS-4]).
 - [VSA-VTI-PRES-3] The agent MUST count each presentation made for `presentedCount` and MUST record each request received as an entry of [VSA-ADM-PRES-1].
 
@@ -854,6 +862,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 | [VSA-CFG-ENV-4] | statement of [VSA-CFG-ENV] |
 | [VSA-PUB-HOST] | Host of a tenant |
 | [VSA-PUB-HOST-1] | statement of [VSA-PUB-HOST] |
+| [VSA-ADM-CONV-8] | The tenants of an address |
 | [VSA-PUB-HOST-2] | statement of [VSA-PUB-HOST] |
 | [VSA-LIFE-TEN-2] | statement of [VSA-LIFE-TEN] |
 | [VSA-PUB-HOST-3] | statement of [VSA-PUB-HOST] |
@@ -949,6 +958,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 | [VSA-APP-FLOW-1] | statement of [VSA-APP-FLOW] |
 | [VSA-ADM-TASK-1] | Model |
 | [VSA-ADM-BLOCK] | Blocked flows |
+| [VSA-ADM-FLOW-15] | Outcome of a presentation |
 | [VSA-ADM-FLOW-2] | Status |
 | [VSA-ADM-FLOW-4] | listFlows |
 | [VSA-ADM-FLOW-5] | countFlows |
@@ -1150,7 +1160,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 13. The application interface ([VSA-APP]) has channels, invitations, flows with their tasks, and application protocol modules. The agent manages the AnonCreds objects and the status lists itself. No call drives an issuance or a presentation message by message.
 14. A validation whose applicant is barred blocks with `BARRED` and the scope `PEER` ([VSA-VPR-PRE-1]).
 15. The agent puts several messages of a queue in one transaction, adds their debits itself, and sends each message alone after a failure ([VSA-VPR-TX-8]).
-16. The agent reads the account number, the sequence and the gas estimate from the node, and nothing else ([VSA-VPR-TX-7]).
+16. The agent reads the account number, the sequence and the gas estimate from the node, and an indexer serves every other read. A direct read of the node is not forbidden ([VSA-VPR-TX-7]).
 17. An exchange for which the check answers `transaction_required` `false` gets no record ([VSA-VPR-PRE-5]).
 18. The agent follows two streams of the indexer, and compares dates with its own clock ([VSA-VPR-READ-1], [VSA-VPR-READ-5]).
 19. An application key per tenant authenticates the application ([VSA-APP-CONV-2], [VSA-ADM-SET-8]). With `TENANCY` `multi` a tenant without a key has no application interface.
@@ -1160,8 +1170,10 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 23. Over OpenID4VC the agent uses one credential format (`dc+sd-jwt`), the pre-authorized code grant, a signed request with the identifier of the tenant as client identifier, DCQL as the query language, and the response mode `direct_post.jwt` ([VSA-VTI-OID-1] to [VSA-VTI-OID-6]). This document states no X.509 certificate for a credential or for a request. A setting switches the capability on ([VSA-ADM-SET-9]).
 24. A tenant can have a host of its own, given at the preparation ([VSA-TEN-OPS-10]). The agent does not check its control, and answers which hosts it serves ([VSA-TEN-OPS-11]).
 25. A call abandons a flow that the tenant started ([VSA-ADM-FLOW-14]), and the installation answers liveness and readiness on its internal listeners ([VSA-OBS-4]).
-26. A presentation request names the claims to disclose, over the trusted channel and over OpenID4VP ([VSA-ADM-FLOW-9]). Not stated: a condition on the value of a claim.
+26. A presentation request names the claims to disclose, over the trusted channel and over OpenID4VP ([VSA-ADM-FLOW-9]). Not stated: a predicate on a claim, which the binding allows for an AnonCreds VTC ([VTB-DC-PRES-ANON-1]).
 27. This document specifies the agent in full. An agent that also serves the interfaces of another generation stays conforming ([Conformance targets](#conformance-targets)).
+28. A holder can ask a re-issuance and can give held credentials as proofs ([VSA-ADM-FLOW-7]). A verifier asks at most `max` credentials of a schema, and the outcome has one item per credential ([VSA-ADM-FLOW-15]). An abandoned flow sends no message of the Verifiable Trust Protocol ([VSA-ADM-FLOW-14]).
+29. Each tenant has an address on its own host. At that address, a session reaches every `active` tenant of the same Corporation in the installation, and an identity-provider token reaches the tenant of the address only ([VSA-ADM-CONV-8], [VSA-ADM-SCOPE-2]). Not stated: the effect of `wallet` off for one tenant on a session that starts at the address of another tenant ([VSA-ADM-SET-2]).
 
 **Needed from other specifications**
 
@@ -1170,10 +1182,10 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 | Indexer v5, PR 156 | Check VS Account Message, Get Transaction, the `vsAccounts` and `vs_accounts` selectors and the `service` channel, as final. The identifiers [IDX-VS-QRY-6] and [IDX-INDEXER-QRY-9] are those of that pull request | [VSA-VPR-PRE-1], [VSA-VPR-TX-4], [VSA-VPR-READ-1] |
 | Indexer v5, PR 156 | `dids` and `vsAccounts` as one union in Subscribe Changes, as `vids` and `vs_accounts` are in List Indexer Events. Without it, the agent holds one more subscription | [VSA-VPR-READ-1] |
 | Indexer v5, PR 156 | The acceptance of the governance framework of an ecosystem as a source of the `corporation` channel. Without it, the agent reads it from the events | [VSA-VPR-READ-1] |
-| Binding (PR 89) | The form of an invitation and of its acceptance, and the message that ends a channel | [VSA-PUB-INV-1], [VSA-CHAN-7], [VSA-APP-CHAN-3] |
 | VT spec | Who chooses the `exchange_id` of a self-issued credential | [VSA-VTI-SELF-1] |
 | VPR spec, PR 213 | `max_trust_fees` and `signer` as final | [VSA-VPR-TX-1], [VSA-VPR-TX-3] |
-| Binding (PR 89) | Attachments of documents and their digests | [VSA-ADM-DOC-4] |
+| Binding, branch `feat/vt-flow-2.0` | The onboarding summary as an attachment, and the information steps in an issuance, as final | [VSA-ADM-DOC-4], [VSA-ADM-FLOW-3] |
+| Binding | The nonce and the verifier identifier of a presentation given as a proof, which no request precedes | [VSA-ADM-FLOW-7] |
 | Hosting provider spec | A host that the customer chooses when a service is prepared, and the check of its control | [VSA-TEN-OPS-10] |
 
 **Schemas.** `schemas/admin.schema.json`, `schemas/application.schema.json`, `schemas/tenancy.schema.json` and `openapi.json` are to be written from the tables of this document.
