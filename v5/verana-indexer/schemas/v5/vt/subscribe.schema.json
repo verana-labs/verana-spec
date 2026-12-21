@@ -29,14 +29,14 @@
         },
         "corporationId": {
           "$ref": "#/$defs/Id",
-          "description": "Follow the identifiers of every entry the corporation owns, with the one-hop validator extension. With `dids` or `vsAccounts`, the intersection with their union applies."
+          "description": "Follow every identifier, current or former within its window, at the block or at the block before, of every entry the corporation owns, with the one-hop validator extension. With `dids` or `vsAccounts`, the intersection with their union applies."
         },
         "vsAccounts": {
           "type": "array",
           "uniqueItems": true,
           "maxItems": 10000,
           "items": { "$ref": "#/$defs/Account" },
-          "description": "Follow every identifier (current, or former within its window) of every entry whose `vs_account` is one of these accounts at the block or at the block before, with the one-hop validator extension. With `dids`, the union applies; with `corporationId`, the intersection with `vsAccounts` or with that union."
+          "description": "Follow every identifier, current or former within its window, at the block or at the block before, of every entry whose `vs_account` is one of these accounts at the block or at the block before, with the one-hop validator extension. With `dids`, the union applies; with `corporationId`, the intersection with `vsAccounts` or with that union."
         },
         "schemaIds": {
           "type": "array",
@@ -48,7 +48,7 @@
         "includeIssuers": {
           "type": "boolean",
           "default": false,
-          "description": "Extend the set, at each block, with the issuers its DIDs depend on at that block or at the block before: the DIDs of the pairs of R(d) of IDX-VT-EVAL-13 for each DID d of the set. Ecosystem DIDs and the issuers of other credentials are not added. No envelope marks a DID entering or leaving the set."
+          "description": "Extend the set, at each block, with the issuers its DIDs depend on at that block or at the block before: the DIDs of the pairs of R(d) of IDX-VT-EVAL-13 for each pair of the set, d being its DID evaluated for its entry. Ecosystem DIDs and the issuers of other credentials are not added. No envelope marks a DID entering or leaving the set."
         },
         "channels": { "$ref": "#/$defs/Channels" }
       }
@@ -71,7 +71,7 @@
       "properties": {
         "trust": {
           "const": true,
-          "description": "A re-evaluation of the DID, an event that is a source of its `accreditations` or `corporation` channel other than a plain `tu` or `fiat_cost` change (a mint is never a source of `trust`), or a GENESIS item, changed `trusted`, `expiresAtTime`, `failure`, `corporationId`, `match` or `transitionUntil` as Resolve derives them at the block. New values are delivered inline. The passing of `expiresAtTime` produces no change."
+          "description": "A re-evaluation of the DID, an event that is a source of its `accreditations` or `corporation` channel other than a plain `tu` or `fiat_cost` change (a mint is never a source of `trust`), or a GENESIS item, changed `trusted`, `expiresAtTime`, `failure`, `corporationId`, `match` or `transitionUntil` as Resolve derives them at the block. New values are delivered inline. The passing of `expiresAtTime` is not a source: a change it causes is reported only with a source of `trust` at the same block."
         },
         "identifiers": {
           "const": true,
