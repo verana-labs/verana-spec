@@ -268,6 +268,8 @@ A tenant is not an ingress. It is a host name that the agent knows.
 
 A new tenant under `TENANT_DOMAIN` needs no change of the infrastructure. The DNS record and the certificate already cover its host.
 
+The administration interface uses the same rule. The agent finds the tenant from the Host header, and the tenant gives the Corporation. At that address, a person reaches every tenant of that Corporation that the installation holds ([VSA-ADM-CONV-8]). A Corporation with three services signs in one time, at the host of any of them.
+
 The edge must permit two types of long connection. The trusted channel can use a `wss` endpoint ([VSA-PUB-DIDCOMM-1]). The event stream is a `GET` that stays open ([VSA-ADM-REC-4]): for it, the edge must not buffer the answer, and its idle limit must be longer than the interval of the comment lines.
 
 ### 12.3 A host of the customer
