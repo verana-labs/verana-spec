@@ -93,7 +93,7 @@
             { "const": true },
             { "$ref": "#/$defs/DepositOptions" }
           ],
-          "description": "An Accreditation entry of the DID's entry was created, deleted, or changed window, `onboarding_state`, `accreditation_state` or a flag; or one of its participations, including a participation that lists no entry, was slashed, repaid, excluded, lifted or emptied. An entry state that changes by its window alone gives no notification."
+          "description": "An Accreditation entry of the DID's entry was created or deleted, or changed window, `onboarding_state`, `accreditation_state` or a flag, a deleted entry included; or one of its participations, including a participation that lists no entry, was slashed, repaid, excluded, lifted or emptied. An entry state that changes by its window alone gives no notification."
         },
         "ecosystems": {
           "const": true,
@@ -101,11 +101,11 @@
         },
         "presentations": {
           "const": true,
-          "description": "At a fetch, a LinkedVerifiablePresentation service entry the evaluation reads was added or removed, or its credential set changed. On an Ecosystem DID, also any fetch at the block, whoever's material it reads, that changed a stored VTJSC record whose `vpr:` reference names a schema of one of its ecosystems before or after the change."
+          "description": "At a fetch, a LinkedVerifiablePresentation service entry the evaluation reads was added or removed, or its credential set or its `notYetValid` changed. On an Ecosystem DID, also any fetch at the block, whoever's material it reads, that changed a stored VTJSC record whose `vpr:` reference names a schema of one of its ecosystems before or after the change."
         },
         "services": {
           "const": true,
-          "description": "At a fetch, a service entry other than the LinkedVerifiablePresentation entries the evaluation reads, or a verification method of the DID Document, changed."
+          "description": "At a fetch, a service entry other than the LinkedVerifiablePresentation entries the evaluation reads, a verification method of the DID Document, or the verification methods it lists under `assertionMethod`, changed."
         },
         "statistics": {
           "const": true,
