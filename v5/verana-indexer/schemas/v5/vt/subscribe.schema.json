@@ -79,7 +79,7 @@
         },
         "credentials": {
           "const": true,
-          "description": "At a source of `trust`, a credential result was added or removed, or one changed as Resolve derives it at the block (default fields or `evidence`)."
+          "description": "At a source of `trust`, a credential result was added or removed, or one changed as Resolve derives it at the block (default fields or `evidence`); also at a fetch, whoever's material it reads, that changed a VTJSC record one of its results references, when no `vtjscs` lists the record before or after the change, or when the change alters which schema the record names."
         },
         "corporation": {
           "oneOf": [
