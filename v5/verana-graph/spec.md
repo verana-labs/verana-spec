@@ -18,8 +18,8 @@ It is written against:
 
 | Reference | Version |
 | --- | --- |
-| VT spec v5 | commit `b69e017` |
-| VPR spec v5 | commit `ddf7ad5`, with `vpr_id` as amended by verifiable-trust-vpr-spec#213 (`cb3ca77`) |
+| VT spec v5 | commit `380736a` |
+| VPR spec v5 | commit `5976ff7` |
 | Indexer spec v5 | commit `f606cc3` of this repository |
 
 The VT spec and the VPR spec are the source of truth. Where this document restates one of their rules, or a rule of the indexer spec on trust resolution, and differs from it, they prevail.
@@ -158,8 +158,10 @@ The indexer stores, for each service, an evaluation of its own material, and der
 
   | Change | What the indexer does not return |
   | --- | --- |
-  | A key removed from the DID Document of an issuer or of an Ecosystem DID | The key each proof was verified with, and the keys of a DID Document |
-  | A VTJSC that changes or is withdrawn, an ecosystem that moves or whose entry is rotated, a schema created after a VTJSC named it | The state of each VTJSC, and the identifier that signed it |
+  | A verification method removed from the DID Document of an issuer or of an Ecosystem DID, or changed in it ([TR-2], [CIB-6]) | The verification method each proof was verified with, and those of a DID Document |
+  | A VTJSC that changes or is withdrawn, as the indexer last read it from its Ecosystem ([TR-3]), an ecosystem that moves or whose entry is rotated | The state of each VTJSC, and the identifier that signed it |
+
+  The creation of a schema that a VTJSC already names changes nothing by itself: the VTJSC counts once its Ecosystem has submitted TriggerResolver ([TR-3]), which is a change of the second row.
 
   One change makes a graph reconcile every service again: a new version of the list of essential ecosystems of the indexer, which `ecs_whitelist_from_height` of Get Indexer Status shows. It is a change of configuration, not of a service.
 - [TG-INGEST-10] **Catch-up.** On a gap in the block messages (`block` > previous + 1) or after a disconnection, the graph follows the [resume pattern](../verana-indexer/spec.md#resume-pattern) of the indexer spec, from its last applied block + 1, with [List Changes](../verana-indexer/spec.md#idx-vt-qry-2-list-changes). It MAY reconcile each pair once, at the last block of the gap, instead of once per block: the graph keeps no intermediate state.
