@@ -82,7 +82,7 @@ The major version of a component release is the generation that it implements.
 Components of the same generation work together. From `5.0.0`, these interfaces stay compatible for the whole generation:
 
 - the Verana Indexer API
-- the VT Flow Protocol (from v5, the [DIDComm v2 binding of the Verifiable Trust Protocol](https://github.com/verana-labs/verifiable-trust-spec/blob/main/bindings/didcomm-v2/spec.md), vt-flow 2.0, published in the verifiable-trust-spec repository)
+- the VT Flow Protocol (from v5, the [DIDComm v2 binding of the Verifiable Trust Protocol](https://github.com/verana-labs/verifiable-trust-spec/blob/feat/vt-flow-2.0/bindings/v5/didcomm-v2/spec.md), vt-flow 2.0, published in the verifiable-trust-spec repository)
 - the authentication and flow management methods of the VS Agent Administration API
 - the Verifiable Service Hosting Provider API
 

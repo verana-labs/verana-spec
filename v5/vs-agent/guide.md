@@ -8,7 +8,7 @@ The agent is one program. The shape is a matter of configuration:
 
 | Shape | `TENANCY` | Who creates tenants | Who reaches the administration interface |
 |---|---|---|---|
-| Standalone | `single` | The agent itself, at the first start | The people and systems of the one Corporation |
+| Standalone | `single` | The agent itself, at the first start | The people and systems of the one Corporation. Nobody, when the operator closes the interface ([VSA-ADM-CONV-9]). |
 | Cell of a hosting platform | `multi` | The software of the provider, through [VSA-TEN] | The people and systems of each owning Corporation. The provider does not. |
 | Multi-tenant without a platform | `multi` | The tooling of the operator, through [VSA-TEN] | The same |
 
@@ -30,7 +30,7 @@ What the agent does not do, in any shape: sign a provider descriptor, hold a del
 {
   "apiVersion": "5.0",
   "chainId": "vna-testnet-1",
-  "vprId": "1",
+  "vprId": "vna-testnet",
   "audience": "https://acme.svc.example",
   "services": [
     {
@@ -64,7 +64,7 @@ The wallet signs `vs-agent-auth:https://acme.svc.example:42:k7Jd...` with `signA
 
 ```
 POST /v5/auth/token
-{ "account": "verana1q2w3...", "pubKey": { "type": "tendermint/PubKeySecp256k1", "value": "A1b2..." }, "signature": "MEUC...", "nonce": "k7Jd..." }
+{ "account": "verana1q2w3...", "pubKey": "A1b2...", "signature": "MEUC...", "nonce": "k7Jd..." }
 
 200 {
   "token": "t9Hs...",
@@ -79,7 +79,7 @@ A person who signs in at the identity provider of the tenant sends the token of 
 
 ```
 POST /v5/flows/issuances/offers
-{ "vsId": "812", "peer": "did:webvh:Qm...:supplier.example", "schemaId": "vpr:verana:1:cs:17", "reference": "PO-2026-118" }
+{ "vsId": "812", "peer": "did:webvh:Qm...:supplier.example", "schemaId": "vpr:verana:vna-testnet:cs:17", "reference": "PO-2026-118" }
 
 201 { "flowId": "f_01J...", "type": "ISSUANCE", "role": "ISSUER", "status": "WAITING_INPUT", "step": "iss.review",
       "tasks": [ { "taskId": "t_01J...", "kind": "ISSUANCE_REVIEW", "actions": ["request-information", "offer", "refuse"], "canAct": true, "version": "1" } ], ... }
@@ -163,7 +163,9 @@ A platform that speaks the runtime contract to its cells adapts the names in its
 
 The v4 Administration API had 64 methods in the scopes `agent`, `didcomm`, `openid4vc` and `anoncreds`. This section gives the decision for each one: 20 are kept, 11 are changed, 33 are removed.
 
-A method that is kept has the same body and the same answer, with three differences. Its path starts with `/v5/tenants/{tenantId}`. It names a peer by `channelId`, not by `connectionId`. It follows the conventions and the errors of the administration interface.
+A method that is kept does the same work, with three differences. Its path starts with `/v5/tenants/{tenantId}`. It names a peer by `channelId`, not by `connectionId`. It follows the conventions and the errors of the administration interface.
+
+The members of a body can differ too. The send calls, the invitations and the basic messages have new members ([VSA-APP-MOD-3], [VSA-APP-INV-1], [VSA-APP-MOD-4]).
 
 Three reasons explain the decisions:
 
@@ -254,6 +256,8 @@ This section shows one way to deploy an installation. It adds no rule to the spe
 
 Only the public listener is open to the internet. The agent refuses a request on an internal listener whose `Host` is the host of a tenant ([VSA-SEC-5]).
 
+The tenant management listener has no authentication. Keep it on a network that the applications of tenants do not reach: a caller of that listener manages every tenant.
+
 ### 12.2 One ingress for all tenants
 
 A tenant is not an ingress. It is a host name that the agent knows.
@@ -268,7 +272,7 @@ A tenant is not an ingress. It is a host name that the agent knows.
 
 A new tenant under `TENANT_DOMAIN` needs no change of the infrastructure. The DNS record and the certificate already cover its host.
 
-The administration interface uses the same rule. The agent finds the tenant from the Host header, and the tenant gives the Corporation. At that address, a person reaches every tenant of that Corporation that the installation holds ([VSA-ADM-CONV-8]). A Corporation with three services signs in one time, at the host of any of them.
+The administration interface uses the same rule. The agent finds the tenant from the Host header, and the address serves that tenant only ([VSA-ADM-CONV-8]). A sign-in at an address opens one tenant. A Corporation with three services signs in three times, one time at the host of each service. The agent refuses a token at an address that did not issue it ([VSA-ADM-SCOPE-2]).
 
 The edge must permit two types of long connection. The trusted channel can use a `wss` endpoint ([VSA-PUB-DIDCOMM-1]). The event stream is a `GET` that stays open ([VSA-ADM-REC-4]): for it, the edge must not buffer the answer, and its idle limit must be longer than the interval of the comment lines.
 
@@ -294,7 +298,7 @@ The same router suspends a hosted service. It closes each path of the tenant exc
 
 ### 12.5 Several replicas
 
-The specification states the behavior of an installation, not its processes. If several replicas of the agent share one store, the implementation must keep three things single:
+The specification states the behavior of an installation, not the behavior of each of its processes (Conformance). Each rule holds with several replicas and with calls at the same time. If several replicas of the agent share one store, the implementation must keep three things single:
 
 - **The subscriptions to the indexer.** One replica holds them at a time ([VSA-VPR-READ-1]). The others get the changes from the store.
 - **The sender of each VS account.** Two senders on one account use the same sequence, and one transaction fails ([VSA-VPR-TX-3]).
@@ -305,6 +309,8 @@ A leader election or a dedicated worker process gives these properties.
 ### 12.6 The application of a tenant
 
 The application listener is never open to the internet.
+
+For an installation with many tenants, the specification lists the access of an application as an open point (Appendix B, Open, point 1). The two cases with many tenants below describe the answer of the draft, not a decision.
 
 - **One service.** The application is on the same private network as the agent. An application key is optional ([VSA-APP-CONV-2]).
 - **Many tenants, application in the network of the installation.** The application calls the listener with the key of its tenant. A member of the Corporation creates the key in the settings ([VSA-ADM-SET-8]).
