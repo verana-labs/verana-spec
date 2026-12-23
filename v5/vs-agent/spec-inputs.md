@@ -197,7 +197,6 @@ The agent implements a Verifiable Service in full. This table only locates the r
 | | Governance framework acceptances, bars, the budget and the fee allowance of a VS account, the funding account, exchange rates | B7, E3 |
 | | Find Beneficiaries; trust resolution under the v5 rules | E1 |
 | VPR node | Several transactions of one account in one block | E4 |
-| VT spec | Who chooses the `exchange_id` when a service issues its Service credential to itself | G1 |
 
 Each need is to check against the Indexer v5 draft before the agent specification cites a method.
 
