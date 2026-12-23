@@ -155,7 +155,7 @@ A platform that speaks the runtime contract to its cells adapts the names in its
 - **Selection by VS account.** A new tenant on a VS account that the installation already holds needs no new subscription. The agent selects by its identifier a tenant whose service entry names none of its VS accounts.
 - **No notice for a date.** The indexer does not report an accreditation that ends, or a transition window that closes. The agent holds each date and compares it with its clock ([VSA-VPR-READ-5]).
 - **No notice for a balance.** No stream reports the balance of an account. A flow blocked with `FUNDS` or `FEES` proceeds at a retry, at most 10 minutes later ([VSA-ADM-BLOCK-2]).
-- **A transaction that the indexer does not know.** The agent sets a timeout height on each transaction. The answer `UNKNOWN` at or above that height means that the transaction is lost, and the agent sends its messages again ([VSA-VPR-TX-4]).
+- **A transaction that the indexer does not know.** The agent sets a timeout height on each transaction. The answer `UNKNOWN` at or above that height means that the transaction is lost, and the agent sends its messages again ([VSA-VPR-TX-4]). Before it sends again an issuance record that carries a digest, it changes the credential, because the first digest is public ([VSA-VPR-TX-9]).
 - **Several messages in one transaction.** The check answers for one message. The agent adds the debits of the messages itself. After a failure, it sends each message alone, so that one message blocks only its own flow ([VSA-VPR-TX-8]).
 - **The node.** The agent reads the account number, the sequence and the gas estimate from the node, because the indexer does not serve them ([VSA-VPR-TX-7]).
 
