@@ -24,7 +24,7 @@ This document is normative. Examples, walkthroughs and the rationale of the desi
 
 Each normative section carries an identifier in brackets in its heading, of the form `VSA-<AREA>-<SECTION>`. A statement numbered inside a section appends an ordinal: `[VSA-ADM-AUTH-3]` is the third statement of [VSA-ADM-AUTH]. An identifier is stable: a statement that a revision removes leaves its identifier unused, and a new statement takes a new identifier. A row of a normative table is addressed by the identifier of its section and the value of its key column.
 
-Identifiers of other specifications are cited in brackets: `[VS-REQ-2]` and `[TR-6]` are rules of the VT spec, `[VTB-DC-CHAN-7]` is a rule of the [DIDComm v2 binding](https://github.com/verana-labs/verifiable-trust-spec/blob/feat/vt-flow-2.0/bindings/v5/didcomm-v2/spec.md) of the Verifiable Trust Protocol (the binding), `[MOD-AC-MSG-10]` is a message of the VPR spec, `[IDX-VT-QRY-1]` is a method of the [Indexer v5 specification](../verana-indexer/spec.md), and `[VSP-API-1]` is a rule of the [Verifiable Service Hosting Provider v5 specification](../hosting-provider/spec.md).
+Identifiers of other specifications are cited in brackets: `[VS-REQ-2]` and `[TR-6]` are rules of the VT spec, `[VTB-DC-CHAN-7]` is a rule of the [DIDComm v2 binding](https://github.com/verana-labs/verifiable-trust-spec/blob/main/bindings/v5/didcomm-v2/spec.md) of the Verifiable Trust Protocol (the binding), `[MOD-AC-MSG-10]` is a message of the VPR spec, `[IDX-VT-QRY-1]` is a method of the [Indexer v5 specification](../verana-indexer/spec.md), and `[VSP-API-1]` is a rule of the [Verifiable Service Hosting Provider v5 specification](../hosting-provider/spec.md).
 
 ### Normative and non-normative content
 
@@ -1303,10 +1303,6 @@ The application interface serves the application that a service was built for. I
 
 | From | Need | Used by |
 |---|---|---|
-| VT spec, PR 98 | Issuance to itself ([VT-PROTO-ISS-7]), as final: the service generates the `exchange_id`, makes the verifications of a holder on the credential, and obtains its `HOLDER` entry without the messages of [VT-PROTO-OP] | [VSA-VTI-SELF-1], [VSA-VTI-ISS-6], [VSA-VTI-OP-5] |
-| VT spec, PR 98 | The verifications of an issuer before it issues ([CIB-7]), as final | [VSA-VTI-ISS-8] |
-| VT spec, PR 99 | The closed lists of [VT-SIG], as final: the DID methods, the cryptosuites, the JWT algorithms, the `Multikey` and its key encoding, and the form of the Status List Token | [VSA-PUB-DID-1], [VSA-PUB-VT-4], [VSA-VTI-SIG-1] to [VSA-VTI-SIG-4] |
-| Binding, branch `feat/vt-flow-2.0` | The onboarding summary as an attachment, and the information steps in an issuance, as final. The binding is not on `main`: the link of this document names that branch until it is | [VSA-ADM-DOC-4], [VSA-ADM-FLOW-3], every [VTB-DC] citation |
 | Indexer v5, on `main` | `ecs_whitelist` as the Ecosystem ids of the entries that are not void. The base branch of this document needs that text of the indexer specification | [VSA-CFG-ENV-4] |
 | Binding | The nonce and the verifier identifier of a presentation given as a proof, which no request precedes | [VSA-ADM-FLOW-7] |
 | Hosting provider spec | A host that the customer chooses when a service is prepared, and the check of its control | [VSA-TEN-OPS-10] |
