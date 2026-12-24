@@ -149,7 +149,8 @@ The application interface serves the application that a service was built for. I
 | `VPR_RPC_URL` | Yes | The RPC endpoint of a node. The agent broadcasts its transactions through it, and reads from it what [VSA-VPR-TX-7] names. |
 | `VPR_INDEXER_URLS` | Yes | One or several indexer base URLs, in order of preference. |
 | `VPR_ECS_WHITELIST` | Yes | The Ecosystems that the installation trusts for the essential credential schemas, in the registry of `VPR_CHAIN_ID`. Each entry holds the id of an `Ecosystem` entry and `listed`, the time at which the operator listed it ([WL-ECS], [VSA-CFG-ENV-4]). |
-| `DID_METHOD` | No | `webvh` (default) or `web`. The method of every identifier the installation creates. |
+| `DID_METHOD` | No | `webvh` (default) or `web`. The method of every identifier the installation creates ([VT-SIG-1]). |
+| `DATA_INTEGRITY_CRYPTOSUITE` | No | `eddsa-jcs-2022` (default), `mldsa44-jcs-2024` or `mldsa65-jcs-2024`. The cryptosuite of each Data Integrity proof that the agent makes ([VSA-VTI-SIG-2]). |
 | `TENANCY` | No | `single` (default) or `multi`. `multi` turns the tenant management interface on. |
 | `TENANT_DOMAIN` | With `multi` | The domain under which a tenant prepared with a `name` gets its host name: `<name>.<TENANT_DOMAIN>`. A tenant prepared with a `host` has a host of its own ([VSA-TEN-OPS-10]). |
 | `TENANT_LIMIT` | With `multi` | How many tenants the installation accepts. Changeable without a release. |
@@ -186,7 +187,7 @@ The application interface serves the application that a service was built for. I
 
 ### [VSA-PUB-DID] DID Document and DID log
 
-- [VSA-PUB-DID-1] The agent MUST serve the DID Document of a tenant at `/.well-known/did.json`. With `DID_METHOD` `webvh` it MUST also serve the DID log at `/.well-known/did.jsonl` and, at `did.json`, the parallel `did:web` document that [did:webvh](https://identity.foundation/didwebvh/) defines.
+- [VSA-PUB-DID-1] The agent MUST serve the DID Document of a tenant at `/.well-known/did.json`. With `DID_METHOD` `webvh` it MUST also serve the DID log at `/.well-known/did.jsonl` and, at `did.json`, the parallel `did:web` document that [did:webvh 1.0](https://identity.foundation/didwebvh/v1.0/) defines ([VT-SIG-1]).
 - [VSA-PUB-DID-2] The agent MUST publish a new DID Document each time a service entry or a verification method of the document changes. A resolver MUST NOT observe a partial document.
 - [VSA-PUB-DID-3] The agent MUST NOT change a verification method of the DID Document of a tenant with which the tenant signed a credential, a VTJSC or a Linked Verifiable Presentation that is in use: not its `id`, not its type, not the encoding of its key, not another member ([CIB-6]). To change the keys of a tenant, the agent adds a new verification method. It MUST keep the former one under `assertionMethod`, unchanged, for as long as what the tenant signed with it is in use.
 - [VSA-PUB-DID-4] After a rotation of the identifier of a tenant ([TR-10]), the agent MUST keep the former DID Document resolvable until the end of the transition window.
@@ -233,7 +234,7 @@ The application interface serves the application that a service was built for. I
 - [VSA-PUB-VT-1] The agent MUST serve each Linked Verifiable Presentation of a tenant at the `serviceEndpoint` of its entry, as a JSON document per [VT-CRED-W3C-LINKED-VP].
 - [VSA-PUB-VT-2] The agent MUST serve each VTJSC a tenant issues at the URL that is the `id` of the credential, on the host of the tenant. That URL MUST NOT change while the VTJSC is published.
 - [VSA-PUB-VT-3] For each VTJSC a tenant issues, the agent MUST serve the SD-JWT VC Type Metadata of its credential schema at `/vt/vct/<credentialSchemaId>`, with `vct` equal to that URL and `name` set to the `title` of the JSON Schema, or to the schema identifier `vpr:verana:<vpr id>:cs:<id>` when the schema has no title.
-- [VSA-PUB-VT-4] The agent MUST serve each status list a tenant created at `<CredentialStatusList base>/<listId>`, as a Status List Token signed by an `assertionMethod` key of the identifier of the tenant ([VS-SVC-9], [TR-11]). It MUST publish a new token after each change of the list before it answers the call that made the change.
+- [VSA-PUB-VT-4] The agent MUST serve each status list a tenant created at `<CredentialStatusList base>/<listId>`, as a Status List Token in its JWT form, with the media type `application/statuslist+jwt` ([VT-SIG-8]). An `assertionMethod` key of the identifier of the tenant signs the token ([VSA-VTI-SIG-3], [VS-SVC-9], [TR-11]). It MUST publish a new token after each change of the list before it answers the call that made the change.
 
 ### [VSA-PUB-AC] AnonCreds registry resources
 
@@ -388,11 +389,11 @@ The application interface serves the application that a service was built for. I
 - [VSA-ADM-FLOW-5] **countFlows.** `GET {base}/v5/flows/count`, the same filters without `limit` and `cursor`. Answer: `{ total, byStatus: { <status>: n } }`.
 - [VSA-ADM-FLOW-6] **getFlow.** `GET {base}/v5/flows/{flowId}`. Answer: the flow in full.
 - [VSA-ADM-FLOW-7] **requestCredential.** `POST {base}/v5/flows/issuances/requests`. Body: `vsId`, `issuer` (a DID), `schemaId`, OPTIONAL `claims`, `documentIds[]`, `credentialIds[]`, `replaces`, `reference`. `credentialIds[]` names credentials that the tenant holds: the agent attaches a presentation of each one as a proof ([VTB-DC-MSG-4]). `replaces` is the `exchangeId` of a credential that the tenant holds: the tenant asks its re-issuance ([VT-PROTO-NOTIF-3]). Answer `201`: the flow, of type `ISSUANCE` and role `HOLDER`. The agent verifies the issuer ([VT-PROTO-VERIF]) before it sends the request. It refuses with `invalid-content` a credential that the tenant does not hold.
-- [VSA-ADM-FLOW-8] **offerCredential.** `POST {base}/v5/flows/issuances/offers`, kind A. Body: `vsId`, `peer` (a DID), `schemaId`, OPTIONAL `reference`, OPTIONAL `offer`: `{ claims, validUntil, comment, summaryDocumentId, replaces }` as [VSA-ADM-TASK-6] defines for the action `offer`. Answer `201`: the flow, of type `ISSUANCE` and role `ISSUER`. With `offer`, the agent validates the claims ([VSA-ADM-TASK-3]) and sends the offer; without it, the flow opens at `iss.review` with an `ISSUANCE_REVIEW` task.
+- [VSA-ADM-FLOW-8] **offerCredential.** `POST {base}/v5/flows/issuances/offers`, kind A. Body: `vsId`, `peer` (a DID), `schemaId`, OPTIONAL `reference`, OPTIONAL `offer`: `{ claims, validUntil, comment, summaryDocumentId, replaces }` as [VSA-ADM-TASK-6] defines for the action `offer`. Answer `201`: the flow, of type `ISSUANCE` and role `ISSUER`. With `offer`, the agent validates the claims ([VSA-ADM-TASK-3]) and sends the offer; without it, the flow opens at `iss.review` with an `ISSUANCE_REVIEW` task. When `peer` is the identifier of the tenant, the tenant issues the credential to itself ([VSA-VTI-ISS-6]).
 - [VSA-ADM-FLOW-9] **requestPresentation.** `POST {base}/v5/flows/presentations/requests`. Body: `vsId`, `peer` (a DID), `requests[]` (`{ schemaId, anchored, claims[], max }`), OPTIONAL `purpose`, `reference`. `claims[]` is OPTIONAL: the names of the claims of the schema that the holder discloses. Without it, the agent requests every claim of the schema. A credential of the W3C container is presented whole, and `claims[]` has no effect on it ([VT-PRES-VS-7]). `max` is OPTIONAL, default `1`: how many credentials of a schema declared on request the agent asks for ([VSA-ADM-FLOW-15]). Answer `201`: the flow, of type `PRESENTATION` and role `VERIFIER`. The agent MUST refuse with `invalid-content`: a claim that the JSON Schema of the schema does not define, or a claim named twice; a schema declared `PUBLIC`; a mix of schemas declared on request with schemas declared on approval or for persons ([VT-PRES-VS-3]); `anchored` false for a schema whose presentation validity period is greater than 0 ([VT-PRES-VS-9]); `anchored` true for a User Agent schema.
 - [VSA-ADM-FLOW-10] **retryFlow.** `POST {base}/v5/flows/{flowId}/retry`. Answer `200`: the flow. The agent tries the blocked step again at once. `state-conflict` when the flow is not `BLOCKED`.
 - [VSA-ADM-FLOW-11] **reportTransaction.** `POST {base}/v5/flows/{flowId}/transactions`, kind A. Body: `txHash`. Answer `202`: the flow. The agent MUST confirm the transaction and its effect through an indexer ([IDX-INDEXER-QRY-9]) before it acts on it, and MUST ignore a report it cannot confirm. A transaction that executes a proposal of a group is confirmed only when its `proposal_executions` reports the success of that proposal.
-- [VSA-ADM-FLOW-12] An onboarding flow is opened by the agent, in the role `APPLICANT` when the registry shows a pending entry of the identifier of a tenant, and in the role `VALIDATOR` when it shows a pending entry under an accreditation of a tenant and the request of the applicant arrives ([VT-PROTO-OP-1]). No call starts one.
+- [VSA-ADM-FLOW-12] An onboarding flow is opened by the agent, in the role `APPLICANT` when the registry shows a pending entry of the identifier of a tenant, and in the role `VALIDATOR` when it shows a pending entry under an accreditation of a tenant and the request of the applicant arrives ([VT-PROTO-OP-1]). When the pending entry of a tenant is under an accreditation of the same tenant, the agent opens one flow, as [VSA-VTI-OP-5] states. No call starts one.
 - [VSA-ADM-FLOW-13] A flow with a user agent is opened by the application interface ([VSA-APP]) or by the user agent. No call of this section starts one.
 - [VSA-ADM-FLOW-14] **abandonFlow.** `POST {base}/v5/flows/{flowId}/abandon`, kind A. Answer `200`: the flow, `WITHDRAWN`. Accepted for an issuance or a presentation that a call of this section started and that is not final. The agent ends each open thread of Issue Credential 2.0 or of Present Proof 2.0 of the flow with the problem report of that protocol ([VTB-DC-ERR-4]). It sends no other message to the peer: the Verifiable Trust Protocol has no message for this event. The agent answers the `link` of the flow with `404`. `state-conflict` otherwise.
 - [VSA-ADM-FLOW-15] **Outcome of a presentation.** `data.outcome[]` of a flow of role `VERIFIER` has one item per credential that the holder answered: `{ schemaId, exchangeId, result, disclosed }`. `result` is `PRESENTED` when the presentation passed every check of the verification ([VSA-VTI-PRES-1], [VSA-ADM-PRES-4]), `INVALID` when it failed a check, or `NO_LONGER_AVAILABLE` when the holder reports that the credential ceased to be presentable ([VT-PROTO-4]). The agent MUST NOT report `PRESENTED` for a presentation that failed a check, and gives no `disclosed` for it. It has one item `{ schemaId, result: "NO_ANSWER" }` per schema that got no answer. For a schema declared on request, the agent sends `next` while the last answer carries `more` and fewer than `max` credentials are answered ([VT-PRES-VS-6]).
@@ -414,7 +415,7 @@ The application interface serves the application that a service was built for. I
 | `ISSUANCE_REVIEW` | issuer | `holder`, `schemaId`, the claims, the documents and the presentations submitted, `replaces` when the holder asks a re-issuance, `holderEntry` (the HOLDER entry when the schema requires one, else `null`), `fees` the Corporation will pay |
 | `PRESENTATION_APPROVAL` | holder | `verifier`, `basis[]` per schema (`ACCREDITATION`, `CREDENTIAL`, `OPEN`), `purpose`, per schema `recorded`, `anchored` and `credentials[]` presentable (`credentialId`, `issuer`, `receivedAt`, `validUntil`, `claims`) |
 
-- [VSA-ADM-TASK-3] **Claims.** Wherever an action carries `claims`, the agent MUST validate them against the JSON Schema of the credential schema, with the `id` of the subject set by the agent to the identifier of the holder, and MUST refuse a failure with `invalid-content` and one violation per failing path. The validation is that of [TR-3], so that the agent decides as a resolver does: JSON Schema 2020-12, nothing fetched, `format` not checked, and regular expressions within the limit of that rule. The agent MUST refuse every claim under a JSON Schema that validates no credential by [TR-3].
+- [VSA-ADM-TASK-3] **Claims.** Wherever an action carries `claims`, the agent MUST validate them against the JSON Schema of the credential schema, with the `id` of the subject set by the agent, and MUST refuse a failure with `invalid-content` and one violation per failing path. The `id` of the subject is the identifier of the holder. For a W3C credential of a `PERSON` schema, it is the `did:key` that the holder gives in its credential request ([VTB-DC-ISS-W3C-2]). The validation is that of [TR-3], so that the agent decides as a resolver does: JSON Schema 2020-12, nothing fetched, `format` not checked, and regular expressions within the limit of that rule. The agent MUST refuse every claim under a JSON Schema that validates no credential by [TR-3].
 - [VSA-ADM-TASK-4] **listTasks.** `GET {base}/v5/tasks`. Query: `vsId`, `kind`, `limit`, `cursor`. Order: `openedAt` ascending. The items carry the task without `data`. **countTasks.** `GET {base}/v5/tasks/count`, query `vsId`. Answer: `{ total, actionable }`, the second counted for the caller. **getTask.** `GET {base}/v5/tasks/{taskId}`.
 - [VSA-ADM-TASK-5] **Who may act.** A member of the group acts on every task. A delegate acts on a task bound to a message type when its authorization lists it, and on every task bound to none. A person with an identity-provider token acts on every task bound to none. The bindings: `ONBOARDING_REQUEST` and `ONBOARDING_INFORMATION` to `StartOnboarding`, `RenewOnboarding` for a renewal; `ONBOARDING_REVIEW` and `ONBOARDING_SIGN_VALIDATION` to `ValidateOnboarding`; the other kinds to none. `canAct` and `reason` state the result for the caller.
 - [VSA-ADM-TASK-6] **submitTask.** `POST {base}/v5/tasks/{taskId}/actions`. Body: `action`, `version`, `data`. Answer `200`: the flow. Errors: `version-conflict`, `not-allowed`, `state-conflict` when the task is closed, `invalid-content`.
@@ -461,7 +462,8 @@ The application interface serves the application that a service was built for. I
 | `FUNDS` | The funding account cannot cover the trust fees and the deposit | Yes | `required`, `available`, `account` |
 | `EXCHANGE_RATE` | No valid exchange rate | Yes | none |
 | `IDENTIFIER` | The identifier of the tenant or of the peer is being rotated | Yes | `did` |
-| `UNAVAILABLE` | An indexer, the chain or the peer cannot be reached | Yes | `target` |
+| `VTJSC` | The VTJSC of the schema does not pass the verification of [TR-3] ([VSA-VTI-ISS-8]) | Yes | `schemaId`, `ecosystemDid`, `cause` (`NOT_FOUND`, `PROOF`, `ISSUER`, `SCHEMA`) |
+| `UNAVAILABLE` | An indexer, the chain, the peer or the host of a VTJSC cannot be reached | Yes | `target` |
 | `TRANSACTION` | A transaction failed for another reason, or the pre-check refuses the message with a code that gives no other reason | No | `txHash`, `codespace`, `code`, `log`; for a refusal of the pre-check, `code` is the code of the check and the three others are `null` |
 
 - [VSA-ADM-BLOCK-2] The agent MUST retry a blocked step when it reads a change of the fact that blocked it, when a transaction is reported for the flow, at the date its `data` names (`nextCycleAt`), and at least every 10 minutes, until the step proceeds or the flow ends. A retry that fails leaves the flow `BLOCKED` with the current reason.
@@ -526,7 +528,7 @@ The application interface serves the application that a service was built for. I
 ### [VSA-TEN-OPS] Operations on a tenant
 
 - [VSA-TEN-OPS-1] **The tenant object**: `tenantId` (given by the caller), `corporationId`, `host` (the host name of the tenant), `name` (its label under `TENANT_DOMAIN`, or `null` for a host of its own), `condition` (`preparing`, `prepared`, `active`, `closed`, `failed`), `did`, `vsAccount`, `vsId`, `providerEntry`, `failure`, `exportedAt`, `address` (the `{base}` of its administration interface), each `null` while unknown.
-- [VSA-TEN-OPS-2] **prepareTenant.** `PUT /v5/tenants/{tenantId}`. Body: `corporationId`, `ownAccount` (boolean), and exactly one of `name` and `host`. With `name`, the host of the tenant is `<name>.<TENANT_DOMAIN>`. With `host`, it is that host name ([VSA-TEN-OPS-10]). Answer `200`: the tenant, `preparing` or further. The agent creates the identifier on the host of the tenant and its keys, and gives it the VS account it holds for the Corporation, or creates one when it has none or when `ownAccount` is true. It writes nothing on the registry. A repeat with the same body answers the tenant as it is; a repeat with another body answers `conflict`. Error `full`.
+- [VSA-TEN-OPS-2] **prepareTenant.** `PUT /v5/tenants/{tenantId}`. Body: `corporationId`, `ownAccount` (boolean), and exactly one of `name` and `host`. With `name`, the host of the tenant is `<name>.<TENANT_DOMAIN>`. With `host`, it is that host name ([VSA-TEN-OPS-10]). Answer `200`: the tenant, `preparing` or further. The agent creates the identifier on the host of the tenant and its keys ([VSA-VTI-SIG-1]), and gives it the VS account it holds for the Corporation, or creates one when it has none or when `ownAccount` is true. It writes nothing on the registry. A repeat with the same body answers the tenant as it is; a repeat with another body answers `conflict`. Error `full`.
 - [VSA-TEN-OPS-3] A preparation MUST end, as `prepared` or `failed`, within 60 seconds.
 - [VSA-TEN-OPS-4] **getTenant.** `GET /v5/tenants/{tenantId}`. **listTenants.** `GET /v5/tenants`, query `condition`, `corporationId`, `host`, `limit`, `cursor`, order by `tenantId`.
 - [VSA-TEN-OPS-5] **activateTenant.** `POST /v5/tenants/{tenantId}/activate`. Body: `vsId`, OPTIONAL `providerEntry` (a DID URL). Accepted when `prepared`. The agent MUST verify through an indexer ([IDX-VS-QRY-1]) that the entry `vsId` names `did` and `vsAccount` and is owned by `corporationId`, and MUST answer `conflict` otherwise. It then serves the tenant, publishes its DID Document with the `HostingProvider` entry when `providerEntry` is given, and starts [VSA-LIFE-TEN-4]. A repeat for an `active` tenant answers `200` with the tenant when `vsId` is the entry of the tenant, and `conflict` for another `vsId`.
@@ -735,9 +737,24 @@ The application interface serves the application that a service was built for. I
 - [VSA-VTI-CONT-2] The agent MAY support the SD-JWT VC container ([VT-CRED-SDJWT]) over the trusted channel ([VTB-DC-ISS-SDJWT-1] to -4, [VTB-DC-PRES-SDJWT-1] to -2). The descriptor and the installation object list the containers supported. A schema that declares a container the agent does not support blocks the flow with `TRANSACTION` and `code` `unsupported-container`.
 - [VSA-VTI-CONT-3] The agent MUST issue each credential in the format its schema declares, and MUST refuse an offer, a request or a presentation in another format with the error of the binding.
 
+### [VSA-VTI-SIG] Signatures and keys
+
+- [VSA-VTI-SIG-1] **Keys of a tenant.** When the agent prepares a tenant ([VSA-TEN-OPS-2]), it MUST create the keys of this table. Each key is a `Multikey` verification method of the DID Document of the tenant ([VT-SIG-3], [VT-SIG-7]). A key that signs has the encoding of [VT-SIG-10].
+
+| Key | Relationships | Use |
+|---|---|---|
+| Ed25519 | `assertionMethod`, `authentication` | Each Data Integrity proof with `eddsa-jcs-2022` ([VSA-VTI-SIG-2]), and each JWS of the binding, with `EdDSA` ([VTB-DC-MSG-5]) |
+| P-256 | `assertionMethod`, `authentication` | Each JWT, with `ES256` ([VSA-VTI-SIG-3]) |
+| X25519 | `keyAgreement` | The encryption of the messages of the trusted channel ([VTB-DC-CHAN-3]) |
+| ML-DSA-44 or ML-DSA-65 | `assertionMethod`, `authentication` | Each Data Integrity proof, while `DATA_INTEGRITY_CRYPTOSUITE` names the suite of the key ([VSA-VTI-SIG-2]) |
+
+- [VSA-VTI-SIG-2] **Data Integrity proofs.** The agent MUST make each Data Integrity proof with the cryptosuite that `DATA_INTEGRITY_CRYPTOSUITE` names ([VT-SIG-2]): the proof of a credential, of a VTJSC, of a Linked Verifiable Presentation, and of a presentation that a tenant makes as holder. The default is `eddsa-jcs-2022`. An installation MAY name `mldsa44-jcs-2024` or `mldsa65-jcs-2024`. Each tenant then holds the ML-DSA key of that suite: the agent creates it when it prepares a tenant, and at start for a tenant that has none. The key is a new verification method of the DID Document ([VSA-VPR-TX-6]). A proof that the agent made with another suite stays valid, because the key of that suite stays in the DID Document ([VSA-PUB-DID-3]). The agent signs each document with one proof.
+- [VSA-VTI-SIG-3] **JWTs.** The agent MUST sign each JWT of this list with `ES256` and the P-256 key of the tenant ([VT-SIG-6]): the Status List Token ([VSA-PUB-VT-4]), the `signed_metadata` ([VSA-PUB-OID-1]), an SD-JWT VC that the tenant issues ([VSA-VTI-OID-3], [VSA-VTI-CONT-2]), the request object of OpenID4VP ([VSA-VTI-OID-4]), and the Key Binding JWT of a presentation that the tenant makes. The `kid` of the JWT is the DID URL of the `Multikey` of that key ([VT-SIG-7]). The `_sd_alg` of an SD-JWT VC that the tenant issues is `sha-256`.
+- [VSA-VTI-SIG-4] **Verification.** The agent MUST verify a Data Integrity proof of each cryptosuite of [VT-SIG-2] and a JWT of each algorithm of [VT-SIG-6], whatever the suite that the installation signs with. It MUST verify every proof of a proof set ([VT-SIG-4]). It MUST fail a DID, a proof, a signature or a key that is outside the lists of [VT-SIG], and a JWS of the binding that is outside the list of [VTB-DC-MSG-5].
+
 ### [VSA-VTI-SELF] Self-issued credentials and the essential credentials
 
-- [VSA-VTI-SELF-1] When the Service credential claims of a tenant are set ([VSA-ADM-SET-3]), the agent MUST issue a Service credential ([ECS-SERVICE]) to the identifier of the tenant, record its issuance with an `exchange_id` the tenant chooses, publish it as a Linked Verifiable Presentation and send Trigger Resolver, in one change of the DID Document ([VS-REQ-2], [VSA-PUB-DID-2]). A failure of the record blocks with the mapped reason and leaves the former credential published.
+- [VSA-VTI-SELF-1] When the Service credential claims of a tenant are set ([VSA-ADM-SET-3]), the agent MUST issue a Service credential ([ECS-SERVICE]) to the identifier of the tenant, record its issuance with an `exchange_id` the tenant chooses, publish it as a Linked Verifiable Presentation and send Trigger Resolver, in one change of the DID Document ([VS-REQ-2], [VSA-PUB-DID-2]). After the record, the agent MUST make on the credential the verifications of a holder at reception ([CIT-3] to [CIT-6]), and MUST store and publish it only when it passes them ([VT-PROTO-ISS-7]). A failure of the record blocks with the mapped reason and leaves the former credential published.
 - [VSA-VTI-SELF-2] A tenant presents exactly one Service credential at a time ([VS-REQ-2]). A tenant that issued its Service credential also presents exactly one Organization or Persona credential ([VS-REQ-3]). A tenant whose Service credential comes from another service presents no Organization or Persona credential ([VS-REQ-4], [VSA-VTI-SELF-6]). The agent MUST replace the former one in the DID Document in one change, when the new one is recorded and valid. It MUST NOT publish the two together.
 - [VSA-VTI-SELF-3] When a tenant receives a credential of a `PUBLIC` schema that replaces one it publishes, the agent MUST keep it unpublished until its `validFrom`. It MUST then publish it in the place of the former one, in one change, and before the former one expires when the dates allow. It reports the credential as `PENDING_REPLACEMENT` until then. This holds for a renewal by the same issuer and for the credential of another issuer.
 - [VSA-VTI-SELF-4] When the agent receives a credential of a `PUBLIC` schema, it MUST publish it once the credential is valid: at reception, or at its `validFrom` when that date is later ([VS-REQ-5], [VT-CRED-W3C-LINKED-VP]). The agent MUST NOT publish a credential that is not yet valid: it reports it as `PENDING_VALIDITY` until then. Trigger Resolver follows each publication ([VSA-VPR-TX-6]). The DID Document of a tenant MUST present none of the credentials of a schema that is not `PUBLIC` ([VT-DECL-MODE-2]).
@@ -750,14 +767,18 @@ The application interface serves the application that a service was built for. I
 - [VSA-VTI-OP-2] As validator, the agent MUST accept a request only when the registry shows a pending entry under an accreditation of the tenant whose identifier is the peer of the channel ([VT-PROTO-OP-1]), MUST open `ONBOARDING_REVIEW`, and on `validate` MUST send Validate Onboarding ([MOD-AC-MSG-3]), wait for its execution, then send the outcome ([VT-PROTO-OP-3]). When a summary is given, the agent MUST give the digest of its bytes ([VTB-DC-MSG-4]) as `onboarding_summary_digest` of Validate Onboarding, and MUST send the summary with the outcome ([VT-PROTO-OP-4]).
 - [VSA-VTI-OP-3] For a HOLDER entry, the agent MUST follow the outcome with an issuance flow whose `parentFlowId` is the onboarding flow, in the role the tenant has ([VT-PROTO-OP-5]).
 - [VSA-VTI-OP-4] A `withdraw` action, or a withdrawal the registry shows, ends the flow `WITHDRAWN` and sends the notification of the binding to the validator.
+- [VSA-VTI-OP-5] **Onboarding of the tenant itself.** A pending entry of the identifier of a tenant can be under an accreditation of the same tenant: the tenant is the applicant and the validator. The Corporation starts that onboarding on the registry. For such an entry this rule applies in the place of [VSA-VTI-OP-1], and the agent runs the onboarding inside the tenant ([VT-PROTO-ISS-7]). The agent MUST open one flow, of the role `VALIDATOR`, when the registry shows the entry. The flow has the tenant as `peer`, and `null` as `channel` and `channelId`. Its step `op.received` is done when the flow opens, and its step `op.information` is `SKIPPED`. The agent MUST open an `ONBOARDING_REVIEW` task that accepts `validate` and `refuse`. On `validate` it MUST send Validate Onboarding ([MOD-AC-MSG-3]), and the flow ends `COMPLETED` when the registry shows the entry validated. On `refuse` the flow ends `REFUSED`. After the validation of a HOLDER entry, the issuance flow of [VSA-VTI-OP-3] is a flow of [VSA-VTI-ISS-6]: a flow that waits for the entry proceeds, and the agent opens one at `iss.review` when none waits.
 
 ### [VSA-VTI-ISS] Issuance
 
-- [VSA-VTI-ISS-1] As issuer, the agent MUST verify the holder ([VT-PROTO-VERIF]) except as [VSA-VTI-ISS-5] states, MUST check the HOLDER entry when the schema requires one, MUST send the offer, and on acceptance MUST record the issuance with Record Credential Issuance ([MOD-AC-MSG-10]) before it delivers the credential, unless the exchange needs no record ([VSA-VPR-PRE-5]) ([VT-PROTO-ISS-1] to [VT-PROTO-ISS-6], [CIB-1] to [CIB-5]). When the schema is anchored, the record carries the digest of the credential as `credential_digest`. The `exchange_id` of the record is the one the holder gave, in its `issuance-request` or in its `credential-request` ([VT-PROTO-ISS-2], [VTB-DC-ISS-3]). Before its offer, the agent sends the information requests of the `ISSUANCE_REVIEW` task ([VT-PROTO-ISS-1]).
+- [VSA-VTI-ISS-1] As issuer, the agent MUST verify the holder ([VT-PROTO-VERIF]) except as [VSA-VTI-ISS-5] states, MUST check the HOLDER entry when the schema requires one, MUST verify the VTJSC of the schema ([VSA-VTI-ISS-8]), MUST send the offer, and on acceptance MUST record the issuance with Record Credential Issuance ([MOD-AC-MSG-10]) before it delivers the credential, unless the exchange needs no record ([VSA-VPR-PRE-5]) ([VT-PROTO-ISS-1] to [VT-PROTO-ISS-6], [CIB-1] to [CIB-5], [CIB-7]). When the schema is anchored, the record carries the digest of the credential as `credential_digest`. The `exchange_id` of the record is the one the holder gave, in its `issuance-request` or in its `credential-request` ([VT-PROTO-ISS-2], [VTB-DC-ISS-3]). Before its offer, the agent sends the information requests of the `ISSUANCE_REVIEW` task ([VT-PROTO-ISS-1]).
 - [VSA-VTI-ISS-2] As holder, the agent MUST verify the issuer on each offer, MUST accept by itself when the policy of the tenant lists the issuer and the schema, and MUST open `ISSUANCE_OFFER` otherwise. It accepts with the `exchange_id` of its request, or with one that it generates when the issuer started ([VT-PROTO-ISS-2]). On reception it MUST verify the credential as [VT-PROTO-ISS-4] states ([CIT-3] to [CIT-6]), MUST store it, MUST publish it as [VSA-VTI-SELF-4] states when its schema is `PUBLIC`, and MUST send the `ack` of the binding ([VTB-DC-ISS-4]).
 - [VSA-VTI-ISS-3] A re-issuance carries `replaces` ([VT-PROTO-NOTIF-3]); the agent MUST mark the former credential `replacedBy` on reception, and MUST revoke the former issued credential when the schema has a revocable digest.
 - [VSA-VTI-ISS-4] An offer stays open for `offerValidity`; the agent then ends the flow `DECLINED`, and ends the thread of the offer with the problem report of Issue Credential 2.0 ([VTB-DC-ERR-4]).
 - [VSA-VTI-ISS-5] **A holder that is not yet verified.** When the schema of the flow is an Organization, Persona, Service or User Agent schema, the agent MUST run the flow with a holder that does not yet pass the verification. With that holder it runs the information steps, the issuance request and the issuance of that credential, and nothing else ([VT-PROTO-VERIF-3], [VS-CONN-VS], [VS-CONN-VUA]).
+- [VSA-VTI-ISS-6] **Issuance to the tenant itself.** A tenant issues a credential of a `SERVICE` schema to its own identifier when **offerCredential** names that identifier as `peer` ([VT-PROTO-ISS-7], [VSA-ADM-FLOW-8]). The tenant is the issuer and the holder, and the agent runs the issuance inside the tenant, in one flow of the role `ISSUER`. The flow has the tenant as `peer`, and `null` as `channel` and `channelId`. Its step `iss.received` is done at the call, its step `iss.offered` is `SKIPPED`, and its step `iss.delivered` is done when the tenant stores the credential. An `ISSUANCE_REVIEW` task of the flow accepts the action `offer`. The agent generates the `exchange_id`. When the schema requires a HOLDER entry and the tenant holds none that is validated, the flow is `BLOCKED` with `NO_ACCREDITATION` and the role `HOLDER` ([TR-9], [VSA-VTI-OP-5]). The agent MUST record the issuance before the tenant stores the credential, unless the exchange needs no record ([VSA-VPR-PRE-5]). After the record, it MUST make on the credential the verifications of a holder at reception ([CIT-3] to [CIT-6]). It MUST store the credential only when it passes them, and MUST then publish it as [VSA-VTI-SELF-4] states when its schema is `PUBLIC`. A credential that fails them ends the flow `FAILED`. The agent MUST refuse the call with `invalid-content` for a schema that is not a `SERVICE` schema ([VT-DECL-SUBJECT-1]), and for the Service schema, whose claims are set as [VSA-VTI-SELF-1] states.
+- [VSA-VTI-ISS-7] **A credential that a tenant issued to itself.** The credential is one of the credentials issued ([VSA-ADM-ISSUED-1]) and one of the credentials held ([VSA-ADM-WAL-2]), under one `credentialId`. A tenant can hold several credentials of one schema that it issued to itself. The agent publishes, replaces and revokes each one alone. A change of state that the tenant makes as issuer applies at once to the credential that it holds, in the place of the `credential-state` message ([VSA-VTI-NOTIF-1]).
+- [VSA-VTI-ISS-8] **Verification before issuance.** Before the agent issues a credential, it MUST make for it the verifications of [TR-3] ([CIB-7]). It MUST resolve and verify the VTJSC of the schema before it sends an offer, or before the record when it sends none. It verifies the proof of the VTJSC, the Ecosystem DID as its issuer, the schema entry that it names, and the digest of the JSON Schema. A VTJSC that fails blocks the issuance with the reason `VTJSC` ([VSA-ADM-BLOCK-1]). `cause` says what fails: `NOT_FOUND` when the Ecosystem publishes no VTJSC for the schema, `PROOF`, `ISSUER`, or `SCHEMA` for the entry and the digest. A VTJSC that the agent cannot fetch blocks the issuance with `UNAVAILABLE`. Before the signature, the agent MUST validate against the JSON Schema the credential that it signs, with the subject `id` of that credential ([VSA-ADM-TASK-3]). A credential that fails the validation ends its flow `FAILED`. The agent MUST issue a credential only when it passes these verifications. This rule holds for each issuance: over the trusted channel ([VSA-VTI-ISS-1]), to the tenant itself ([VSA-VTI-ISS-6], [VSA-VTI-SELF-1]), and over OpenID4VCI ([VSA-VTI-OID-3]).
 
 ### [VSA-VTI-PRES] Presentation
 
@@ -774,7 +795,7 @@ The application interface serves the application that a service was built for. I
 
 - [VSA-VTI-VTJSC-1] A tenant that is an ecosystem issues a VTJSC for each credential schema it creates ([VT-JSON-SCHEMA-CRED-W3C]), publishes it as a Linked Verifiable Presentation with the fragment `#vpr-schemas-<credentialSchemaId>-vtjsc-vp` ([VT-ECOSYSTEM-DIDDOC]), and publishes its AnonCreds schema when the schema declares the AnonCreds format. The agent MUST issue the VTJSC when it reads the creation of the credential schema on the registry ([VSA-VPR-READ-1]). The JSON Schema of a credential schema does not change on the registry. The agent MUST issue the VTJSCs of an ecosystem again, under the current identifier of the tenant, in two cases: after a rotation of the identifier of the tenant, and after the ecosystem moves to the service entry of the tenant ([TR-10], [MOD-ES-MSG-2]).
 - [VSA-VTI-VTJSC-2] **Linked Verifiable Presentations.** The agent MUST publish each presented credential of a tenant as [VT-CRED-W3C-LINKED-VP] states, with one `LinkedVerifiablePresentation` entry per credential and the fragment `#vpr-schemas-<credentialId>-vtc-vp`, signed by an `assertionMethod` key of the identifier, and MUST remove the entry and the presentation together when the credential is replaced, revoked or expired.
-- [VSA-VTI-VTJSC-3] **Proofs.** Each Linked Verifiable Presentation that the agent publishes, each W3C credential that it issues and each VTJSC that it issues MUST carry a Data Integrity proof whose `proofPurpose` is `assertionMethod`. The agent MUST make the proof with a key that the DID Document of the tenant lists under `assertionMethod` ([VT-CRED-W3C-LINKED-VP], [VT-CRED-W3C], [VT-JSON-SCHEMA-CRED-W3C]). The proof of a Linked Verifiable Presentation carries no `challenge`. When the agent verifies such a proof, it MUST check the purpose and the relationship, and MUST reject a proof that fails one of the two.
+- [VSA-VTI-VTJSC-3] **Proofs.** Each Linked Verifiable Presentation that the agent publishes, each W3C credential that it issues and each VTJSC that it issues MUST carry a Data Integrity proof whose `proofPurpose` is `assertionMethod`. The agent MUST make the proof with a key that the DID Document of the tenant lists under `assertionMethod` ([VT-CRED-W3C-LINKED-VP], [VT-CRED-W3C], [VT-JSON-SCHEMA-CRED-W3C]). The cryptosuite of the proof is that of [VSA-VTI-SIG-2]. The proof of a Linked Verifiable Presentation carries no `challenge`. When the agent verifies such a proof, it MUST check the purpose and the relationship, and MUST reject a proof that fails one of the two.
 
 ### [VSA-VTI-OID] OpenID4VC
 
@@ -867,6 +888,7 @@ The application interface serves the application that a service was built for. I
 | [VSA-CFG-ENV-1] | statement of [VSA-CFG-ENV] |
 | [VSA-VPR-TX-7] | statement of [VSA-VPR-TX] |
 | [VSA-CFG-ENV-4] | statement of [VSA-CFG-ENV] |
+| [VSA-VTI-SIG-2] | Data Integrity proofs |
 | [VSA-TEN-OPS-10] | A host of its own |
 | [VSA-SEC-5] | statement of [VSA-SEC] |
 | [VSA-SEC-6] | statement of [VSA-SEC] |
@@ -912,6 +934,7 @@ The application interface serves the application that a service was built for. I
 | [VSA-PUB-VT-2] | statement of [VSA-PUB-VT] |
 | [VSA-PUB-VT-3] | statement of [VSA-PUB-VT] |
 | [VSA-PUB-VT-4] | statement of [VSA-PUB-VT] |
+| [VSA-VTI-SIG-3] | JWTs |
 | [VSA-PUB-AC-1] | statement of [VSA-PUB-AC] |
 | [VSA-PUB-AC-2] | statement of [VSA-PUB-AC] |
 | [VSA-PUB-AC-3] | statement of [VSA-PUB-AC] |
@@ -983,10 +1006,12 @@ The application interface serves the application that a service was built for. I
 | [VSA-ADM-FLOW-8] | offerCredential |
 | [VSA-ADM-TASK-6] | submitTask |
 | [VSA-ADM-TASK-3] | Claims |
+| [VSA-VTI-ISS-6] | Issuance to the tenant itself |
 | [VSA-ADM-FLOW-9] | requestPresentation |
 | [VSA-ADM-FLOW-10] | retryFlow |
 | [VSA-ADM-FLOW-11] | reportTransaction |
 | [VSA-ADM-FLOW-12] | statement of [VSA-ADM-FLOW] |
+| [VSA-VTI-OP-5] | Onboarding of the tenant itself |
 | [VSA-ADM-FLOW-13] | statement of [VSA-ADM-FLOW] |
 | [VSA-ADM-FLOW-14] | abandonFlow |
 | [VSA-VTI-PRES-1] | statement of [VSA-VTI-PRES] |
@@ -1001,6 +1026,7 @@ The application interface serves the application that a service was built for. I
 | [VSA-ADM-DOC-4] | statement of [VSA-ADM-DOC] |
 | [VSA-ADM-BLOCK-1] | statement of [VSA-ADM-BLOCK] |
 | [VSA-VPR-PRE] | Pre-checks |
+| [VSA-VTI-ISS-8] | Verification before issuance |
 | [VSA-ADM-BLOCK-2] | statement of [VSA-ADM-BLOCK] |
 | [VSA-ADM-WAL] | The service and its credentials |
 | [VSA-ADM-WAL-1] | getService |
@@ -1042,6 +1068,7 @@ The application interface serves the application that a service was built for. I
 | [VSA-TEN-OPS] | Operations on a tenant |
 | [VSA-TEN-OPS-1] | The tenant object |
 | [VSA-TEN-OPS-2] | prepareTenant |
+| [VSA-VTI-SIG-1] | Keys of a tenant |
 | [VSA-TEN-OPS-3] | statement of [VSA-TEN-OPS] |
 | [VSA-TEN-OPS-4] | getTenant |
 | [VSA-TEN-OPS-5] | activateTenant |
@@ -1111,6 +1138,9 @@ The application interface serves the application that a service was built for. I
 | [VSA-VPR-READ-6] | statement of [VSA-VPR-READ] |
 | [VSA-VTI-CONT-1] | statement of [VSA-VTI-CONT] |
 | [VSA-VTI-CONT-3] | statement of [VSA-VTI-CONT] |
+| [VSA-VTI-SIG] | Signatures and keys |
+| [VSA-VTI-OID-3] | Issuance |
+| [VSA-VTI-SIG-4] | Verification |
 | [VSA-VTI-SELF-1] | statement of [VSA-VTI-SELF] |
 | [VSA-VTI-SELF-2] | statement of [VSA-VTI-SELF] |
 | [VSA-VTI-SELF-3] | statement of [VSA-VTI-SELF] |
@@ -1125,16 +1155,16 @@ The application interface serves the application that a service was built for. I
 | [VSA-VTI-ISS] | Issuance |
 | [VSA-VTI-ISS-1] | statement of [VSA-VTI-ISS] |
 | [VSA-VTI-ISS-3] | statement of [VSA-VTI-ISS] |
+| [VSA-VTI-ISS-7] | A credential that a tenant issued to itself |
+| [VSA-VTI-NOTIF-1] | statement of [VSA-VTI-NOTIF] |
 | [VSA-VTI-PRES] | Presentation |
 | [VSA-VTI-PRES-2] | statement of [VSA-VTI-PRES] |
 | [VSA-VTI-PRES-3] | statement of [VSA-VTI-PRES] |
 | [VSA-VTI-NOTIF] | Notifications |
-| [VSA-VTI-NOTIF-1] | statement of [VSA-VTI-NOTIF] |
 | [VSA-VTI-NOTIF-2] | statement of [VSA-VTI-NOTIF] |
 | [VSA-VTI-VTJSC] | VTJSC and Linked Verifiable Presentations |
 | [VSA-VTI-VTJSC-3] | Proofs |
 | [VSA-VTI-OID-2] | statement of [VSA-VTI-OID] |
-| [VSA-VTI-OID-3] | Issuance |
 | [VSA-VTI-OID-5] | Verification |
 | [VSA-VTI-OID-6] | statement of [VSA-VTI-OID] |
 | [VSA-LIFE] | Lifecycle |
@@ -1201,6 +1231,11 @@ The application interface serves the application that a service was built for. I
 37. Each call of the tenant management interface has a stated answer for a repeat ([VSA-TEN-CONV-4]). An export goes to an `https` URL only ([VSA-TEN-OPS-6]).
 38. Before the agent sends again an issuance record that carries a digest, it changes the credential, so that the digest is a new one ([VSA-VPR-TX-9]). The VT spec states this as a SHOULD for a failed transaction; this document states a MUST.
 39. The agent answers `not-allowed` to a revocation that no mechanism can make: a W3C credential under a schema that anchors no revocable digest ([VSA-ADM-ISSUED-3]).
+40. A tenant issues a credential to itself with **offerCredential** and its own identifier as `peer`, in one flow of the role `ISSUER` ([VSA-VTI-ISS-6]). The credential has one `credentialId` among the credentials issued and the credentials held ([VSA-VTI-ISS-7]). The Service credential keeps its own path ([VSA-VTI-SELF-1]).
+41. The onboarding of a tenant under its own accreditation is one flow of the role `VALIDATOR`, with a review task ([VSA-VTI-OP-5]). The rule holds for an entry of any role. The VT spec states the case for a `HOLDER` entry.
+42. The agent verifies the VTJSC of the schema before an offer, and a VTJSC that fails blocks the issuance with the reason `VTJSC` ([VSA-VTI-ISS-8], [VSA-ADM-BLOCK-1]). The agent validates the credential again before the signature.
+43. A tenant has an Ed25519 key, a P-256 key and an X25519 key from its preparation, each a `Multikey` ([VSA-VTI-SIG-1]). The agent signs each JWT with `ES256` ([VSA-VTI-SIG-3]).
+44. ML-DSA is optional and applies to Data Integrity proofs. A variable of the installation names the suite, `eddsa-jcs-2022` by default, and the agent adds the ML-DSA key to each tenant ([VSA-VTI-SIG-2]). The agent verifies every suite and every algorithm of the VT spec in each case ([VSA-VTI-SIG-4]).
 
 **Open**
 
@@ -1214,7 +1249,9 @@ The application interface serves the application that a service was built for. I
 | Indexer v5, PR 156 | Check VS Account Message, Get Transaction, the `vsAccounts` and `vs_accounts` selectors and the `service` channel, as final. The identifiers [IDX-VS-QRY-6] and [IDX-INDEXER-QRY-9] are those of that pull request | [VSA-VPR-PRE-1], [VSA-VPR-TX-4], [VSA-VPR-READ-1] |
 | Indexer v5, PR 156 | `dids` and `vsAccounts` as one union in Subscribe Changes, as `vids` and `vs_accounts` are in List Indexer Events. Without it, the agent holds one more subscription | [VSA-VPR-READ-1] |
 | Indexer v5, PR 156 | The acceptance of the governance framework of an ecosystem as a source of the `corporation` channel. Without it, the agent reads it from the events | [VSA-VPR-READ-1] |
-| VT spec | Who chooses the `exchange_id` of a self-issued credential | [VSA-VTI-SELF-1] |
+| VT spec, PR 98 | Issuance to itself ([VT-PROTO-ISS-7]), as final: the service generates the `exchange_id`, makes the verifications of a holder on the credential, and obtains its `HOLDER` entry without the messages of [VT-PROTO-OP] | [VSA-VTI-SELF-1], [VSA-VTI-ISS-6], [VSA-VTI-OP-5] |
+| VT spec, PR 98 | The verifications of an issuer before it issues ([CIB-7]), as final | [VSA-VTI-ISS-8] |
+| VT spec, PR 99 | The closed lists of [VT-SIG], as final: the DID methods, the cryptosuites, the JWT algorithms, the `Multikey` and its key encoding, and the form of the Status List Token | [VSA-PUB-DID-1], [VSA-PUB-VT-4], [VSA-VTI-SIG-1] to [VSA-VTI-SIG-4] |
 | Binding, branch `feat/vt-flow-2.0` | The onboarding summary as an attachment, and the information steps in an issuance, as final. The binding is not on `main`: the link of this document names that branch until it is | [VSA-ADM-DOC-4], [VSA-ADM-FLOW-3], every [VTB-DC] citation |
 | Indexer v5, PR 160 | `ecs_whitelist` as the Ecosystem ids of the entries that are not void, as final. The published text returns Ecosystem DIDs | [VSA-CFG-ENV-4] |
 | Binding | The nonce and the verifier identifier of a presentation given as a proof, which no request precedes | [VSA-ADM-FLOW-7] |
