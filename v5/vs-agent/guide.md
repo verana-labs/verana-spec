@@ -142,6 +142,7 @@ When the holder accepts, the agent records the issuance with the VS account (`is
 | `GET /v5/cell` | `GET /v5/installation` ([VSA-TEN-INST-1]); `components` is `tenants` |
 | `PUT /v5/components/{id}` | `PUT /v5/tenants/{tenantId}` ([VSA-TEN-OPS-2]) |
 | `POST .../activate`, `/export`, `/close`, `DELETE` | The same verbs on `/v5/tenants/{tenantId}` ([VSA-TEN-OPS-5] to -8) |
+| No equivalent | `PUT` and `DELETE /v5/tenants/{tenantId}/next-identifier`, `POST .../import` ([VSA-TEN-OPS-12] to -14) |
 | `GET /v5/facts` | `GET /v5/facts` ([VSA-TEN-FACTS]); `component.*` facts are `tenant.*` |
 | Error `cell-full` | `full` |
 | Conditions | The same five, with the same meaning |
@@ -154,6 +155,7 @@ A platform that speaks the runtime contract to its cells adapts the names in its
 - **Separate normative text.** The specification carries no example and no rationale. This document carries both, so the specification stays short.
 - **Conventions by reference.** The administration interface reuses the conventions of the hosting provider interface, so one client library serves both and an implementer learns one set of rules.
 - **The frontend binds to the agent.** The frontend specification states operations without paths. The agent specification gives them names and paths; the frontend adopts them without a change of behavior.
+- **Two interfaces for two kinds of caller.** A remote caller is a person or a system of the owning Corporation. It reaches the flows, the tasks, the documents, the credentials, the records and the settings, through the administration interface. The application that a service was built for also needs the channels, the invitations and the application protocols. These stay on an internal interface, on the network of the agent. One set of operations for the flows and the tasks is behind both interfaces, so a system uses the interface that a person uses.
 
 ## 10. How the agent reads the registry
 
@@ -296,7 +298,7 @@ A customer can use its own domain, for example `agent.customer.example` ([VSA-TE
 
 Software that issues certificates on demand has such a question to a backend. A hosted service for customer host names is an alternative. In Kubernetes, the control plane can also create one certificate object for each host.
 
-The identifier contains the host. A later change of host is an identifier rotation ([VSA-LIFE-TEN-5]). A host of the customer does not make the identifier portable: the export of a tenant contains no key ([VSA-TEN-OPS-6]).
+The identifier contains the host. A later change of host is an identifier rotation ([VSA-LIFE-ROT]). A host of the customer does not make the identifier portable: the export of a tenant contains no key ([VSA-TEN-OPS-6]). Section 13 gives the steps.
 
 ### 12.4 Several installations
 
@@ -325,3 +327,51 @@ For an installation with many tenants, the specification lists the access of an 
 - **Many tenants, application of a customer outside.** The platform puts a gateway with TLS in front of the application listener, on a host that is not the host of a tenant. The gateway sends `/v5/tenants/{tenantId}/` to the agent. The key authenticates the application to the agent, so the gateway does not need its own accounts.
 
 The webhook goes in the other direction: the agent calls the URL of the application. In an installation with many tenants, the agent refuses a URL that resolves to a private address ([VSA-SEC-6]).
+
+## 13. Rotation of the identifier
+
+A rotation gives a service entry another identifier. The Corporation makes it on the registry, through a proposal ([MOD-VS-MSG-3]). An entry rotates only to the identifier that it holds in reserve ([MOD-VS-MSG-2]).
+
+A Corporation rotates for one of three reasons:
+
+- **Another host.** The service moves to a domain of the customer, or to another provider.
+- **A lost identifier.** The keys or the domain of the identifier are lost. The transition is then 0.
+- **A wrong identifier.** The service was registered with the wrong string.
+
+A change of the keys of a tenant is not a rotation ([VSA-PUB-DID-3]).
+
+The identifier contains the host, so each rotation changes the host. Two cases follow: the new host is in the same installation, or it is in another one.
+
+### 13.1 A rotation in the same installation
+
+The tenant `acme` is on `acme.agents.example`. The customer wants `agent.acme.example`.
+
+1. **Prepare the next identifier.** The provider calls `PUT /v5/tenants/acme/next-identifier` with `{ "host": "agent.acme.example" }`. The agent creates `did:webvh:...:agent.acme.example` and its keys. It serves that host from the rotation.
+2. **Reserve.** A member of the Corporation reads `nextVid` in `getService`. The frontend builds Update Verifiable Service with that string as `reserved_vid`.
+3. **Rotate.** The Corporation votes the rotation, with a transition window, for example 30 days.
+4. **Apply.** The agent reads the rotation within 60 seconds. The tenant moves to `agent.acme.example`, with the address of its administration interface. The agent emits `tenant.rotated`.
+5. **Publish.** The new DID Document presents the same credentials. They carry the former identifier as subject, and they match during the window ([TR-10]).
+6. **Issue again.** The agent issues its Service credential and its VTJSCs again. It asks each issuer for a re-issuance. It offers again each credential that it issued. Each one is a flow, visible in the frontend.
+7. **Tell the peers.** The agent sends `service-state` over the former channels and opens channels from the new identifier.
+8. **During the window.** The former host serves the former DID Document, the status lists and the trusted channel endpoint. Credentials that name the former identifier still verify.
+9. **After the window.** The former host answers `404`. The agent keeps the former identifier as the next identifier, so that the Corporation can rotate back.
+10. **Clean up.** The Corporation releases the reserved identifier on the registry. The provider then calls `DELETE /v5/tenants/acme/next-identifier`.
+
+A member of the Corporation signs in again after step 4, because a session token is valid at one address only ([VSA-ADM-SCOPE-2]).
+
+### 13.2 A move to another installation
+
+The service leaves provider A for provider B. Provider B creates a new identifier, with new keys.
+
+1. **Prepare at B.** Provider B calls `prepareTenant`. The tenant is `prepared`, with a new identifier and a VS account.
+2. **Export at A.** Provider A calls `exportTenant`. The archive holds the records of the tenant, without its keys ([VSA-DATA-3]).
+3. **Import at B.** Provider B calls `POST /v5/tenants/{tenantId}/import` with the URL of the archive. The agent takes the credentials held, the credentials issued and the settings ([VSA-LIFE-ROT-7]).
+4. **Reserve and rotate.** The Corporation reserves the identifier of the tenant at B, rotates the entry to it, and names the VS account of B in the entry.
+5. **Activate at B.** Provider B sees the entry and calls `/activate`. The agent publishes the DID Document with the imported credentials, and issues a Service credential from the imported claims.
+6. **Issue again.** The tenant at B asks each issuer for a re-issuance, and offers again each credential that the tenant at A issued.
+7. **During the window at A.** The tenant at A completes its open exchanges and starts none. Its DID Document stays readable ([VSA-LIFE-ROT-5]).
+8. **After the window at A.** The agent of A refuses the callers and the peers of the tenant, and emits `tenant.identifier-lost`. The customer closes the service at A ([VSP-SVC-9]).
+
+The import can also follow the activation. The tenant at B then has an empty DID Document between the two calls.
+
+A standalone installation does the same steps with two variables: `NEXT_PUBLIC_URL` for 13.1, and `IMPORT_SOURCE` for the arrival of 13.2 ([VSA-LIFE-ROT-8]). The export of a standalone tenant is an open point (Appendix B, Open, point 2).

@@ -110,7 +110,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 | A person of the owning Corporation, in a frontend | Follows the flows, answers the tasks, unblocks and configures the service | A signature of an account of the registry (wallet login) | [VSA-ADM] |
 | A person without an account of the registry, in a web application | The same flows, tasks, credentials and records; no settings, nothing that needs a registry signature | An identity-provider token | [VSA-ADM] |
 | A system of the owning Corporation | Configures many services; issues, revokes and verifies through a service of its own | An account of the registry, without a browser | [VSA-ADM] |
-| The software that manages tenants: the software of a hosting provider, or the tooling of an operator | Prepares, activates, exports, closes and discards tenants; follows the facts | None: reached from the network of the installation only | [VSA-TEN] |
+| The software that manages tenants: the software of a hosting provider, or the tooling of an operator | Prepares, activates, exports, imports, closes and discards tenants; prepares a next identifier; follows the facts | None: reached from the network of the installation only | [VSA-TEN] |
 | The application a service was built for | Runs the exchanges of the service with user agents, wallets and peers | The application key of the tenant, on a listener of the network of the installation | [VSA-APP] |
 | A peer | Opens a trusted channel; onboards, issues, presents | The trusted channel, then peer verification | [VSA-PUB-DIDCOMM], [VSA-VTI] |
 | Anyone | Reads the DID Document, the published credentials, the status lists, the onboarding offers, the descriptor | None | [VSA-PUB], [VSA-ADM-DESC] |
@@ -161,6 +161,8 @@ The application interface serves the application that a service was built for. I
 | `TENANT_DOMAIN` | With `multi` | The domain under which a tenant prepared with a `name` gets its host name: `<name>.<TENANT_DOMAIN>`. A tenant prepared with a `host` has a host of its own ([VSA-TEN-OPS-10]). |
 | `TENANT_LIMIT` | With `multi` | How many tenants the installation accepts. Changeable without a release. |
 | `PUBLIC_URL` | With `single` | The `https` origin of the one tenant. |
+| `NEXT_PUBLIC_URL` | No | With `single` only: the `https` origin of the next identifier of the one tenant ([VSA-LIFE-ROT-8]). |
+| `IMPORT_SOURCE` | No | With `single` only: the `https` URL of an archive that the agent imports into the one tenant ([VSA-LIFE-ROT-7], [VSA-LIFE-ROT-8]). |
 | `ADMIN_BASE_PATH` | No | The path at which the administration interface is served under the host of a tenant. Default `/`. |
 | `ADMIN_INTERFACE` | No | `open` (default) or `closed`. `closed` is valid with `TENANCY` `single` only, and needs `APP_LISTEN` ([VSA-ADM-CONV-9]). |
 | `TENANCY_LISTEN` | With `multi` | The listener of the tenant management interface. Internal ([VSA-SEC-5]). |
@@ -186,7 +188,7 @@ The application interface serves the application that a service was built for. I
 
 ### [VSA-PUB-HOST] Host of a tenant
 
-- [VSA-PUB-HOST-1] Each tenant has an `https` origin of its own. The agent MUST find the tenant of a request from the host of the request and MUST serve nothing of another tenant on that host. A host that names no tenant served by the installation is answered `404`.
+- [VSA-PUB-HOST-1] Each tenant has an `https` origin of its own. A tenant with a next identifier holds a second origin, for that identifier ([VSA-LIFE-ROT-1]). The agent MUST find the tenant of a request from the host of the request and MUST serve nothing of another tenant on that host. A host that names no tenant served by the installation is answered `404`.
 - [VSA-PUB-HOST-2] The identifier of a tenant is created on its host ([VSA-LIFE-TEN-2]). It MUST say nothing of the installation that serves it.
 - [VSA-PUB-HOST-3] The agent MUST compose every URL it publishes for a tenant, in its DID Document, in a credential, in metadata, from the origin of the tenant.
 - [VSA-PUB-HOST-4] The agent MUST answer a public path this section does not define, or that belongs to a feature that is off, with `404`.
@@ -196,7 +198,7 @@ The application interface serves the application that a service was built for. I
 - [VSA-PUB-DID-1] The agent MUST serve the DID Document of a tenant at `/.well-known/did.json`. With `DID_METHOD` `webvh` it MUST also serve the DID log at `/.well-known/did.jsonl` and, at `did.json`, the parallel `did:web` document that [did:webvh 1.0](https://identity.foundation/didwebvh/v1.0/) defines ([VT-SIG-1]).
 - [VSA-PUB-DID-2] The agent MUST publish a new DID Document each time a service entry or a verification method of the document changes. A resolver MUST NOT observe a partial document.
 - [VSA-PUB-DID-3] The agent MUST NOT change a verification method of the DID Document of a tenant with which the tenant signed a credential, a VTJSC or a Linked Verifiable Presentation that is in use: not its `id`, not its type, not the encoding of its key, not another member ([CIB-6]). To change the keys of a tenant, the agent adds a new verification method. It MUST keep the former one under `assertionMethod`, unchanged, for as long as what the tenant signed with it is in use.
-- [VSA-PUB-DID-4] After a rotation of the identifier of a tenant ([TR-10]), the agent MUST keep the former DID Document resolvable until the end of the transition window.
+- [VSA-PUB-DID-4] After a rotation to the next identifier of a tenant ([VSA-LIFE-ROT-3], [TR-10]), the agent MUST serve the former identifier on its host until the end of the transition window. It serves the DID Document and the DID log of that identifier, its other open paths ([VSA-PUB-OPEN-1]) and its trusted channel endpoint ([VSA-CHAN-4]). The agent MUST keep the verification methods of the former DID Document unchanged during the window ([VSA-PUB-DID-3]). It MUST answer each other path of that host with `404`.
 - [VSA-PUB-DID-5] The agent MUST send `Cache-Control: no-cache` with the DID Document and the DID log.
 
 ### [VSA-PUB-DIDDOC] Service entries
@@ -268,7 +270,7 @@ The application interface serves the application that a service was built for. I
 - [VSA-CHAN-1] A tenant MUST implement the binding in full, in both roles of every exchange, for the containers of [VSA-VTI-CONT]. A rule of the binding is a requirement of this document.
 - [VSA-CHAN-2] A tenant MUST open a channel with a peer by DID resolution of the identifier of the peer, and MUST accept a channel a peer opens on its `DIDCommMessaging` endpoint. The agent MUST verify every peer as [VT-PROTO-VERIF] states before it serves it, and MUST record the result of the verification in the flow it concerns.
 - [VSA-CHAN-3] A tenant MUST keep one channel per peer and MUST reuse it for every exchange with that peer while it is established. A channel is `ESTABLISHED`, `NOT_CONNECTED` or `TERMINATED`, and the agent reports this state in every flow of the peer.
-- [VSA-CHAN-4] After a rotation of the identifier of a tenant, the agent MUST resume every open exchange over a channel bound to the new identifier ([VT-PROTO-7], [VTB-DC-RES-1] to [VTB-DC-RES-4]), and MUST report the flow as `BLOCKED` with the reason `IDENTIFIER` until the resumption succeeds.
+- [VSA-CHAN-4] **Rotation.** After a rotation to the next identifier of a tenant ([VSA-LIFE-ROT-3]), the agent MUST open a channel from the identifier of the tenant for each new exchange ([VTB-DC-CHAN-5]). It MUST resume every open exchange over such a channel ([VT-PROTO-7], [VTB-DC-RES-1] to [VTB-DC-RES-4]), and MUST report the flow as `BLOCKED` with the reason `IDENTIFIER` until the resumption succeeds. The first message that the agent sends to a peer from the identifier carries the `from_prior` header, which names the former identifier ([VTB-DC-CHAN-5]). Until the end of the transition window, the agent MUST accept on a channel of the former identifier the completion of an exchange begun before the rotation and the notifications of [VT-PROTO-NOTIF], and no other message ([VT-CHAN-5]). The agent MUST apply [VT-CHAN-5] and [VT-PROTO-8] to a peer whose identifier is rotated.
 - [VSA-CHAN-5] The agent MUST answer a message it cannot process with the error message of the binding ([VTB-DC-ERR-1] to [VTB-DC-ERR-5]) and MUST record the error in the timeline of the flow. A message that names no flow and starts none is discarded and counted ([VSA-OBS-2]).
 - [VSA-CHAN-6] The agent MUST bind each flow to the channel and the thread the binding defines for it ([VTB-DC-THREAD-1] to [VTB-DC-THREAD-6]), and MUST hold the `exchange_id` of each credential exchanged in the flow.
 - [VSA-CHAN-7] A peer accepts an invitation ([VSA-PUB-INV-1]) with an authenticated message whose parent thread (`pthid`) is the `id` of the invitation, on a new channel or on the channel it holds with the tenant. The agent MUST record the acceptance ([VSA-APP-INV-1]), MUST answer a `ping` of `https://didcomm.org/trust-ping/2.0` with `ping-response`, and MUST process a message of another type as its protocol states. It MUST accept a single-use invitation once, and a deleted invitation never. A message whose sender is not authenticated accepts no invitation.
@@ -478,7 +480,7 @@ The application interface serves the application that a service was built for. I
 
 ### [VSA-ADM-WAL] The service and its credentials
 
-- [VSA-ADM-WAL-1] **getService.** `GET {base}/v5/services/{vsId}`. Answer: `vsId`, `vid`, `corporationId`, `condition` ([VSA-LIFE-TEN-1]), `serviceCredential` (`{ exchangeId, issuer, issuedAt, validUntil }` or `{ blocked: reason }`), `identityCredential` (the Organization or Persona credential presented: `{ credentialId, schemaId, validUntil, replacementHeld }` or `null`), `published[]` (the `LinkedVerifiablePresentation` entries), `counts` (`credentials`, `openTasks`, `blockedFlows`).
+- [VSA-ADM-WAL-1] **getService.** `GET {base}/v5/services/{vsId}`. Answer: `vsId`, `vid`, `nextVid` (the next identifier of the tenant, or `null`, [VSA-LIFE-ROT-1]), `corporationId`, `condition` ([VSA-LIFE-TEN-1]), `serviceCredential` (`{ exchangeId, issuer, issuedAt, validUntil }` or `{ blocked: reason }`), `identityCredential` (the Organization or Persona credential presented: `{ credentialId, schemaId, validUntil, replacementHeld }` or `null`), `published[]` (the `LinkedVerifiablePresentation` entries), `counts` (`credentials`, `openTasks`, `blockedFlows`).
 - [VSA-ADM-WAL-2] **Credential model.** A credential the tenant holds has: `credentialId`, `vsId`, `schemaId`, `ecosystemDid`, `issuer`, `container` ([VSA-VTI-CONT]), `summary` (the claims the agent selects for a list), `validFrom`, `validUntil`, `state` (`NOT_YET_VALID`, `VALID`, `EXPIRED`, `REVOKED`, `ISSUER_NOT_RESOLVED`), `presentation` (`PUBLISHED`, `ON_REQUEST`, `ON_APPROVAL`, `PENDING_REPLACEMENT`, `PENDING_VALIDITY`), `exchangeId`, `receivedAt`, `replaces`, `replacedBy`, `replacesFrom`.
 - [VSA-ADM-WAL-3] `state` is read at the time of the call: `ISSUER_NOT_RESOLVED` while trust resolution of the issuer through an indexer ([IDX-VT-QRY-1]) does not return it as a Verifiable Service ([TR-6]); `REVOKED` from the status of the credential or the digest ([TR-11]).
 - [VSA-ADM-WAL-4] **listCredentials.** `GET {base}/v5/services/{vsId}/credentials`. Query: `schemaId`, `state`, `presentation`, `limit`, `cursor`. Order: `receivedAt` descending. **getCredential.** `GET {base}/v5/credentials/{credentialId}`. Answer: the credential with `claims` in full, `issuance` (`exchangeId`, `recordedAt`, `digest`), `requesters` (who may request it under its schema: the presentation mode and the holders of accreditations), and `presentedCount` over `period` (query, default 30 days).
@@ -514,12 +516,12 @@ The application interface serves the application that a service was built for. I
 
 - [VSA-ADM-REC-1] **listActs.** `GET {base}/v5/acts`. Query: `vsId`, `from`, `to`, `author`, `limit`, `cursor`. Order: `at` descending. An act: `actId`, `vsId`, `at`, `action` (the call name), `target` (`{ kind, id }`), `author` (`{ kind: "ACCOUNT" \| "PERSON" \| "APPLICATION" \| "AGENT", id }`). To a caller of kind P, `author.id` of an `ACCOUNT` is `null`.
 - [VSA-ADM-REC-2] The agent records an event each time a flow, a task, a credential, a presentation or a setting of a tenant changes, and keeps events for `EVENT_RETENTION`. An event: `position` (increasing, opaque), `at`, `vsId`, `type`, `target` (`{ kind, id }`), `version` of the target.
-- [VSA-ADM-REC-3] The event types: `flow.created`, `flow.changed`, `flow.ended`, `task.opened`, `task.closed`, `credential.received`, `credential.state`, `credential.expiring`, `credential.issued`, `credential.revoked`, `presentation.made`, `presentation.received`, `settings.changed`, `service.condition`.
+- [VSA-ADM-REC-3] The event types: `flow.created`, `flow.changed`, `flow.ended`, `task.opened`, `task.closed`, `credential.received`, `credential.state`, `credential.expiring`, `credential.issued`, `credential.revoked`, `presentation.made`, `presentation.received`, `settings.changed`, `service.condition`, `service.identifier` (the identifier or the next identifier of the tenant changed).
 - [VSA-ADM-REC-4] **listEvents.** `GET {base}/v5/events`. Query: `after` (a position), `limit`. Order: `position` ascending. Answer: `items`, `nextPosition`, `reset` (boolean: `after` is no longer kept). **stream.** The same path with `Accept: text/event-stream`, as [VSP-EVT-2] states, when the descriptor announces it. The events are those of the tenants the caller reaches.
 
 ## [VSA-TEN] Tenant Management Interface
 
-*The internal interface through which the software that manages tenants prepares, activates, exports, closes and discards them, and follows what happened. Every call can be repeated without harm. It is served only with `TENANCY` `multi`.*
+*The internal interface through which the software that manages tenants prepares, activates, exports, imports, closes and discards them, prepares a next identifier, and follows what happened. Every call can be repeated without harm. It is served only with `TENANCY` `multi`.*
 
 ### [VSA-TEN-CONV] Conventions
 
@@ -527,29 +529,33 @@ The application interface serves the application that a service was built for. I
 - [VSA-TEN-CONV-2] A call that starts work answers at once with the tenant as it is; a fact announces the end ([VSA-TEN-FACTS]).
 - [VSA-TEN-CONV-3] An error is a problem details object with `type` `urn:verana:vsa:tenancy:` followed by: `invalid-request` (`400`), `not-found` (`404`), `conflict` (`409`, the condition does not accept the operation, or a preparation contradicts an earlier one for the same id; `condition` is carried), `full` (`409`, the installation takes no new tenant), `internal` (`500`), `unavailable` (`503`).
 - [VSA-TEN-CONV-4] **A call sent again.** A caller can send every call of this section again without harm. When a tenant already has the condition that a call leads to, the agent MUST do nothing again and MUST answer with the tenant as it is. The statement of each call gives the cases.
+- [VSA-TEN-CONV-5] Every object this section defines has a JSON Schema in `schemas/tenancy.schema.json`, with the rules of [VSA-ADM-CONV-5].
 
 ### [VSA-TEN-INST] The installation
 
-- [VSA-TEN-INST-1] **getInstallation.** `GET /v5/installation`. Answer: `contractVersion` (`5.0` for this document), `chainId`, `vprId`, `tenants` (not `closed`), `limit` (`TENANT_LIMIT`), `accepting` (boolean), `healthy` (boolean), `openPaths[]` ([VSA-PUB-OPEN-1]), `position` (of the last fact), `containers[]`.
+- [VSA-TEN-INST-1] **getInstallation.** `GET /v5/installation`. Answer: `contractVersion` (`5.0` for this document), `chainId`, `vprId`, `tenants` (not `closed`), `limit` (`TENANT_LIMIT`), `accepting` (boolean), `healthy` (boolean), `openPaths[]` ([VSA-PUB-OPEN-1]), `position` (of the last fact), `eventStream` (boolean: whether [VSA-TEN-FACTS-3] is served), `containers[]`.
 - [VSA-TEN-INST-2] `accepting` is false while `tenants` is at `limit` or the installation cannot reach an indexer. `healthy` is false while the installation serves no tenant.
 
 ### [VSA-TEN-OPS] Operations on a tenant
 
-- [VSA-TEN-OPS-1] **The tenant object**: `tenantId` (given by the caller), `corporationId`, `host` (the host name of the tenant), `name` (its label under `TENANT_DOMAIN`, or `null` for a host of its own), `condition` (`preparing`, `prepared`, `active`, `closed`, `failed`), `did`, `vsAccount`, `vsId`, `providerEntry`, `failure`, `exportedAt`, `address` (the `{base}` of its administration interface), each `null` while unknown.
+- [VSA-TEN-OPS-1] **The tenant object**: `tenantId` (given by the caller), `corporationId`, `host` (the host name of the tenant), `name` (its label under `TENANT_DOMAIN`, or `null` for a host of its own), `condition` (`preparing`, `prepared`, `active`, `closed`, `failed`), `did`, `vsAccount`, `vsId`, `providerEntry`, `failure`, `exportedAt`, `importedAt`, `address` (the `{base}` of its administration interface), `nextIdentifier` (`{ did, host, name, transitionUntil }`, [VSA-LIFE-ROT-1]), each `null` while unknown. `transitionUntil` is the end of the transition window of an identifier that a rotation replaced, and `null` for another next identifier.
 - [VSA-TEN-OPS-2] **prepareTenant.** `PUT /v5/tenants/{tenantId}`. Body: `corporationId`, `ownAccount` (boolean), and exactly one of `name` and `host`. With `name`, the host of the tenant is `<name>.<TENANT_DOMAIN>`. With `host`, it is that host name ([VSA-TEN-OPS-10]). Answer `200`: the tenant, `preparing` or further. The agent creates the identifier on the host of the tenant and its keys ([VSA-VTI-SIG-1]), and gives it the VS account it holds for the Corporation, or creates one when it has none or when `ownAccount` is true. It writes nothing on the registry. A repeat with the same body answers the tenant as it is; a repeat with another body answers `conflict`. Error `full`.
 - [VSA-TEN-OPS-3] A preparation MUST end, as `prepared` or `failed`, within 60 seconds.
-- [VSA-TEN-OPS-4] **getTenant.** `GET /v5/tenants/{tenantId}`. **listTenants.** `GET /v5/tenants`, query `condition`, `corporationId`, `host`, `limit`, `cursor`, order by `tenantId`.
+- [VSA-TEN-OPS-4] **getTenant.** `GET /v5/tenants/{tenantId}`. **listTenants.** `GET /v5/tenants`, query `condition`, `corporationId`, `host`, `limit`, `cursor`, order by `tenantId`. The answer is a page of a list ([VSP-API-8]).
 - [VSA-TEN-OPS-5] **activateTenant.** `POST /v5/tenants/{tenantId}/activate`. Body: `vsId`, OPTIONAL `providerEntry` (a DID URL). Accepted when `prepared`. The agent MUST verify through an indexer ([IDX-VS-QRY-1]) that the entry `vsId` names `did` and `vsAccount` and is owned by `corporationId`, and MUST answer `conflict` otherwise. It then serves the tenant, publishes its DID Document with the `HostingProvider` entry when `providerEntry` is given, and starts [VSA-LIFE-TEN-4]. A repeat for an `active` tenant answers `200` with the tenant when `vsId` is the entry of the tenant, and `conflict` for another `vsId`.
 - [VSA-TEN-OPS-6] **exportTenant.** `POST /v5/tenants/{tenantId}/export`. Body: `destination`, an `https` URL for one `PUT`. Accepted when `active`. The agent writes the data of the tenant without its keys to `destination` in the format of [VSA-DATA-3], and emits `tenant.exported`. The agent MUST answer `invalid-request` for another scheme, MUST follow no redirect, and MUST send nothing but the archive ([VSA-SEC-6]). A repeat writes the data again.
 - [VSA-TEN-OPS-7] **closeTenant.** `POST /v5/tenants/{tenantId}/close`. Accepted when `active`. The agent stops serving the tenant, ends every flow of the tenant as `FAILED`, destroys its keys and its data, and emits `tenant.closed`. The VS account stays while another tenant of the Corporation uses it; its key is destroyed when none does. Closing is final. A repeat for a `closed` tenant answers `200` with the tenant.
 - [VSA-TEN-OPS-8] **discardTenant.** `DELETE /v5/tenants/{tenantId}`. Accepted when `preparing`, `prepared` or `failed`. Answer `204`. Nothing of the tenant remains. A repeat, for a `tenantId` that names no tenant, answers `204`.
 - [VSA-TEN-OPS-9] The agent is told nothing of a suspension. It serves an `active` tenant until it is closed ([VSA-PUB-OPEN-2]).
-- [VSA-TEN-OPS-10] **A host of its own.** `host` is a fully qualified domain name, in lower case and in its ASCII form, without a scheme, a port or a path. The agent MUST answer `invalid-request` for another form and for an IP address, and `conflict` for a host that a tenant that is not `closed` holds. The agent does not check who controls the host: the software that manages tenants does, before it prepares the tenant. The host of a tenant does not change: another host is another identifier ([VSA-LIFE-TEN-5]).
-- [VSA-TEN-OPS-11] **getHost.** `GET /v5/hosts/{host}`. Answer `200`: `{ host, tenantId, condition }` for the host of a tenant that is `preparing`, `prepared` or `active`; `not-found` otherwise. The software in front of the agent asks it before it obtains a certificate for a host.
+- [VSA-TEN-OPS-10] **A host of its own.** `host` is a fully qualified domain name, in lower case and in its ASCII form, without a scheme, a port or a path. The agent MUST answer `invalid-request` for another form and for an IP address, and `conflict` for a host that a tenant that is not `closed` holds. The agent does not check who controls the host: the software that manages tenants does, before it prepares the tenant. The host of an identifier does not change: another host is another identifier. The host of a tenant changes when its identifier is rotated ([VSA-LIFE-ROT-3]).
+- [VSA-TEN-OPS-11] **getHost.** `GET /v5/hosts/{host}`. Answer `200`: `{ host, tenantId, condition }` for the host of a tenant that is `preparing`, `prepared` or `active`, and for the host of the next identifier of an `active` tenant; `not-found` otherwise. The software in front of the agent asks it before it obtains a certificate for a host.
+- [VSA-TEN-OPS-12] **prepareNextIdentifier.** `PUT /v5/tenants/{tenantId}/next-identifier`. Body: exactly one of `name` and `host`, as in **prepareTenant** ([VSA-TEN-OPS-10]). Accepted when `active`. The agent creates the next identifier of the tenant on that host, with its keys, before it answers ([VSA-LIFE-ROT-1]). Answer `200`: the tenant, with `nextIdentifier`. The agent emits `tenant.next-identifier`. A repeat with the same body answers the tenant as it is. The agent answers `conflict` when the tenant holds a next identifier on another host, and when a tenant that is not `closed` holds the host.
+- [VSA-TEN-OPS-13] **discardNextIdentifier.** `DELETE /v5/tenants/{tenantId}/next-identifier`. Answer `204`. The software that manages tenants calls it after the Corporation released the identifier on the registry ([MOD-VS-MSG-2]): a rotation to a discarded identifier takes the entry from the tenant ([VSA-LIFE-ROT-5]). The agent destroys the next identifier, its keys and its DID Document, and emits `tenant.next-identifier`. It answers `conflict` while the transition window of that identifier is open ([VSA-PUB-DID-4]). A repeat, for a tenant without a next identifier, answers `204`.
+- [VSA-TEN-OPS-14] **importTenant.** `POST /v5/tenants/{tenantId}/import`. Body: `source`, an `https` URL for one `GET`. Accepted when `prepared` or `active`. The agent reads at `source` an archive in the format of [VSA-DATA-3], imports it as [VSA-LIFE-ROT-7] states, and emits `tenant.imported`. The agent MUST answer `invalid-request` for another scheme, and MUST follow no redirect ([VSA-SEC-6]). A repeat imports the archive again, and changes no record that the tenant holds.
 
 ### [VSA-TEN-FACTS] Facts
 
-- [VSA-TEN-FACTS-1] A fact: `position`, `occurredAt`, `type`, `tenantId` (or `null` for a fact of the installation), `data`. Types: `tenant.prepared` (`did`, `vsAccount`), `tenant.failed` (`failure`), `tenant.active`, `tenant.exported` (`ok`, `failure`), `tenant.closed`, `tenant.identifier-lost` (`vsId` of the entry that now holds the identifier, or `null`, [VSA-OVR-TEN-4]), `tenant.identifier-restored` (the registry shows an entry of the Corporation for the identifier again), `installation.health` (`healthy`), `installation.accepting` (`accepting`).
+- [VSA-TEN-FACTS-1] A fact: `position`, `occurredAt`, `type`, `tenantId` (or `null` for a fact of the installation), `data`. Types: `tenant.prepared` (`did`, `vsAccount`), `tenant.failed` (`failure`), `tenant.active`, `tenant.exported` (`ok`, `failure`), `tenant.imported` (`ok`, `failure`), `tenant.closed`, `tenant.next-identifier` (`did` and `host` of the next identifier, each `null` after a discard), `tenant.rotated` (`did`, the identifier that the entry now names; `former`; `transitionUntil`; `held`, whether the tenant holds `did`; [VSA-LIFE-ROT-3], [VSA-LIFE-ROT-5]), `tenant.identifier-lost` (`vsId` of the entry that now holds the identifier, or `null`, [VSA-OVR-TEN-4]), `tenant.identifier-restored` (the registry shows an entry of the Corporation for the identifier again), `installation.health` (`healthy`), `installation.accepting` (`accepting`).
 - [VSA-TEN-FACTS-2] **listFacts.** `GET /v5/facts`, query `after`, `limit` (1 to 1000, 200 when absent). Order: `position` ascending. Answer: `items`, `nextPosition`, `reset`. Facts are kept for `EVENT_RETENTION`.
 - [VSA-TEN-FACTS-3] **stream.** The same path with `Accept: text/event-stream`, as [VSP-EVT-2] states, with `tenantId` as the `event` name prefix. OPTIONAL; announced by `eventStream` in the installation object.
 
@@ -729,7 +735,7 @@ The application interface serves the application that a service was built for. I
 | A group or a delegate authorization of a Corporation changes | The events |
 | An exchange record that a tenant pays for, issues under or verifies under; a digest of a tenant | The events |
 
-- [VSA-VPR-READ-2] The agent MUST act on a change within 60 seconds of the block that carries it, for admission ([VSA-ADM-AUTH-4]), ownership ([VSA-OVR-TEN-4]), onboarding flows ([VSA-ADM-FLOW-12]), blocked flows ([VSA-ADM-BLOCK-2]) and accreditation notifications ([VT-PROTO-NOTIF-2]).
+- [VSA-VPR-READ-2] The agent MUST act on a change within 60 seconds of the block that carries it, for admission ([VSA-ADM-AUTH-4]), ownership ([VSA-OVR-TEN-4]), a rotation ([VSA-LIFE-ROT-2]), onboarding flows ([VSA-ADM-FLOW-12]), blocked flows ([VSA-ADM-BLOCK-2]) and accreditation notifications ([VT-PROTO-NOTIF-2]).
 - [VSA-VPR-READ-3] Every other read uses the methods of the Indexer v5 specification named in this document. The agent MUST try the indexers of `VPR_INDEXER_URLS` in order and MUST report `UNAVAILABLE` when none answers.
 - [VSA-VPR-READ-4] The agent runs trust resolution through an indexer ([IDX-VT-QRY-1]). It MUST run it for each peer verification, for each `ISSUER_NOT_RESOLVED` state and for the identity of a peer in a presentation entry. Wherever the agent returns the names a resolution gave (`identity`), it MUST return the `trusted` value of that resolution with them.
 - [VSA-VPR-READ-5] An indexer reports no change that the passing of a date alone causes. The agent MUST compare with its clock each date it relies on: the end of a transition window, the start and the end of an accreditation, the `expiresAtTime` of a trust resolution, the end of validity of a credential, the end of a budget cycle. It MUST act within 60 seconds of that date, as [VSA-VPR-READ-2] states for a change.
@@ -828,7 +834,27 @@ The application interface serves the application that a service was built for. I
 - [VSA-LIFE-TEN-2] A `prepared` tenant holds an identifier whose DID Document the agent has written and does not yet serve, and its keys. The agent serves nothing of a tenant that is not `active`.
 - [VSA-LIFE-TEN-3] The identifier of a tenant is created with `DID_METHOD` on the host of the tenant. With `webvh`, the agent holds the update key and the next key of the DID log and publishes the log on activation.
 - [VSA-LIFE-TEN-4] An `active` tenant without a Service credential reports `serviceCredential` as `{ blocked: "CLAIMS" }` until its claims are set or until it receives one from another service ([VSA-VTI-SELF-6]); it serves its DID Document and its administration interface.
-- [VSA-LIFE-TEN-5] A rotation of the identifier of a tenant, read from the registry, is applied by the agent: it serves the new identifier, keeps the former DID Document for the transition window ([VSA-PUB-DID-4]) and resumes its exchanges ([VSA-CHAN-4]). After a rotation to an identifier that the installation does not hold, the agent applies [VSA-OVR-TEN-4] at the end of the window, and emits the fact `tenant.identifier-lost`.
+- [VSA-LIFE-TEN-5] The Corporation rotates the identifier of a tenant on the registry ([MOD-VS-MSG-3]). The agent reads the rotation and applies [VSA-LIFE-ROT].
+
+### [VSA-LIFE-ROT] Rotation of the identifier
+
+- [VSA-LIFE-ROT-1] **Two identifiers.** A tenant holds its identifier and at most one next identifier, as its service entry holds `vid` and `reserved_vid` ([MOD-VS-MSG-2]). A next identifier has a host of its own, keys of its own ([VSA-VTI-SIG-1]) and a DID Document that the agent has written. The agent creates it on a call ([VSA-TEN-OPS-12]) or, with `TENANCY` `single`, from `NEXT_PUBLIC_URL` ([VSA-LIFE-ROT-8]). The agent serves a next identifier from the rotation that makes it the identifier of the tenant ([VSA-LIFE-ROT-3]), and serves a former identifier as [VSA-PUB-DID-4] states. The VS account of the tenant is the same for the two identifiers.
+- [VSA-LIFE-ROT-2] **Who rotates.** The Corporation makes each step of a rotation on the registry. It reads the next identifier of the tenant (`nextVid`, [VSA-ADM-WAL-1]), reserves it on the service entry ([MOD-VS-MSG-2]) and rotates the entry to it ([MOD-VS-MSG-3]). The agent reads the rotation from the registry ([VSA-VPR-READ-1]) and MUST apply it within the time of [VSA-VPR-READ-2].
+- [VSA-LIFE-ROT-3] **A rotation to the next identifier.** When the service entry of a tenant rotates to the next identifier of the tenant, the two identifiers change places. The next identifier becomes the identifier of the tenant, and the former identifier becomes its next identifier. The agent MUST then do the steps of this list.
+  1. It serves the tenant on the host of its identifier: the public surface and the administration interface. `did`, `host`, `name` and `address` of the tenant object change ([VSA-TEN-OPS-1]). On the host of the former identifier, it serves what [VSA-PUB-DID-4] names.
+  2. It publishes the DID Document of the identifier, with the service entries of the tenant and with each credential that the tenant publishes ([VSA-VTI-VTJSC-2]). A credential whose subject is the former identifier matches during the transition window ([TR-10], [VT-CRED-W3C-LINKED-VP]). At the end of the window, the agent MUST remove each published credential that has the former identifier as its subject. Trigger Resolver follows each change ([VSA-VPR-TX-6]).
+  3. It issues again, under the identifier, the Service credential of the tenant when the tenant issued the one that it presents ([VSA-VTI-SELF-1]), and the VTJSCs of its ecosystems ([VSA-VTI-VTJSC-1]).
+  4. For each credential that the tenant holds as subject and that another service issued, it starts an issuance flow of the role `HOLDER` that asks the re-issuance, with `replaces` ([VT-PROTO-NOTIF-3], [VSA-ADM-FLOW-7]).
+  5. For each `VALID` credential that the tenant issued over the trusted channel, it starts an issuance flow of the role `ISSUER`. It sends an offer with `replaces`, with the claims and the `validUntil` of that credential ([VT-PROTO-NOTIF-3], [VSA-VTI-ISS-3]). The credentials that the tenant issued to itself are among them ([VSA-VTI-ISS-6]). The application offers again a credential that the tenant issued over OpenID4VCI ([VSA-APP-FLOW-4]).
+  6. It sends `service-state` to its peers ([VSA-VTI-NOTIF-2]) and moves its exchanges to channels of the identifier ([VSA-CHAN-4]).
+  7. It emits the fact `tenant.rotated` and records the event `service.identifier`.
+
+  The agent starts the flows of the steps 4 and 5 by itself. Each one can be `BLOCKED`, for instance with `BUDGET`, and the agent retries it ([VSA-ADM-BLOCK-2]).
+- [VSA-LIFE-ROT-4] **A rotation back.** After a rotation, the service entry holds the former identifier as `reserved_vid`, and the Corporation can rotate to it again ([MOD-VS-MSG-3]). The agent MUST keep a former identifier and its keys, as the next identifier of the tenant, until a call discards it ([VSA-TEN-OPS-13]). [VSA-LIFE-ROT-3] applies to each rotation between the two identifiers.
+- [VSA-LIFE-ROT-5] **A rotation to an identifier that the tenant does not hold.** The identifier of the tenant is then a former identifier of its entry. Until the end of the transition window, the agent MUST go on serving the tenant, MUST complete the exchanges begun before the rotation over their channels, and MUST send `service-state` to its peers ([VT-CHAN-5], [VSA-VTI-NOTIF-2]). During the window the tenant MUST start no exchange and MUST issue no credential ([VT-PROTO-8]): a flow that needs one is `BLOCKED` with the reason `IDENTIFIER`. The agent emits the fact `tenant.rotated` with `held` `false`. At the end of the window it applies [VSA-OVR-TEN-4] and emits the fact `tenant.identifier-lost`. An export of the tenant stays possible ([VSA-TEN-OPS-6]).
+- [VSA-LIFE-ROT-6] **A service that moves to another host.** A service moves by a rotation to the identifier of a tenant prepared on the other host ([VSA-TEN-OPS-2]). The Corporation reserves the identifier of the `prepared` tenant on its service entry, rotates the entry to it, and names the VS account of the tenant in the entry. The software that manages tenants then activates the tenant with that entry ([VSA-TEN-OPS-5]). On the host that the service leaves, [VSA-LIFE-ROT-5] applies.
+- [VSA-LIFE-ROT-7] **Import.** A tenant takes the records of the host that its service leaves from an archive of that host ([VSA-DATA-3], [VSA-TEN-OPS-14]). The agent MUST verify the digests of the manifest. It MUST verify through an indexer that `did` of the manifest is, or was, an identifier of a service entry that the Corporation of the tenant owns ([IDX-VS-QRY-5]). It MUST refuse an archive that fails one of the two. From the archive the agent takes the credentials held, the credentials issued, and each setting of [VSA-ADM-SET-3] to [VSA-ADM-SET-7] and of [VSA-ADM-SET-9] that no call has set on the tenant. A setting that the import sets has the effect of the call that sets it: the agent issues the Service credential of the tenant from the imported claims ([VSA-VTI-SELF-1]). It MUST verify each credential held as at its reception ([CIT-3] to [CIT-6]), with [TR-10] for its subject, and MUST store only a credential that passes. A record that the tenant holds stays as it is. When the tenant is `active` and holds these records, the agent MUST do for them the steps 2 to 5 of [VSA-LIFE-ROT-3], with the identifier in the manifest as the former identifier. The flows that are not final stay on the host that the service leaves, which completes them during the window ([VSA-LIFE-ROT-5]).
+- [VSA-LIFE-ROT-8] **Standalone.** With `TENANCY` `single`, the one tenant holds an identifier on the origin of `PUBLIC_URL` and, when `NEXT_PUBLIC_URL` is set, an identifier on that origin. The agent creates each identifier at the first start that names its origin, and writes it to its log. The registry decides which of the two is the identifier of the tenant, and the other one is its next identifier. When the agent starts without the origin of the next identifier, it MUST discard that identifier as [VSA-TEN-OPS-13] states. The agent MUST fail to start, with a log line, when no variable names the origin of the identifier that the service entry names, or the origin of an identifier within its transition window. With `IMPORT_SOURCE`, the agent imports the archive one time, after the preparation of the tenant ([VSA-LIFE-ROT-7]), and writes the outcome to its log.
 
 ## [VSA-DATA] Data and State
 
@@ -844,7 +870,7 @@ The application interface serves the application that a service was built for. I
 - [VSA-SEC-3] The agent MUST compare every `audience` and every `allowedOrigins` entry as strings, a trailing slash aside, and MUST NOT accept a wildcard.
 - [VSA-SEC-4] A document is served as an attachment with `nosniff`, and is scanned for its media type on upload. A text of a peer or of a caller is stored and returned as text.
 - [VSA-SEC-5] The tenant management interface and the application interface MUST NOT be reachable from the public network of a tenant. The agent MUST refuse a request on either whose `Host` is the host of a tenant. `TENANCY_LISTEN` and `APP_LISTEN` are two listeners: the agent MUST fail to start when they are the same. An installation MUST put `TENANCY_LISTEN` on a network that no application of a tenant reaches.
-- [VSA-SEC-6] The agent MUST refuse a URL it is asked to fetch or to call (a `destination`, a `url` of an information request, a webhook, a discovery document) whose host resolves to a loopback, link-local or private address, unless `TENANCY` `single` and the operator allows it in `ALLOW_PRIVATE_URLS`.
+- [VSA-SEC-6] The agent MUST refuse a URL it is asked to fetch or to call (a `destination`, a `source`, a `url` of an information request, a webhook, a discovery document) whose host resolves to a loopback, link-local or private address, unless `TENANCY` `single` and the operator allows it in `ALLOW_PRIVATE_URLS`.
 
 ## [VSA-OBS] Observability
 
@@ -899,6 +925,8 @@ The application interface serves the application that a service was built for. I
 | [VSA-CFG-ENV-4] | statement of [VSA-CFG-ENV] |
 | [VSA-VTI-SIG-2] | Data Integrity proofs |
 | [VSA-TEN-OPS-10] | A host of its own |
+| [VSA-LIFE-ROT-8] | Standalone |
+| [VSA-LIFE-ROT-7] | Import |
 | [VSA-SEC-5] | statement of [VSA-SEC] |
 | [VSA-SEC-6] | statement of [VSA-SEC] |
 | [VSA-APP-MOD-7] | Travel documents |
@@ -908,6 +936,7 @@ The application interface serves the application that a service was built for. I
 | [VSA-VPR-READ-3] | statement of [VSA-VPR-READ] |
 | [VSA-PUB-HOST] | Host of a tenant |
 | [VSA-PUB-HOST-1] | statement of [VSA-PUB-HOST] |
+| [VSA-LIFE-ROT-1] | Two identifiers |
 | [VSA-PUB-HOST-2] | statement of [VSA-PUB-HOST] |
 | [VSA-LIFE-TEN-2] | statement of [VSA-LIFE-TEN] |
 | [VSA-PUB-HOST-3] | statement of [VSA-PUB-HOST] |
@@ -917,6 +946,8 @@ The application interface serves the application that a service was built for. I
 | [VSA-PUB-DID-2] | statement of [VSA-PUB-DID] |
 | [VSA-PUB-DID-3] | statement of [VSA-PUB-DID] |
 | [VSA-PUB-DID-4] | statement of [VSA-PUB-DID] |
+| [VSA-LIFE-ROT-3] | A rotation to the next identifier |
+| [VSA-CHAN-4] | Rotation |
 | [VSA-PUB-DID-5] | statement of [VSA-PUB-DID] |
 | [VSA-PUB-DIDDOC] | Service entries |
 | [VSA-PUB-DIDDOC-1] | statement of [VSA-PUB-DIDDOC] |
@@ -962,7 +993,6 @@ The application interface serves the application that a service was built for. I
 | [VSA-VTI-CONT] | Containers |
 | [VSA-CHAN-2] | statement of [VSA-CHAN] |
 | [VSA-CHAN-3] | statement of [VSA-CHAN] |
-| [VSA-CHAN-4] | statement of [VSA-CHAN] |
 | [VSA-CHAN-5] | statement of [VSA-CHAN] |
 | [VSA-CHAN-6] | statement of [VSA-CHAN] |
 | [VSA-CHAN-7] | statement of [VSA-CHAN] |
@@ -1075,6 +1105,7 @@ The application interface serves the application that a service was built for. I
 | [VSA-TEN-FACTS] | Facts |
 | [VSA-TEN-CONV-3] | statement of [VSA-TEN-CONV] |
 | [VSA-TEN-CONV-4] | A call sent again |
+| [VSA-TEN-CONV-5] | statement of [VSA-TEN-CONV] |
 | [VSA-TEN-INST-1] | getInstallation |
 | [VSA-TEN-INST-2] | statement of [VSA-TEN-INST] |
 | [VSA-TEN-OPS] | Operations on a tenant |
@@ -1087,8 +1118,11 @@ The application interface serves the application that a service was built for. I
 | [VSA-TEN-OPS-6] | exportTenant |
 | [VSA-DATA-3] | statement of [VSA-DATA] |
 | [VSA-TEN-OPS-8] | discardTenant |
-| [VSA-LIFE-TEN-5] | statement of [VSA-LIFE-TEN] |
 | [VSA-TEN-OPS-11] | getHost |
+| [VSA-TEN-OPS-12] | prepareNextIdentifier |
+| [VSA-TEN-OPS-13] | discardNextIdentifier |
+| [VSA-LIFE-ROT-5] | A rotation to an identifier that the tenant does not hold |
+| [VSA-TEN-OPS-14] | importTenant |
 | [VSA-TEN-FACTS-1] | statement of [VSA-TEN-FACTS] |
 | [VSA-TEN-FACTS-2] | listFacts |
 | [VSA-APP-CONV] | Conventions and access |
@@ -1143,6 +1177,7 @@ The application interface serves the application that a service was built for. I
 | [VSA-VPR-READ] | Reads and subscriptions |
 | [VSA-VPR-READ-1] | statement of [VSA-VPR-READ] |
 | [VSA-VPR-READ-2] | statement of [VSA-VPR-READ] |
+| [VSA-LIFE-ROT-2] | Who rotates |
 | [VSA-VPR-READ-4] | statement of [VSA-VPR-READ] |
 | [VSA-VPR-READ-5] | statement of [VSA-VPR-READ] |
 | [VSA-VPR-READ-6] | statement of [VSA-VPR-READ] |
@@ -1183,6 +1218,10 @@ The application interface serves the application that a service was built for. I
 | [VSA-LIFE-INST-2] | statement of [VSA-LIFE-INST] |
 | [VSA-LIFE-INST-3] | statement of [VSA-LIFE-INST] |
 | [VSA-LIFE-TEN-3] | statement of [VSA-LIFE-TEN] |
+| [VSA-LIFE-TEN-5] | statement of [VSA-LIFE-TEN] |
+| [VSA-LIFE-ROT] | Rotation of the identifier |
+| [VSA-LIFE-ROT-4] | A rotation back |
+| [VSA-LIFE-ROT-6] | A service that moves to another host |
 | [VSA-DATA] | Data and State |
 | [VSA-DATA-1] | statement of [VSA-DATA] |
 | [VSA-DATA-2] | statement of [VSA-DATA] |
@@ -1247,11 +1286,18 @@ The application interface serves the application that a service was built for. I
 43. A tenant has an Ed25519 key, a P-256 key and an X25519 key from its preparation, each a `Multikey` ([VSA-VTI-SIG-1]). The agent signs each JWT with `ES256` ([VSA-VTI-SIG-3]).
 44. ML-DSA is optional and applies to Data Integrity proofs. A variable of the installation names the suite, `eddsa-jcs-2022` by default, and the agent adds the ML-DSA key to each tenant ([VSA-VTI-SIG-2]). The agent verifies every suite and every algorithm of the VT spec in each case ([VSA-VTI-SIG-4]).
 45. The token endpoint of OpenID4VCI requires a DPoP proof unless the settings of the tenant lift the requirement ([VSA-PUB-OID-3]). A tenant can require a wallet attestation and accept a key attestation, with X.509 roots in its settings ([VSA-PUB-OID-4], [VSA-ADM-SET-9]).
+46. A tenant holds a next identifier, as its service entry holds `reserved_vid` ([VSA-LIFE-ROT-1]). A call of the tenant management interface creates it, on another host, and a call discards it ([VSA-TEN-OPS-12], [VSA-TEN-OPS-13]). The Corporation reads it in **getService**, reserves it and rotates to it ([VSA-LIFE-ROT-2]).
+47. At a rotation to the next identifier, the tenant moves to the host of that identifier at once, with the address of its administration interface ([VSA-LIFE-ROT-3]). The former host serves the former DID Document, the other open paths and the trusted channel endpoint until the end of the transition window ([VSA-PUB-DID-4]).
+48. After a rotation the agent starts the re-issuances by itself: it asks each issuer of a credential that the tenant holds, and it offers again each `VALID` credential that the tenant issued over the trusted channel ([VSA-LIFE-ROT-3]). The budget of the VS account bounds them, as it bounds each flow.
+49. A former identifier stays as the next identifier of the tenant until a call discards it ([VSA-LIFE-ROT-4]). The software that manages tenants discards it after the Corporation released it on the registry ([VSA-TEN-OPS-13]).
+50. A tenant whose entry rotates to an identifier that it does not hold completes its exchanges during the transition window, and starts none ([VSA-LIFE-ROT-5]).
+51. A service moves to another host by a rotation to the identifier of a tenant prepared there, and the tenant imports an archive of the former host ([VSA-LIFE-ROT-6], [VSA-LIFE-ROT-7], [VSA-TEN-OPS-14]). The import takes the credentials held, the credentials issued and the settings. The flows, the documents, the presentations, the acts and the events stay in the archive.
+52. A standalone installation names the origin of its next identifier and the archive to import in two variables ([VSA-LIFE-ROT-8]).
 
 **Open**
 
 1. **The application of a tenant in an installation with many tenants** (feature I3). Not decided: whether such a tenant can have an application, and how the agent authenticates that application. This draft states one answer for review: an internal listener, the tenant in the path, and an application key per tenant ([VSA-APP-CONV-1], [VSA-APP-CONV-2]). The application of a customer of a hosting provider is usually outside the network of the installation: with that answer, it needs a gateway that the platform operates in front of the listener. In the other answer, such an application uses the administration interface as a system (feature I1). The flows with user agents and wallets ([VSA-APP-FLOW-1]) then need a place in that interface.
-2. **The rotation of the identifier of a tenant.** No call gives a tenant its next identifier. An entry rotates only to its `reserved_vid`, which the Corporation sets with Update Verifiable Service ([MOD-VS-MSG-2], [MOD-VS-MSG-3]). Not decided: which call makes the agent create the next identifier, on which host, and how the Corporation reads it before it reserves it ([VSA-LIFE-TEN-5], [VSA-PUB-DID-4], [VSA-CHAN-4]).
+2. **The export of a standalone tenant.** The tenant management interface carries the export ([VSA-TEN-OPS-6]), and a standalone installation does not serve that interface. Not decided: how the operator of a standalone installation gets the archive of [VSA-DATA-3] when its service moves to another host ([VSA-LIFE-ROT-6]).
 
 **Needed from other specifications**
 
@@ -1264,5 +1310,8 @@ The application interface serves the application that a service was built for. I
 | Indexer v5, on `main` | `ecs_whitelist` as the Ecosystem ids of the entries that are not void. The base branch of this document needs that text of the indexer specification | [VSA-CFG-ENV-4] |
 | Binding | The nonce and the verifier identifier of a presentation given as a proof, which no request precedes | [VSA-ADM-FLOW-7] |
 | Hosting provider spec | A host that the customer chooses when a service is prepared, and the check of its control | [VSA-TEN-OPS-10] |
+| Hosting provider spec | An operation by which a customer asks a next identifier for a hosted service and discards it, and an operation that gives the archive of another host to a service ([VSP-SVC-9]) | [VSA-TEN-OPS-12] to [VSA-TEN-OPS-14] |
+| Frontend v5 spec | The next identifier of a service (`nextVid`), the reservation of that identifier and the rotation proposal, built by the frontend ([MOD-VS-MSG-2], [MOD-VS-MSG-3]) | [VSA-ADM-WAL-1], [VSA-LIFE-ROT-2] |
+| Indexer v5 | The `reserved_vid` of a service entry, in the object of the entry. A frontend shows a reservation from it | [VSA-LIFE-ROT-2] |
 
-**Schemas.** `schemas/admin.schema.json`, `schemas/application.schema.json`, `schemas/tenancy.schema.json` and `openapi.json` are to be written from the tables of this document. Until they exist, the tables are normative ([VSA-ADM-CONV-5]).
+**Schemas.** `schemas/admin.schema.json` and `schemas/tenancy.schema.json` are published with this document ([VSA-ADM-CONV-5], [VSA-TEN-CONV-5]). The script `tools/generate.mjs` builds them. `schemas/application.schema.json` waits for the open point 1, and `openapi.json` is to be built from the schemas. The schemas leave open each value for which the tables give no closed form: the form of `schemaId`, the names of the containers, the fee values of the action `validate`, the `data` of each task kind, `identity`, `requesters`, `published[]`, `updatedBy`, the `failure` of a tenant, and the object that holds the roles of an onboarding offer.
