@@ -72,17 +72,17 @@ const governance = nullable(sent('The active version of a governance framework.'
 const schemaItem = sent('A schema of an ecosystem.', { id, title: nullable(str('Its title.')), ecsKind: nullable(ref('EcsKind')), archived: bool('Archived.') });
 const serviceGroup = nullable(sent('What the Service credential states ([TG-FCT-10]).', {
   selfIssued: bool('The Service credential is self-issued.'),
-  name: str('`name`.'),
-  type: str('`type`.'),
-  description: str('`description`.'),
-  logoUri: str('`logoUri`.'),
-  logoDigestSri: str('`logoDigestSri`.'),
-  minimumAgeRequired: num('`minimumAgeRequired`.'),
+  name: nullable(str('`name`.')),
+  type: nullable(str('`type`.')),
+  description: nullable(str('`description`.')),
+  logoUri: nullable(str('`logoUri`.')),
+  logoDigestSri: nullable(str('`logoDigestSri`.')),
+  minimumAgeRequired: nullable(num('`minimumAgeRequired`.')),
 }));
 const controllerGroup = nullable(sent('What the identity credential states ([TG-FCT-10]).', {
   kind: { enum: CONTROLLER_KINDS },
   vsId: id,
-  name: str('Organization `legalName`, or Persona `name`.'),
+  name: nullable(str('Organization `legalName`, or Persona `name`.')),
   logoUri: nullable(str('Organization `logoUri`, or Persona `avatarUri`.')),
   logoDigestSri: nullable(str('The digest of that image.')),
   country: nullable(str('Organization `legalAddress.country`, or Persona `controllerCountryCode`.')),
@@ -165,7 +165,7 @@ const defs = {
   }),
   CorporationRef: sent('A corporation ([TG-QRY-3]).', { id, service: serviceRef }),
   EcosystemRef: sent('An ecosystem ([TG-QRY-3]).', { id, archived: bool('Archived.'), service: serviceRef }),
-  SchemaRef: sent('A credential schema ([TG-QRY-3]).', { id, title: str('Its title.'), ecsKind: nullable(ref('EcsKind')), archived: bool('Archived.') }),
+  SchemaRef: sent('A credential schema ([TG-QRY-3]).', { id, title: nullable(str('Its title.')), ecsKind: nullable(ref('EcsKind')), archived: bool('Archived.') }),
   AccreditationRef: sent('An accreditation ([TG-QRY-3]).', { id, role: ref('Role'), schemaId: id, ecosystemId: id, accreditationState: ref('AccreditationState'), service: serviceRef }),
   Link: sent('A link of a trust chain ([TG-QRY-4]).', { credential: ref('CredentialRef'), presentedBy: serviceRef, issuedBy: serviceRef }),
 
@@ -192,7 +192,7 @@ const defs = {
     expiresAtTime: nullable(time),
     failure: nullable(ref('Failure')),
     links: arr(ref('Link')),
-    complete: bool('The walk reached a self-issued identity credential ([TG-QRY-4]).'),
+    complete: bool('The walk entered every service the derivation depends on ([TG-QRY-4]).'),
   }),
   IssuerChain: sent('Output of `B1`.', {
     credential: ref('CredentialRef'),
@@ -348,8 +348,8 @@ const defs = {
   }),
   CredentialSchemaSnippet: snippet('CredentialSchema', 'The snippet of a credential schema ([TG-FCT-10]).', { id, archived: bool('Archived.') }, {
     schema: sent('What the schema is.', {
-      title: str('Its title.'),
-      description: str('Its description.'),
+      title: nullable(str('Its title.')),
+      description: nullable(str('Its description.')),
       ecsKind: nullable(ref('EcsKind')),
       jsonSchemaId: str('Its reference, `vpr:verana:<vpr id>:cs:<id>`.'),
       jsonSchemaDigestSri: str('The digest of its JSON Schema.'),

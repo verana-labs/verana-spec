@@ -12,7 +12,7 @@ This specification defines what the graph reads from the indexer, the records it
 
 ## About this Document
 
-This document assumes knowledge of the [Verifiable Trust Specification v5](https://verana-labs.github.io/verifiable-trust-spec/) (the VT spec), of the [Verifiable Public Registry Specification v5](https://verana-labs.github.io/verifiable-trust-vpr-spec/) (the VPR spec) and of the [Indexer v5 Specification](../verana-indexer/spec.md) (the indexer spec). Identifiers of the form `[TR-…]`, `[VS-REQ-…]`, `[VT-…]` and `[ECS-…]` refer to the VT spec, `[MOD-…]` to the VPR spec, and `[IDX-…]` to the indexer spec.
+This document assumes knowledge of the [Verifiable Trust Specification v5](https://verana-labs.github.io/verifiable-trust-spec/) (the VT spec), of the [Verifiable Public Registry Specification v5](https://verana-labs.github.io/verifiable-trust-vpr-spec/) (the VPR spec) and of the [Indexer v5 Specification](../verana-indexer/spec.md) (the indexer spec). Identifiers of the form `[TR-…]`, `[VS-REQ-…]`, `[VT-…]`, `[ECS-…]`, `[CIB-…]`, `[CIT-…]` and `[WL-…]` refer to the VT spec, `[MOD-…]` to the VPR spec, and `[IDX-…]` to the indexer spec.
 
 It is written against:
 
@@ -141,7 +141,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
 
   | The envelope sets | The graph |
   | --- | --- |
-  | `statistics` | Writes the values it carries on the records it holds, and ignores those of a record it does not hold. It issues no Resolve for that |
+  | `statistics` | Writes the values it carries on the records it holds, and ignores those of a record it does not hold, a participation excepted: an item of a participation the graph does not hold creates it, with the `tu` of the item, a `slashCount` of 0, and neither barred nor excluded, as the VPR creates it at its first mint. An issuer or a verifier of an `OPEN` schema holds no accreditation, so no other channel reports its participation. It issues no Resolve for that |
   | Any other channel | Reconciles the pair (`did`, `vsId`) of the envelope at that block ([TG-INGEST-7]), with one Resolve whatever the number of channels set, and no other service ([TG-INGEST-9]) |
 
   It does not apply the inline values of the `trust` channel ([TG-TRUST-1]). A block message with no change advances the last applied block as well. The graph reads the `ecsWhitelistFromHeight` of every block message ([TG-INGEST-10]).
@@ -156,7 +156,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
 - [TG-INGEST-8] **No chasing.** A response names other services: the issuer of a credential, the controller, the validator of an accreditation. The graph MUST NOT resolve them for that: each is a DID of the indexer, reconciled at its own envelopes and at the bootstrap. A credential result that carries `presentedBy` belongs to the DID it names and is not taken from this response. An edge is written with the id of its target, whether or not the target is already a node.
 - [TG-INGEST-9] **Nothing read again.** The graph reconciles a service at an envelope of that service, and never because another service changed. What a credential owes to another party, the graph derives when it answers, from the records of that party ([TG-TRUST-4], [TG-TRUST-5]): the trust of its issuer, an exclusion, a rotation and the verification methods of the DID Document of that issuer; the VTJSC of its schema, with the verification methods of the Ecosystem DID that signed it. Each party submits TriggerResolver after any change of its DID Document or of what it publishes ([VS-REQ-7], [VT-ECOSYSTEM-DIDDOC]), so the records of that party are current. The indexer derives again, when it answers, only what a follower can also derive from the record of some party ([IDX-VT-EVAL-13]): the graph derives the same, from the same records.
 
-  One direction stays behind the indexer. A check that fails when a service is reconciled hides the checks after it, and the graph keeps that failure. When another party then repairs what made a credential fail, the indexer answers for the credential from that block, and the graph shows it as passing only at the next reconciliation of the service that presents it: it does not know the checks that the failure hid. This takes a fault that appears after the credential was published, and a reconciliation of its service while the fault is there: an Ecosystem replaces its VTJSC by a faulty one, or changes the key that signed it against [CIB-6], and repairs it later. A credential whose VTJSC is faulty from the start is refused by its holder and is never published ([CIT-6]). A service that is not reconciled while the fault is there is not concerned: the graph reads the fault and its repair on the records of the Ecosystem. A party that relies on a credential verifies it with the indexer ([TG-TRUST-10]).
+  One direction stays behind the indexer. A check that fails when a service is reconciled hides the checks after it, and the graph keeps that failure. When another party then repairs what made a credential fail, the indexer answers for the credential from that block, and the graph shows it as passing only at the next reconciliation of the service that presents it: it does not know the checks that the failure hid. This takes a fault that appears after the credential was published, and a reconciliation of its service while the fault is there: an Ecosystem replaces its VTJSC by a faulty one, or changes the key that signed it against [CIB-6], and repairs it later. A credential whose VTJSC is faulty from the start is refused by a holder that follows [CIT-6]; a service that publishes it anyway is in the same case. A service that is not reconciled while the fault is there is not concerned: the graph reads the fault and its repair on the records of the Ecosystem. A party that relies on a credential verifies it with the indexer ([TG-TRUST-10]).
 
   The creation of a schema that a VTJSC already names changes nothing by itself: the VTJSC counts once it is read again ([TR-3]).
 - [TG-INGEST-10] **The list of essential ecosystems.** The graph keeps the ids in force of the list of essential ecosystems of its indexer ([WL-ECS]): `evidence.ecsWhitelist` of the Resolve response of the highest block it has read. No envelope reports a new version of that list. Each block message, and each block of List Changes, carries `ecsWhitelistFromHeight`, the first block of the version in force. A block whose `ecsWhitelistFromHeight` is later than the block the graph applied before it (its snapshot block, for the first) starts a new version. The graph applies the envelopes of that block, then, before the next block:
@@ -172,7 +172,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
 
 - [TG-ACT-1] **Presented, not proven.** The graph holds every credential a service presents, passing or not, with the reason when it fails: a service qualifies by the credentials its DID Document presents, whether or not they pass ([VS-REQ-2]). The presence of a credential in the graph proves nothing about it.
 - [TG-ACT-2] **Kept for good.** A service, a corporation, an ecosystem and a credential schema are never removed: the registry never deletes them. An archived ecosystem or schema stays reachable from what refers to it.
-- [TG-ACT-3] **Removed when gone.** A credential, a participation and a service endpoint are removed when a reconciliation no longer states them. An accreditation is removed when Resolve no longer returns it, or returns it deleted, unless a credential the graph holds rests on it ([TG-MODEL-3]): the graph then keeps it, with the flags the indexer returns for it. A VTJSC record that a reconciliation no longer states is not removed: it is kept with `listed` `false` ([TG-MODEL-2]), since a credential that references it then has no VTJSC ([TG-TRUST-4]). The indexer serves the other deleted entries. A reference to a record the graph does not hold is returned with its id alone ([TG-QRY-3]).
+- [TG-ACT-3] **Removed when gone.** A credential, a participation and a service endpoint are removed when a reconciliation no longer states them. An accreditation is never removed: the graph keeps every entry that Resolve returns, the deleted ones included, with the state and the flags the indexer returns for it ([TG-MODEL-7]). A credential that a service publishes later can rest on an entry that has ended, and an exclusion is read through it ([TG-TRUST-5]). A VTJSC record that a reconciliation no longer states is not removed: it is kept with `listed` `false` ([TG-MODEL-2]), since a credential that references it then has no VTJSC ([TG-TRUST-4]). The indexer serves the history of an entry. A reference to a record the graph does not hold is returned with its id alone ([TG-QRY-3]).
 - [TG-ACT-4] **Nothing removed by time.** A credential whose `expiresAtTime` has passed stays in the graph until its service is reconciled without it: it still counts as presented ([TG-TRUST-2]) and no longer passes ([TG-TRUST-4]). A former identifier whose `transitionUntil` has passed no longer selects its service ([TG-GEN-7]), and is kept with that date ([TG-TRUST-4]).
 
 ## [TG-MODEL] Records
@@ -206,7 +206,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
   | `failure` | object \| null | The `failure` of the Resolve response: `rule` and `code` of a cause that is in no credential ([IDX-VT-EVAL-9]); `null` when there is none |
   | `issued`, `verified` | number | The credential issuances and the credential presentations recorded under the entry, as the indexer counts them |
 
-- [TG-MODEL-3] **`Credential`.** One node per credential a service presents, essential or not. A credential that several Linked VPs of one DID Document carry is one node. A result with no `id` is keyed by its `schemaId`, its `issuer.vsId` and its `issuedAtTime`.
+- [TG-MODEL-3] **`Credential`.** One node per credential a service presents, essential or not. A credential that several Linked VPs of one DID Document carry is one node. A result with no `id` is keyed by its `schemaId`, its `issuer.vsId` and its `issuedAtTime`. This key is not the identity the indexer gives a credential, which is its JCS canonical form ([IDX-VT-EVAL-12]) and which Resolve does not return yet (verana-spec#164). Two results of one response that have the same key, such as a renewal that keeps the `id` of the former credential, are two credentials: the graph keeps one node for each, and adds to the key their position in `credentials`. It never merges two results, since the count of [TG-TRUST-2] reads each.
 
   | Field | Type | Content |
   | --- | --- | --- |
@@ -216,6 +216,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
   | `ecsKind` | enum \| null | `SERVICE`, `ORGANIZATION`, `PERSONA`, or `null` for another schema |
   | `issuerVsId` | string \| null | The entry its issuer matches; `null` when it matches none |
   | `issuerDid` | string | The issuer, as the credential names it |
+  | `subject` | object \| null | From `evidence`: `did`, `vsId`, `match` and `transitionUntil` of the subject DID matched for the credential; `null` when it has no subject identifier |
   | `issuedAtTime` | timestamp \| null | As Resolve returns it |
   | `issuerAccreditationId`, `holderAccreditationId` | string \| null | From `evidence`: the `ISSUER` entry it was issued under, and the `HOLDER` entry of its subject; `null` when there is none |
   | `verificationMethod` | object \| null | From `evidence`: `id` and `digestSri` of the verification method its proof was verified with; `null` when that proof did not verify |
@@ -255,7 +256,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
   | `ecosystemId` | string | The ecosystem that owns it |
   | `archived` | boolean | |
   | `ecsKind` | enum \| null | `SERVICE`, `ORGANIZATION`, `PERSONA`, `USER_AGENT`, `BADGE`, or `null` |
-  | `title`, `description` | string | Those of its JSON Schema |
+  | `title`, `description` | string \| null | Those of its JSON Schema; `null` when it has none |
   | `subjectKind`, `presentationMode`, `credentialFormat`, `credentialAnchoring` | enum | Its declaration |
   | `issuerOnboardingMode`, `verifierOnboardingMode`, `holderOnboardingMode` | enum | Its onboarding modes |
   | `jsonSchemaId` | string | Its reference, `vpr:verana:<vpr id>:cs:<id>` |
@@ -273,7 +274,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
   | `role` | enum | `ECOSYSTEM`, `ISSUER_GRANTOR`, `ISSUER`, `VERIFIER_GRANTOR`, `VERIFIER`, `HOLDER` |
   | `validatorAccreditationId` | string \| null | The entry that validated it; `null` for a root entry |
   | `effectiveFrom`, `effectiveUntil` | timestamp \| null | Its window |
-  | `accreditationState` | enum | As the indexer derives it ([Accreditation State](../verana-indexer/spec.md#accreditation-state)), then corrected by the clock, for which the indexer sends no envelope: an entry whose `effectiveUntil` has passed is `EXPIRED`, and a `FUTURE` entry whose `effectiveFrom` has passed is `ACTIVE` |
+  | `accreditationState` | enum | As the indexer derives it ([Accreditation State](../verana-indexer/spec.md#accreditation-state)). A deleted entry keeps the state of its end (`REVOKED`, `SLASHED`, `WITHDRAWN`, `EXPIRED`, `GENESIS_REMOVED`). A live entry is then corrected by the clock, for which the indexer sends no envelope: one whose `effectiveUntil` has passed is `EXPIRED`, and a `FUTURE` one whose `effectiveFrom` has passed is `ACTIVE` |
   | `excludedAbove` | boolean | As the indexer derives it |
   | `issued`, `verified` | number | Those recorded under the entry |
 
@@ -313,52 +314,62 @@ The indexer stores, for each service, an evaluation of its own material, and der
 ## [TG-TRUST] Derived Trust
 
 - [TG-TRUST-1] **Nothing copied.** The graph MUST NOT keep, nor return as given, the `trusted` of a Resolve response or of a credential result, `issuer.resolvesAsVs`, or the `expiresAtTime` of a service: each depends on other services and changes with no envelope for this one ([IDX-VT-EVAL-13]). It keeps what [TG-MODEL-2] and [TG-MODEL-3] name and derives the rest at the evaluated time T, as the indexer does at each response. This section restates [IDX-VT-EVAL-9], [IDX-VT-EVAL-10] and [IDX-VT-EVAL-13] for the records of the graph.
-- [TG-TRUST-2] **Relied-on credentials.** A credential of a service is **counted** when its `ecsKind` is `SERVICE`, `ORGANIZATION` or `PERSONA`, its kept `failure.code` is neither `SUBJECT_MISMATCH` nor `SCHEMA_NOT_RESOLVED`, its VTJSC still names its schema at T ([TG-TRUST-4]), and the `presentationMode` of its schema is `PRESENTATION_MODE_PUBLIC`. It is counted whether or not it passes ([VS-REQ-2]). A credential is **self-issued** when its `issuerVsId` is the `vsId` of the service that presents it. The trust of a service relies on two credentials:
+- [TG-TRUST-2] **Relied-on credentials.** A credential of a service is **counted** at T when all of these hold: its `ecsKind` is `SERVICE`, `ORGANIZATION` or `PERSONA`; its kept `failure.code` is neither `SUBJECT_MISMATCH` nor `SCHEMA_NOT_RESOLVED`; its subject matches at T and its VTJSC still names its schema at T (conditions 2 and 4 of [TG-TRUST-4]); and the `presentationMode` of its schema is `PRESENTATION_MODE_PUBLIC`. It is counted whether or not it passes ([VS-REQ-2]). The count is derived at T, as the indexer derives it at each block: it changes with no envelope when a window of the subject ends or when a VTJSC stops standing. A credential is **self-issued** when its `issuerVsId` is the `vsId` of the service that presents it. The trust of a service relies on two credentials:
 
   | Credential | Which one | Relied on, unless |
   | --- | --- | --- |
-  | Service credential | The counted credential of the service whose `ecsKind` is `SERVICE` | The `failure.code` of the service is `NOT_A_DID`, `DID_DOCUMENT_NOT_FETCHED`, `SERVICE_CREDENTIAL_MISSING`, `SERVICE_CREDENTIAL_NOT_UNIQUE` or `CORPORATION_MISMATCH` |
-  | Identity credential | The counted credential whose `ecsKind` is `ORGANIZATION` or `PERSONA`: of the service itself when its Service credential is self-issued ([VS-REQ-3]), else of the service that issued its Service credential, its controller ([VS-REQ-4]) | The `failure` of the service is not `null` |
+  | Service credential | The counted credential of the service whose `ecsKind` is `SERVICE` | The `failure.code` of the service at T ([TG-TRUST-3]) is `NOT_A_DID`, `DID_DOCUMENT_NOT_FETCHED`, `SERVICE_CREDENTIAL_MISSING`, `SERVICE_CREDENTIAL_NOT_UNIQUE` or `CORPORATION_MISMATCH` |
+  | Identity credential | The counted credential whose `ecsKind` is `ORGANIZATION` or `PERSONA`: of the service itself when its Service credential is self-issued ([VS-REQ-3]), else of the service that issued its Service credential, its controller ([VS-REQ-4]) | The `failure` of the service at T is not `null` |
 
-- [TG-TRUST-3] **The `failure` of a service at T.** It is the `failure` the graph keeps for the service ([TG-MODEL-2]), except where it depends on another service. When its Service credential is issued by another service, its controller ([VS-REQ-4]), and the kept `failure` is `null` or names an identity credential, the graph derives it from the records of the controller, with the rule `VS-REQ-4`:
+- [TG-TRUST-3] **The `failure` of a service at T.** The graph derives it for every service, from the count at T, by the steps of [IDX-VT-EVAL-9]. The first row that applies gives it:
 
-  | Condition, in this order | `failure.code` |
-  | --- | --- |
-  | The controller has a `failure` of `NOT_A_DID` or `DID_DOCUMENT_NOT_FETCHED`, or no counted identity credential | `IDENTITY_CREDENTIAL_MISSING` |
-  | The controller has more than one counted identity credential | `IDENTITY_CREDENTIAL_NOT_UNIQUE` |
-  | The service itself has a counted identity credential | `IDENTITY_CREDENTIAL_NOT_ALLOWED` |
-  | None of these | `null` |
+  | # | Condition | `failure` |
+  | --- | --- | --- |
+  | 1 | The `failure` kept for the service ([TG-MODEL-2]) is `NOT_A_DID` or `DID_DOCUMENT_NOT_FETCHED` | That `failure`, of rule `VS-REQ-1` |
+  | 2 | The service has no counted credential whose `ecsKind` is `SERVICE` | `VS-REQ-2`, `SERVICE_CREDENTIAL_MISSING` |
+  | 3 | It has more than one, also when all but one fail | `VS-REQ-2`, `SERVICE_CREDENTIAL_NOT_UNIQUE` |
+  | 4 | Its Service credential is self-issued, and it has no counted identity credential | `VS-REQ-3`, `IDENTITY_CREDENTIAL_MISSING` |
+  | 5 | Its Service credential is self-issued, and it has more than one | `VS-REQ-3`, `IDENTITY_CREDENTIAL_NOT_UNIQUE` |
+  | 6 | Its Service credential is issued by another service, and the DID it names as issuer matches no entry at T (condition 3 of [TG-TRUST-4]), or the corporation of that service is not its own | `VS-REQ-4`, `CORPORATION_MISMATCH` |
+  | 7 | Its Service credential is issued by another service, and its controller has a kept `failure` of `NOT_A_DID` or `DID_DOCUMENT_NOT_FETCHED`, or no counted identity credential | `VS-REQ-4`, `IDENTITY_CREDENTIAL_MISSING` |
+  | 8 | Its Service credential is issued by another service, and its controller has more than one counted identity credential | `VS-REQ-4`, `IDENTITY_CREDENTIAL_NOT_UNIQUE` |
+  | 9 | Its Service credential is issued by another service, and the service itself has a counted identity credential | `VS-REQ-4`, `IDENTITY_CREDENTIAL_NOT_ALLOWED` |
+  | 10 | None of these | `null` |
 
-- [TG-TRUST-4] **Own checks at T.** A credential passes its own checks at T when all of these hold. Conditions 2 to 4 read the records of another party, as the indexer does at each response ([IDX-VT-EVAL-13]); a record the graph does not hold fails none of them. Where a row gives a `code` alone, its `rule` is the one [IDX-VT-EVAL-3] gives that check.
+- [TG-TRUST-4] **Own checks at T.** A credential passes its own checks at T when all of these hold. Conditions 2 to 5 read records that change with no envelope for the credential: a window, or the records of another party, as the indexer reads them at each response ([IDX-VT-EVAL-13]); a record the graph does not hold fails none of them. Where a row gives a `code` alone, its `rule` is the one [IDX-VT-EVAL-3] gives that check. When several conditions do not hold, the `failure` is that of the earliest check, in the order of [IDX-VT-EVAL-3], as the indexer reports the first check that fails.
 
   | # | Condition | `failure` when it does not hold |
   | --- | --- | --- |
   | 1 | `passed` is `true` | The kept `failure` |
-  | 2 | Its `verificationMethod` is `null`, or the DID it names as issuer still lists it ([TR-2]): the record of that DID, the current identifier or a former identifier of the service of `issuerVsId`, has a `didDocumentFetchedAtBlock`, and its `verificationMethods` hold an entry with the same `id` and the same `digestSri` | `code` `DID_DOCUMENT_NOT_FETCHED` when that DID has no DID Document in force, else `SIGNATURE_INVALID` |
-  | 3 | Its VTJSC stands (below) | As below |
-  | 4 | The `ecsKind` of its schema is `null`, or the ecosystem of its schema is among the ids in force of the list of essential ecosystems ([TG-INGEST-10], [TR-7]) | `code` `ECOSYSTEM_NOT_WHITELISTED` |
-  | 5 | Its end is `null` or after T. Its end is the earliest of its `expiresAtTime` and of the `transitionUntil` of each former identifier and former service it rests on at T: the DID it names as issuer, when it is a former identifier of the service of `issuerVsId`; the `issuer` of its VTJSC record, when it is a former identifier; and the service that this `issuer` identifies, when it is a former service of the ecosystem | `rule` `TR-2`, `code` `CREDENTIAL_EXPIRED`, whatever part of its validity ended |
-  | 6 | It is not excluded at T ([TG-TRUST-5]) | `rule` `TR-12`, `code` `EXCLUDED` |
+  | 2 | Its subject matches at T: the `match` of its `subject` is not `FORMER` with a `transitionUntil` at or before T | `code` `SUBJECT_MISMATCH` (check 1) |
+  | 3 | The DID it names as issuer matches the service of `issuerVsId` at T: it is its current identifier, or a former identifier whose `transitionUntil` is after T. And, when its `verificationMethod` is not `null`, that DID still lists it ([TR-2]): its record has a `didDocumentFetchedAtBlock`, and its `verificationMethods` hold an entry with the same `id` and the same `digestSri` | `rule` `TR-10`, `code` `IDENTIFIER_NOT_MATCHED` when the DID matches no entry; else `code` `DID_DOCUMENT_NOT_FETCHED` when that DID has no DID Document in force, else `SIGNATURE_INVALID` (check 2) |
+  | 4 | Its VTJSC stands (below) | As below (checks 3 and 4) |
+  | 5 | The `ecsKind` of its schema is `null`, or the ecosystem of its schema is among the ids in force of the list of essential ecosystems ([TG-INGEST-10], [TR-7]) | `code` `ECOSYSTEM_NOT_WHITELISTED` (check 5) |
+  | 6 | Its `expiresAtTime` is `null` or after T | `rule` `TR-2`, `code` `CREDENTIAL_EXPIRED`, whatever part of its own validity ended |
+  | 7 | It is not excluded at T ([TG-TRUST-5]) | `code` `EXCLUDED`, with the rule that [TG-TRUST-5] gives (check 10) |
 
-  **The VTJSC of a credential.** Condition 3 reads one record: the one whose `url` is the `vtjscUrl` of the credential, in the `vtjscs` of the service that identifies the ecosystem of its schema (`Ecosystem.vsId`). It holds for a credential that has no `vtjscUrl`. Else the first row that applies decides:
+  The **end** of a credential is the earliest of its `expiresAtTime` and of the `transitionUntil` of each window that conditions 2 to 4 read: of its subject, of the DID it names as issuer, of the `issuer` of its VTJSC record, and of a former service of the ecosystem.
 
-  | The record | Condition 3 |
+  **The VTJSC of a credential.** Condition 4 reads one record: the one whose `url` is the `vtjscUrl` of the credential, in the `vtjscs` of the service that identifies the ecosystem of its schema (`Ecosystem.vsId`). It holds for a credential that has no `vtjscUrl`. Else the first row that applies decides:
+
+  | The record | Condition 4 |
   | --- | --- |
   | Was never stated by a reconciliation of that service | Holds. The record of no party carries this VTJSC, so what the indexer judged when it last read the DID Document that presents the credential stands ([IDX-VT-EVAL-12]) |
   | Has `listed` `false`, a `schemaId` other than that of the credential, or `digestSriMatches` `false` | Does not hold, `code` `SCHEMA_NOT_RESOLVED`. The credential has no VTJSC ([TR-3]): its VTJSC no longer names its schema, and it is not counted ([TG-TRUST-2]) |
   | Has an `issuer` that identifies the ecosystem neither now nor within a window open at T: it is not the current identifier, nor a former identifier whose `transitionUntil` is after T, of the service of `Ecosystem.vsId` or of a former service of the ecosystem whose `transitionUntil` is after T | Does not hold, `code` `VTJSC_ISSUER_MISMATCH` |
   | Has a `proofFailure` | Does not hold, with that `code` |
-  | Has a `verificationMethod` that the DID of its `issuer` no longer lists, read as in condition 2 | Does not hold, `code` `DID_DOCUMENT_NOT_FETCHED` when that DID has no DID Document in force, else `VTJSC_SIGNATURE_INVALID` |
+  | Has a `verificationMethod` that the DID of its `issuer` no longer lists, read as in condition 3 | Does not hold, `code` `DID_DOCUMENT_NOT_FETCHED` when that DID has no DID Document in force, else `VTJSC_SIGNATURE_INVALID` |
   | None of these | Holds |
 
-- [TG-TRUST-5] **Exclusions.** A credential is excluded at T when one of these records, as the graph holds it, says so ([TR-12], [TR-9]). A record the graph does not hold excludes nothing.
+- [TG-TRUST-5] **Exclusions.** A credential is excluded at T when one of these records, as the graph holds it, says so. A record the graph does not hold excludes nothing. The rule of the `failure` is `TR-9` when only the last row applies, else `TR-12` ([IDX-VT-EVAL-8]).
 
-  | Record | Excluded when |
-  | --- | --- |
-  | The participation of the service of `issuerVsId` under the schema of the credential, with the role `ISSUER` | `excluded` |
-  | The trust deposit of the corporation that owns that service | `excluded` |
-  | The accreditation `issuerAccreditationId` | `excludedAbove` |
-  | When `holderAccreditationId` is not `null`: that accreditation, the participation it belongs to, and the trust deposit of the corporation of the service that presents the credential | `excludedAbove` of the first, `excluded` of the other two |
+  | Record | Excluded when | Rule |
+  | --- | --- | --- |
+  | The participation of the service of `issuerVsId` under the schema of the credential, with the role `ISSUER` | `excluded` | `TR-12` |
+  | The trust deposit of the corporation that owns that service | `excluded` | `TR-12` |
+  | The accreditation `issuerAccreditationId`, live or deleted | `excludedAbove` | `TR-12` |
+  | When `holderAccreditationId` is not `null`: that accreditation | `excludedAbove` | `TR-12` |
+  | When `holderAccreditationId` is not `null`: the participation it belongs to, and the trust deposit of the corporation of the service that presents the credential | `excluded` | `TR-9` |
 
 - [TG-TRUST-6] **A service is trusted at T.** The services a service depends on are itself and, for each service of that set, the issuers of its two relied-on credentials: the service of `issuerVsId`, which is the service itself for a self-issued credential. There is no limit of depth, and a service already in the set is not added again. A service is trusted at T when every service of that set has a `failure` of `null` at T ([TG-TRUST-3]) and two relied-on credentials that pass their own checks at T. Two services that issue each other's credentials are therefore both trusted when each passes on its own ([TR-1]).
 - [TG-TRUST-7] **A credential is trusted at T** when it passes its own checks at T and its issuer is a Verifiable Service ([TR-6]):
@@ -375,6 +386,9 @@ The indexer stores, for each service, an evaluation of its own material, and der
   *Non-normative.* A graph can keep, for each service, its derived `trusted`, the earliest `expiresAtTime` among the relied-on credentials of the services it depends on, and those services. The kept value holds until that time passes, until one of those services or a service that identifies the ecosystem of one of their relied-on credentials is reconciled, or until the list of essential ecosystems changes.
 
 - [TG-TRUST-10] **Not a verification.** The graph is for discovery. A party that relies on a service, an issuer or a credential verifies it itself, with the indexer or with its own trust resolution ([TR-1] to [TR-12]).
+- [TG-TRUST-11] **Names.** The names of a service are the resolved names of the indexer ([Resolved Names](../verana-indexer/spec.md#resolved-names)), derived at T: `serviceName` is the `name` of its relied-on Service credential, `controllerName` the `legalName` or the `name` of its relied-on identity credential, and `controllerKind` the `ecsKind` of that credential. The three are returned only when the trust of the service relies on both credentials at T ([TG-TRUST-2]) and an authorized issuer of a listed ecosystem stands behind each of the two: its `passed` is `true`, conditions 2 to 5 of [TG-TRUST-4] hold at T, and the `HOLDER` entry it rests on, when it has one, has not ended at T. Otherwise the three are `null`. An expired credential, an exclusion and an issuer that is not a Verifiable Service leave the names in place, with `trusted` `false` beside them. A graph returns no name that it cannot establish: a credential whose kept `failure` hides these checks gives `null`, where the indexer may still return a name.
+
+  The same rule decides every claim of these two credentials that the graph returns or matches as the identity of a service: the `service` and `controller` groups ([TG-FCT-10]), the filters on the claims of the Service, Organization and Persona credentials ([TG-FCT-3]), and the fields of these credentials that the free text is matched against ([TG-FCT-4]). A service that has no names is found by none of them. A client MUST NOT show a name without the `trusted` returned beside it.
 
 ## [TG-STATUS] Status and Block Progress
 
@@ -400,9 +414,9 @@ The indexer stores, for each service, an evaluation of its own material, and der
     "chainId": "vna-testnet-2",
     "vprId": "vna-testnet",
     "ready": true,
-    "lastAppliedBlock": "12001",
+    "lastAppliedBlock": "48210",
     "lastAppliedTime": "2026-12-15T10:02:05Z",
-    "indexerBlock": "12001",
+    "indexerBlock": "48210",
     "blockIntervalMs": 5000,
     "ecosystemList": null
   }
@@ -416,7 +430,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
   | `block` | Each time the last applied block advances, one message per block, in increasing order | `type`, `block`, `blockTime` |
 
   ```json
-  { "type": "block", "block": "12002", "blockTime": "2026-12-15T10:02:10Z" }
+  { "type": "block", "block": "48211", "blockTime": "2026-12-15T10:02:10Z" }
   ```
 
 - [TG-STATUS-3] **Forward only.** The subscription takes no parameter and replays nothing. The graph ignores what a client sends on it. After a disconnection the client connects again and reads the new `ready`.
@@ -457,10 +471,10 @@ The indexer stores, for each service, an evaluation of its own material, and der
   | Credential | `id`, `ecsKind`, `schemaId`, `issuedAtTime`, `expiresAtTime`, `trusted`, `failure` |
   | Corporation | `id`, `service` (the service that identifies it) |
   | Ecosystem | `id`, `archived`, `service` (the service that identifies it) |
-  | Schema | `id`, `title`, `ecsKind`, `archived` |
+  | Schema | `id`, `title` (`null` when the JSON Schema has none), `ecsKind`, `archived` |
   | Accreditation | `id`, `role`, `schemaId`, `ecosystemId`, `accreditationState`, `service` (the service that holds it) |
 
-  `serviceName` is the `name` of the claims of the Service credential of the service ([TG-TRUST-2]), and `controllerName` the `legalName` or the `name` of the claims of its identity credential ([TG-TRUST-2]), with its `ecsKind` as `controllerKind`. Each is `null` when the service has no such counted credential, or more than one. They are shown whether or not the service is trusted: `trusted` says so.
+  `serviceName`, `controllerName` and `controllerKind` are the names of the service ([TG-TRUST-11]). The three are `null` when no authorized issuer of a listed ecosystem stands behind them: the graph never returns as a name a claim that a service only asserts about itself.
 
 - [TG-QRY-4] **Links.** A trust chain lists the credentials a derivation relies on ([TG-TRUST-6]). Each link has `credential`, `presentedBy` and `issuedBy`. The walk starts at the service. For each service it enters, it gives the Service credential then the identity credential that service relies on ([TG-TRUST-2]), without repeating a credential, then enters the issuer of each, unless that issuer is already in the chain. It stops at the first credential that does not pass its own checks. `complete` is `true` when the walk entered every service the derivation depends on. A graph MAY stop after 32 links, with `complete` `false`.
 
@@ -469,7 +483,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
   ```json
   {
     "query": "A8",
-    "atBlock": "12001",
+    "atBlock": "48210",
     "evaluatedAtTime": "2026-12-15T10:02:07Z",
     "output": {
       "service": {
@@ -543,7 +557,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
 
   A gate applies to the hit only. It does not apply to what a filter joins or to a text the hit carries from another record: a service that holds an accreditation under an archived schema is still found by that schema.
 
-- [TG-FCT-3] **Filters.** A filter value is a scalar (equal), a list (any of), or an object with one operator: `eq`, `in`, `prefix`, `range` (an object with `gt`, `gte`, `lt`, `lte`), `contains`, `containsAny`. Filters combine with AND. A graph MUST accept the fields below with the operators listed, and MAY accept more. "Organization" and "Persona" name the identity credential of the service ([TG-TRUST-2]), its own or that of its controller, and "Service" its Service credential; a filter on one matches no service for which that credential cannot be determined.
+- [TG-FCT-3] **Filters.** A filter value is a scalar (equal), a list (any of), or an object with one operator: `eq`, `in`, `prefix`, `range` (an object with `gt`, `gte`, `lt`, `lte`), `contains`, `containsAny`. Filters combine with AND. A graph MUST accept the fields below with the operators listed, and MAY accept more. "Organization" and "Persona" name the identity credential of the service ([TG-TRUST-2]), its own or that of its controller, and "Service" its Service credential; a filter on one matches no service for which that credential cannot be determined. A filter on a claim of the Service, Organization or Persona credential matches only a service that has names ([TG-TRUST-11]).
 
   `VerifiableService` surface:
 
@@ -622,7 +636,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
   | `ServiceEndpoint` | `type` | eq, in | |
   | `ServiceEndpoint` | `vsId` | eq, in | The service that exposes it |
 
-- [TG-FCT-4] **Text searched.** The free text is matched against these fields. A graph MAY tune the weights and MUST keep their order: high above medium above low, and the text of a self-dealt credential ([TG-FCT-7]) below every other.
+- [TG-FCT-4] **Text searched.** The free text is matched against these fields. A graph MAY tune the weights and MUST keep their order: high above medium above low, and the text of a self-dealt credential ([TG-FCT-7]) below every other. The fields of the Service, Organization and Persona credentials are matched only for a service that has names ([TG-TRUST-11]).
 
   | Surface | Field | Weight |
   | --- | --- | --- |
@@ -639,7 +653,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
 
   **Text scope.** `textScope` is an object with `ecosystemIds`, `schemaIds` or both, or the string `ANY`. With an object, the claims of other credentials are matched only for the credentials of those schemas and of the schemas of those ecosystems. With `ANY`, they are matched for every ecosystem. Without `textScope`, the scope is the list of the graph when it has one ([TG-FCT-8]), else every ecosystem. The scope changes nothing for the other fields of the table.
 
-- [TG-FCT-5] **Matching.** So that one request gives the same hits on every graph:
+- [TG-FCT-5] **Matching.** So that every graph returns at least the same hits for one request, those of rules 1 to 3; rules 2 and 4 let a graph add hits:
 
   | # | Rule |
   | --- | --- |
@@ -684,7 +698,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
   | `facets` | object | Filter field to a list of `value` and `count`, for each field the request filters with `eq` or `in`, a scalar and a list included, and for each claim of `credentials` filtered the same way, under the key `credentials.<position>.<claim>`. A graph MAY add fields and MAY keep only the most frequent values of each |
   | `nextCursor` | string \| null | [TG-GEN-8] |
 
-- [TG-FCT-10] **Snippets.** A snippet has the core fields of its surface, always returned, and groups, returned as [TG-FCT-11] selects them. An empty group is `null` for an object and `[]` for a list. A group that lists records has `total`, the number of records, and `entries`, which a graph MAY cut short.
+- [TG-FCT-10] **Snippets.** A snippet has the core fields of its surface, always returned, and groups, returned as [TG-FCT-11] selects them. An empty group is `null` for an object and `[]` for a list. The `service` and `controller` groups are `null` for a service that has no names ([TG-TRUST-11]), and a field of a group is `null` when the credential does not have the claim. A group that lists records has `total`, the number of records, and `entries`, which a graph MAY cut short.
 
   | Surface | Core |
   | --- | --- |
@@ -730,7 +744,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
   | `CredentialSchema` | `jsonSchema` | The stored JSON Schema, as a string | Never |
   | `ServiceEndpoint` | `serviceCard` | The service that exposes it | Never |
 
-- [TG-FCT-11] **Choice of groups.** Without `snippet`, a hit carries the default groups of its surface. With `snippet`, it carries exactly the groups whose value is `true`, and the key of every other group is absent; `{}` returns the core alone. A name that is not a group of the surface is refused ([TG-ERR-2], `unknown-group`). The choice changes the hits in nothing else.
+- [TG-FCT-11] **Choice of groups.** Without `snippet`, a hit carries the default groups of its surface. With `snippet`, it carries exactly the groups whose value is `true`, and the key of every other group is absent; `{}` returns the core alone. A name that is not a group of the surface is refused with `unknown-group`, and not with `invalid-request`, although the request schema lists the groups of each surface ([TG-ERR-2]). The choice changes the hits in nothing else.
 
   | Surface | Default groups | Other groups |
   | --- | --- | --- |
@@ -759,7 +773,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
   ```json
   {
     "surface": "VerifiableService",
-    "atBlock": "12001",
+    "atBlock": "48210",
     "evaluatedAtTime": "2026-12-15T10:02:07Z",
     "totalCount": 3,
     "hits": [
@@ -825,7 +839,7 @@ The indexer stores, for each service, an evaluation of its own material, and der
 
   | Code | Status | When |
   | --- | --- | --- |
-  | `invalid-request` | `400` | A body that is not JSON or does not follow its schema, an input that does not fit the query, a value with a wrong form, an operator a filter does not accept |
+  | `invalid-request` | `400` | A body that is not JSON or does not follow its schema, an input that does not fit the query, a value with a wrong form, an operator a filter does not accept. A filter or a snippet group that is not one of the surface has its own code, below |
   | `unknown-query` | `400` | A `query` that is not one of [TG-QRY-2], or `F1` on a graph that does not answer it |
   | `unknown-filter` | `400` | A filter that is not one of the surface ([TG-FCT-3]) |
   | `unknown-group` | `400` | A snippet group that is not one of the surface ([TG-FCT-11]) |

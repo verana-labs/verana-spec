@@ -304,8 +304,15 @@
           "$ref": "#/$defs/RegistryId"
         },
         "title": {
-          "type": "string",
-          "description": "Its title."
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "Its title."
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "ecsKind": {
           "anyOf": [
@@ -731,7 +738,7 @@
         },
         "complete": {
           "type": "boolean",
-          "description": "The walk reached a self-issued identity credential ([TG-QRY-4])."
+          "description": "The walk entered every service the derivation depends on ([TG-QRY-4])."
         }
       }
     },
@@ -2214,28 +2221,70 @@
                   "description": "The Service credential is self-issued."
                 },
                 "name": {
-                  "type": "string",
-                  "description": "`name`."
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "`name`."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "type": {
-                  "type": "string",
-                  "description": "`type`."
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "`type`."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "description": {
-                  "type": "string",
-                  "description": "`description`."
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "`description`."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "logoUri": {
-                  "type": "string",
-                  "description": "`logoUri`."
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "`logoUri`."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "logoDigestSri": {
-                  "type": "string",
-                  "description": "`logoDigestSri`."
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "`logoDigestSri`."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "minimumAgeRequired": {
-                  "type": "number",
-                  "description": "`minimumAgeRequired`."
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "description": "`minimumAgeRequired`."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               }
             },
@@ -2272,8 +2321,15 @@
                   "$ref": "#/$defs/RegistryId"
                 },
                 "name": {
-                  "type": "string",
-                  "description": "Organization `legalName`, or Persona `name`."
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "Organization `legalName`, or Persona `name`."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "logoUri": {
                   "anyOf": [
@@ -2762,28 +2818,70 @@
                       "description": "The Service credential is self-issued."
                     },
                     "name": {
-                      "type": "string",
-                      "description": "`name`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`name`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "type": {
-                      "type": "string",
-                      "description": "`type`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`type`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "description": {
-                      "type": "string",
-                      "description": "`description`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`description`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "logoUri": {
-                      "type": "string",
-                      "description": "`logoUri`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`logoUri`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "logoDigestSri": {
-                      "type": "string",
-                      "description": "`logoDigestSri`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`logoDigestSri`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "minimumAgeRequired": {
-                      "type": "number",
-                      "description": "`minimumAgeRequired`."
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "`minimumAgeRequired`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 },
@@ -2820,8 +2918,15 @@
                       "$ref": "#/$defs/RegistryId"
                     },
                     "name": {
-                      "type": "string",
-                      "description": "Organization `legalName`, or Persona `name`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Organization `legalName`, or Persona `name`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "logoUri": {
                       "anyOf": [
@@ -3161,28 +3266,70 @@
                       "description": "The Service credential is self-issued."
                     },
                     "name": {
-                      "type": "string",
-                      "description": "`name`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`name`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "type": {
-                      "type": "string",
-                      "description": "`type`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`type`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "description": {
-                      "type": "string",
-                      "description": "`description`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`description`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "logoUri": {
-                      "type": "string",
-                      "description": "`logoUri`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`logoUri`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "logoDigestSri": {
-                      "type": "string",
-                      "description": "`logoDigestSri`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`logoDigestSri`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "minimumAgeRequired": {
-                      "type": "number",
-                      "description": "`minimumAgeRequired`."
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "`minimumAgeRequired`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 },
@@ -3219,8 +3366,15 @@
                       "$ref": "#/$defs/RegistryId"
                     },
                     "name": {
-                      "type": "string",
-                      "description": "Organization `legalName`, or Persona `name`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Organization `legalName`, or Persona `name`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "logoUri": {
                       "anyOf": [
@@ -3527,12 +3681,26 @@
           ],
           "properties": {
             "title": {
-              "type": "string",
-              "description": "Its title."
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "Its title."
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "description": {
-              "type": "string",
-              "description": "Its description."
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "Its description."
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "ecsKind": {
               "anyOf": [
@@ -3737,28 +3905,70 @@
                       "description": "The Service credential is self-issued."
                     },
                     "name": {
-                      "type": "string",
-                      "description": "`name`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`name`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "type": {
-                      "type": "string",
-                      "description": "`type`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`type`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "description": {
-                      "type": "string",
-                      "description": "`description`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`description`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "logoUri": {
-                      "type": "string",
-                      "description": "`logoUri`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`logoUri`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "logoDigestSri": {
-                      "type": "string",
-                      "description": "`logoDigestSri`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "`logoDigestSri`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "minimumAgeRequired": {
-                      "type": "number",
-                      "description": "`minimumAgeRequired`."
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "description": "`minimumAgeRequired`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 },
@@ -3795,8 +4005,15 @@
                       "$ref": "#/$defs/RegistryId"
                     },
                     "name": {
-                      "type": "string",
-                      "description": "Organization `legalName`, or Persona `name`."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Organization `legalName`, or Persona `name`."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "logoUri": {
                       "anyOf": [
