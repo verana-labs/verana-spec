@@ -252,6 +252,8 @@ The application interface serves the application that a service was built for. I
 
 - [VSA-PUB-OID-1] While the OpenID4VC capability of a tenant is on, the agent MUST serve on the host of the tenant: the issuer metadata at `/.well-known/openid-credential-issuer` with `signed_metadata` signed by an `assertionMethod` key of the identifier, the authorization server metadata, the credential issuance endpoints under `/oid4vci/`, and the verifier endpoints under `/oid4vp/`. The `client_id` of the verifier is `decentralized_identifier:` followed by the identifier of the tenant ([VSA-VTI-OID-4]), and the `OID4VCI` and `OpenId4VpVerifier` entries of the DID Document carry the issuer URL and the verifier URL ([VS-SVC-8]).
 - [VSA-PUB-OID-2] A wallet follows the URLs the metadata and the offers carry. The agent MUST NOT require a wallet to build a path.
+- [VSA-PUB-OID-3] **DPoP.** The token endpoint of a tenant requires a DPoP proof ([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449)) while `dpopRequired` of its settings is `true` ([VSA-ADM-SET-9]). While the requirement holds, the agent MUST refuse a token request that carries no DPoP proof, with HTTP `400` and the error `invalid_dpop_proof`. While `dpopRequired` is `false`, the agent MUST accept such a request, and MUST issue an access token with the `token_type` `Bearer`, which the credential endpoint accepts with no proof. Whatever the setting, the agent MUST verify a DPoP proof that a token request carries, and MUST refuse the request when the proof is invalid. It MUST bind the access token to the key of a valid proof and return it with the `token_type` `DPoP`, and MUST refuse a bound token at the credential endpoint without a DPoP proof of the same key. The authorization server metadata lists the algorithms that the agent accepts in `dpop_signing_alg_values_supported`, whatever the setting. The agent MUST accept `ES256`.
+- [VSA-PUB-OID-4] **Attestations.** The settings of a tenant hold the X.509 root certificates that the tenant trusts for wallet attestations and for key attestations ([VSA-ADM-SET-9]), as OpenID4VCI 1.0 defines the two ([VSA-VTI-OID-1]). While `walletAttestationCertificates` holds a certificate, the agent MUST require a wallet attestation at the token endpoint, and MUST refuse a token request without one. While `keyAttestationCertificates` holds a certificate, the issuer metadata lists the `attestation` proof type, and the credential endpoint accepts a key attestation. While that list is empty, the agent neither lists nor accepts the `attestation` proof type. The agent MUST accept an attestation only when the certificate chain of its `x5c` header ends at a root of the list for its kind, and its signature verifies with the first certificate of that chain.
 
 ### [VSA-PUB-OBS] Onboarding offer
 
@@ -506,7 +508,7 @@ The application interface serves the application that a service was built for. I
 - [VSA-ADM-SET-6] **Service entries.** `GET`, `POST {base}/v5/services/{vsId}/settings/entries`, `DELETE .../entries/{entryId}`. Object: `entryId`, `type`, `serviceEndpoint` (a URL or an object, as the type defines), `createdAt`. The agent MUST refuse a `type` of [VSA-PUB-DIDDOC-1] that it maintains itself, with `invalid-content`. A provider declares its `VerifiableServiceHostingProvider` entry here, with the object of [VSP-DISC-1].
 - [VSA-ADM-SET-7] **Notifications.** `GET`, `PUT {base}/v5/services/{vsId}/settings/notifications`. Object: `webhook` (`null` or `{ url, secret }`), `events[]` (event types of [VSA-ADM-REC-3] and of [VSA-APP-EVT-1]), `expiryWarning` (a duration before the end of validity of the identity credential at which `credential.expiring` is emitted, default `2592000s`). The agent MUST deliver each selected event to `url` as [VSA-APP-EVT-2] states.
 - [VSA-ADM-SET-8] **Application keys.** `GET`, `POST {base}/v5/services/{vsId}/settings/application-keys`, and `DELETE .../application-keys/{keyId}`. Object: `keyId`, `label`, `createdAt`, `lastUsedAt`. The body of the `POST` carries an OPTIONAL `label`, and its answer `201` carries `key`, once: the agent keeps no readable copy of it. A tenant holds at most two keys. The agent refuses a deleted key at once ([VSA-APP-CONV-2]).
-- [VSA-ADM-SET-9] **OpenID4VC.** `GET`, `PUT {base}/v5/services/{vsId}/settings/openid4vc`. Object: `enabled` (boolean, default `false`). The agent MUST refuse with `invalid-content` a `PUT` that sets it to `true` in an installation that does not support the SD-JWT VC container. The entries and the endpoints of [VSA-PUB-OID] follow.
+- [VSA-ADM-SET-9] **OpenID4VC.** `GET`, `PUT {base}/v5/services/{vsId}/settings/openid4vc`. Object: `enabled` (boolean, default `false`), `dpopRequired` (boolean, default `true`, [VSA-PUB-OID-3]), `walletAttestationCertificates[]` and `keyAttestationCertificates[]` (X.509 root certificates, each in PEM form, empty by default, [VSA-PUB-OID-4]). The agent MUST refuse with `invalid-content` a `PUT` that sets `enabled` to `true` in an installation that does not support the SD-JWT VC container, and a value that is not a certificate. The entries and the endpoints of [VSA-PUB-OID] follow.
 
 ### [VSA-ADM-REC] Acts and events
 
@@ -721,10 +723,10 @@ The application interface serves the application that a service was built for. I
 |---|---|
 | A service entry of a tenant appears, changes its identifier or its owner, or another entry registers the identifier | The channels `identifiers` and `trust` |
 | The VS account of a service entry, its message types or its budget terms change | The channel `service` |
-| The Corporation accepts the network governance framework, or is slashed, repaid, excluded or lifted | The channel `corporation` |
+| The Corporation accepts the network governance framework or the governance framework of an ecosystem, or is slashed, repaid, excluded or lifted | The channel `corporation` |
 | An accreditation of a tenant, or one under an accreditation of a tenant, is started, validated, renewed, revoked or withdrawn; a participation of a tenant is slashed, repaid, excluded or lifted | The channel `accreditations` |
 | A credential schema of an ecosystem that a tenant identifies is created or changed | The channel `ecosystems` |
-| A group or a delegate authorization of a Corporation changes; a Corporation accepts the governance framework of an ecosystem | The events |
+| A group or a delegate authorization of a Corporation changes | The events |
 | An exchange record that a tenant pays for, issues under or verifies under; a digest of a tenant | The events |
 
 - [VSA-VPR-READ-2] The agent MUST act on a change within 60 seconds of the block that carries it, for admission ([VSA-ADM-AUTH-4]), ownership ([VSA-OVR-TEN-4]), onboarding flows ([VSA-ADM-FLOW-12]), blocked flows ([VSA-ADM-BLOCK-2]) and accreditation notifications ([VT-PROTO-NOTIF-2]).
@@ -948,6 +950,9 @@ The application interface serves the application that a service was built for. I
 | [VSA-PUB-OID-1] | statement of [VSA-PUB-OID] |
 | [VSA-VTI-OID-4] | Request of the verifier |
 | [VSA-PUB-OID-2] | statement of [VSA-PUB-OID] |
+| [VSA-PUB-OID-3] | DPoP |
+| [VSA-PUB-OID-4] | Attestations |
+| [VSA-VTI-OID-1] | statement of [VSA-VTI-OID] |
 | [VSA-PUB-OBS-1] | statement of [VSA-PUB-OBS] |
 | [VSA-PUB-OBS-2] | statement of [VSA-PUB-OBS] |
 | [VSA-PUB-OBS-3] | statement of [VSA-PUB-OBS] |
@@ -1106,7 +1111,6 @@ The application interface serves the application that a service was built for. I
 | [VSA-APP-FLOW-3] | statement of [VSA-APP-FLOW] |
 | [VSA-VTI-ISS-5] | A holder that is not yet verified |
 | [VSA-APP-FLOW-4] | statement of [VSA-APP-FLOW] |
-| [VSA-VTI-OID-1] | statement of [VSA-VTI-OID] |
 | [VSA-APP-MOD-1] | statement of [VSA-APP-MOD] |
 | [VSA-APP-MOD-2] | listProtocols |
 | [VSA-APP-MOD-3] | Sending |
@@ -1242,24 +1246,22 @@ The application interface serves the application that a service was built for. I
 42. The agent verifies the VTJSC of the schema before an offer, and a VTJSC that fails blocks the issuance with the reason `VTJSC` ([VSA-VTI-ISS-8], [VSA-ADM-BLOCK-1]). The agent validates the credential again before the signature.
 43. A tenant has an Ed25519 key, a P-256 key and an X25519 key from its preparation, each a `Multikey` ([VSA-VTI-SIG-1]). The agent signs each JWT with `ES256` ([VSA-VTI-SIG-3]).
 44. ML-DSA is optional and applies to Data Integrity proofs. A variable of the installation names the suite, `eddsa-jcs-2022` by default, and the agent adds the ML-DSA key to each tenant ([VSA-VTI-SIG-2]). The agent verifies every suite and every algorithm of the VT spec in each case ([VSA-VTI-SIG-4]).
+45. The token endpoint of OpenID4VCI requires a DPoP proof unless the settings of the tenant lift the requirement ([VSA-PUB-OID-3]). A tenant can require a wallet attestation and accept a key attestation, with X.509 roots in its settings ([VSA-PUB-OID-4], [VSA-ADM-SET-9]).
 
 **Open**
 
 1. **The application of a tenant in an installation with many tenants** (feature I3). Not decided: whether such a tenant can have an application, and how the agent authenticates that application. This draft states one answer for review: an internal listener, the tenant in the path, and an application key per tenant ([VSA-APP-CONV-1], [VSA-APP-CONV-2]). The application of a customer of a hosting provider is usually outside the network of the installation: with that answer, it needs a gateway that the platform operates in front of the listener. In the other answer, such an application uses the administration interface as a system (feature I1). The flows with user agents and wallets ([VSA-APP-FLOW-1]) then need a place in that interface.
-2. **The rotation of the identifier of a tenant.** No call gives a tenant its next identifier. VPR PR 213 lets an entry rotate only to its `reserved_vid`. Not decided: which call makes the agent create the next identifier, on which host, and who reserves it on the registry ([VSA-LIFE-TEN-5], [VSA-PUB-DID-4], [VSA-CHAN-4]).
+2. **The rotation of the identifier of a tenant.** No call gives a tenant its next identifier. An entry rotates only to its `reserved_vid`, which the Corporation sets with Update Verifiable Service ([MOD-VS-MSG-2], [MOD-VS-MSG-3]). Not decided: which call makes the agent create the next identifier, on which host, and how the Corporation reads it before it reserves it ([VSA-LIFE-TEN-5], [VSA-PUB-DID-4], [VSA-CHAN-4]).
 
 **Needed from other specifications**
 
 | From | Need | Used by |
 |---|---|---|
-| Indexer v5, PR 156 | Check VS Account Message, Get Transaction, the `vsAccounts` and `vs_accounts` selectors and the `service` channel, as final. The identifiers [IDX-VS-QRY-6] and [IDX-INDEXER-QRY-9] are those of that pull request | [VSA-VPR-PRE-1], [VSA-VPR-TX-4], [VSA-VPR-READ-1] |
-| Indexer v5, PR 156 | `dids` and `vsAccounts` as one union in Subscribe Changes, as `vids` and `vs_accounts` are in List Indexer Events. Without it, the agent holds one more subscription | [VSA-VPR-READ-1] |
-| Indexer v5, PR 156 | The acceptance of the governance framework of an ecosystem as a source of the `corporation` channel. Without it, the agent reads it from the events | [VSA-VPR-READ-1] |
 | VT spec, PR 98 | Issuance to itself ([VT-PROTO-ISS-7]), as final: the service generates the `exchange_id`, makes the verifications of a holder on the credential, and obtains its `HOLDER` entry without the messages of [VT-PROTO-OP] | [VSA-VTI-SELF-1], [VSA-VTI-ISS-6], [VSA-VTI-OP-5] |
 | VT spec, PR 98 | The verifications of an issuer before it issues ([CIB-7]), as final | [VSA-VTI-ISS-8] |
 | VT spec, PR 99 | The closed lists of [VT-SIG], as final: the DID methods, the cryptosuites, the JWT algorithms, the `Multikey` and its key encoding, and the form of the Status List Token | [VSA-PUB-DID-1], [VSA-PUB-VT-4], [VSA-VTI-SIG-1] to [VSA-VTI-SIG-4] |
 | Binding, branch `feat/vt-flow-2.0` | The onboarding summary as an attachment, and the information steps in an issuance, as final. The binding is not on `main`: the link of this document names that branch until it is | [VSA-ADM-DOC-4], [VSA-ADM-FLOW-3], every [VTB-DC] citation |
-| Indexer v5, PR 160 | `ecs_whitelist` as the Ecosystem ids of the entries that are not void, as final. The published text returns Ecosystem DIDs | [VSA-CFG-ENV-4] |
+| Indexer v5, on `main` | `ecs_whitelist` as the Ecosystem ids of the entries that are not void. The base branch of this document needs that text of the indexer specification | [VSA-CFG-ENV-4] |
 | Binding | The nonce and the verifier identifier of a presentation given as a proof, which no request precedes | [VSA-ADM-FLOW-7] |
 | Hosting provider spec | A host that the customer chooses when a service is prepared, and the check of its control | [VSA-TEN-OPS-10] |
 
