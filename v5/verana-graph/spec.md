@@ -20,7 +20,9 @@ It is written against:
 | --- | --- |
 | VT spec v5 | commit `380736a` |
 | VPR spec v5 | commit `5976ff7` |
-| Indexer spec v5 | commit `f606cc3` of this repository, with its trust evaluation and its change stream as verana-spec#160 amends them (`5a478ae`) |
+| Indexer spec v5 | commit `3ce1f15` of this repository |
+
+The VT commit is the one the indexer spec is written against. The VT spec has since closed its lists of DID methods, signature suites and keys ([VT-SIG], commit `e3df28e`): a proof set is verified proof by proof, and a key has an end. The indexer spec takes these rules in verana-spec#164, and this document follows it: until then [TG-TRUST-4] reads one verification method for a proof, and no date of a key.
 
 The VT spec and the VPR spec are the source of truth. Where this document restates one of their rules, or a rule of the indexer spec on trust resolution, and differs from it, they prevail.
 
