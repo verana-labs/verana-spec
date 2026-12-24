@@ -89,11 +89,17 @@ The terms *Verifiable Service*, *Verifiable User Agent*, *trusted channel*, *cre
 
 ### Purpose and deployment unit
 
-The agent is one deployable software. It runs in one of three shapes, which change nothing in its interfaces:
+The agent is one deployable software. It runs in one of two shapes, which `TENANCY` selects ([VSA-CFG-ENV]). The interfaces of a tenant are the same in the two shapes.
 
-- **standalone**: one tenant, created at the first start, no tenant management;
-- **a cell of a hosting platform**: many tenants of many Corporations, managed through the tenant management interface by the software of a hosting provider, which decides the state of each hosted service ([VSP]);
-- **multi-tenant without a platform**: many tenants, managed through the tenant management interface by the tooling of the operator.
+- **standalone** (`single`): one tenant, which the agent creates at the first start. The installation serves no tenant management interface.
+- **multi-tenant** (`multi`): many tenants, of one Corporation or of several, managed through the tenant management interface ([VSA-TEN]).
+
+The caller of the tenant management interface is the software that manages tenants. It is one of two kinds:
+
+- the software of a hosting provider, which holds the services of its customers and decides the state of each hosted service ([VSP]);
+- the tooling of an operator that runs its own services, without a hosting provider.
+
+The agent serves the two kinds in the same way. A tenant shows one difference: it carries the `HostingProvider` entry in its DID Document when its activation gives a provider entry ([VSA-TEN-OPS-5]).
 
 An agent alone is not a hosting provider. It signs no provider descriptor or registration statement, holds no key of a provider entry, holds no delegate account of any Corporation, and decides the state of no hosted service.
 
@@ -104,7 +110,7 @@ An agent alone is not a hosting provider. It signs no provider descriptor or reg
 | A person of the owning Corporation, in a frontend | Follows the flows, answers the tasks, unblocks and configures the service | A signature of an account of the registry (wallet login) | [VSA-ADM] |
 | A person without an account of the registry, in a web application | The same flows, tasks, credentials and records; no settings, nothing that needs a registry signature | An identity-provider token | [VSA-ADM] |
 | A system of the owning Corporation | Configures many services; issues, revokes and verifies through a service of its own | An account of the registry, without a browser | [VSA-ADM] |
-| The software of a hosting provider, or the tooling of the operator | Prepares, activates, exports, closes and discards tenants; follows the facts | None: reached from the network of the installation only | [VSA-TEN] |
+| The software that manages tenants: the software of a hosting provider, or the tooling of an operator | Prepares, activates, exports, closes and discards tenants; follows the facts | None: reached from the network of the installation only | [VSA-TEN] |
 | The application a service was built for | Runs the exchanges of the service with user agents, wallets and peers | The application key of the tenant, on a listener of the network of the installation | [VSA-APP] |
 | A peer | Opens a trusted channel; onboards, issues, presents | The trusted channel, then peer verification | [VSA-PUB-DIDCOMM], [VSA-VTI] |
 | Anyone | Reads the DID Document, the published credentials, the status lists, the onboarding offers, the descriptor | None | [VSA-PUB], [VSA-ADM-DESC] |
@@ -205,7 +211,7 @@ The application interface serves the application that a service was built for. I
 | `EcosystemOnboardingService` | Per onboarding offer, with the fragment `#obs-<validatorAccreditationId>` | The URL of the offer ([VSA-PUB-OBS]) |
 | `CredentialStatusList` | While the tenant issues credentials that carry a status reference | The base of its status lists ([VS-SVC-8]) |
 | `OID4VCI`, `OpenId4VpVerifier` | While the OpenID4VC capability is on | As [VSA-PUB-OID] states ([VS-SVC-8]) |
-| `HostingProvider` | For an active tenant of a hosting platform | The DID URL of the provider entry given at activation ([VSP-SVC-11]) |
+| `HostingProvider` | For an active tenant whose activation gave a provider entry ([VSA-TEN-OPS-5]) | The DID URL of the provider entry given at activation ([VSP-SVC-11]) |
 | `VerifiableServiceHostingProvider` | When the owner declares it ([VSA-ADM-SET-6]) | The object of [VSP-DISC-1], with `uri` and `keys`. The agent holds none of these keys ([VSA-PUB-DIDDOC-3]) |
 | `AnonCredsRegistry` (`did:web`), `relativeRef` `#files` (`did:webvh`) | Per the DID method | As [VSA-PUB-AC] states |
 | Other entries declared by the owner | As declared ([VSA-ADM-SET-6]) | Any type an ecosystem or the owner defines ([VS-SVC-3]) |
@@ -511,7 +517,7 @@ The application interface serves the application that a service was built for. I
 
 ## [VSA-TEN] Tenant Management Interface
 
-*The internal interface through which the software that hosts tenants prepares, activates, exports, closes and discards them, and follows what happened. Every call can be repeated without harm. It is served only with `TENANCY` `multi`.*
+*The internal interface through which the software that manages tenants prepares, activates, exports, closes and discards them, and follows what happened. Every call can be repeated without harm. It is served only with `TENANCY` `multi`.*
 
 ### [VSA-TEN-CONV] Conventions
 
@@ -866,6 +872,7 @@ The application interface serves the application that a service was built for. I
 | [VSA-VTI-CONT-2] | statement of [VSA-VTI-CONT] |
 | [VSA-APP] | Application Interface |
 | [VSA-APP-MOD] | Application protocol modules |
+| [VSA-TEN-OPS-5] | activateTenant |
 | [VSA-ADM] | Administration Interface |
 | [VSA-PUB-DIDCOMM] | Trusted channel endpoint |
 | [VSA-VTI] | Verifiable Trust Behaviors |
@@ -1071,7 +1078,6 @@ The application interface serves the application that a service was built for. I
 | [VSA-VTI-SIG-1] | Keys of a tenant |
 | [VSA-TEN-OPS-3] | statement of [VSA-TEN-OPS] |
 | [VSA-TEN-OPS-4] | getTenant |
-| [VSA-TEN-OPS-5] | activateTenant |
 | [VSA-LIFE-TEN-4] | statement of [VSA-LIFE-TEN] |
 | [VSA-TEN-OPS-6] | exportTenant |
 | [VSA-DATA-3] | statement of [VSA-DATA] |

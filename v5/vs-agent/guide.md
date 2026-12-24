@@ -2,15 +2,23 @@
 
 **Status:** companion of the [VS Agent v5 Specification](spec.md). This document is not normative. It explains the specification, gives examples, and maps it to the v4 specification and to the hosting platform that runs the agent as a cell. Where this document and the specification differ, the specification prevails.
 
-## 1. One software, three shapes
+## 1. One software, two shapes
 
-The agent is one program. The shape is a matter of configuration:
+The agent is one program. `TENANCY` selects the shape:
 
 | Shape | `TENANCY` | Who creates tenants | Who reaches the administration interface |
 |---|---|---|---|
 | Standalone | `single` | The agent itself, at the first start | The people and systems of the one Corporation. Nobody, when the operator closes the interface ([VSA-ADM-CONV-9]). |
-| Cell of a hosting platform | `multi` | The software of the provider, through [VSA-TEN] | The people and systems of each owning Corporation. The provider does not. |
-| Multi-tenant without a platform | `multi` | The tooling of the operator, through [VSA-TEN] | The same |
+| Multi-tenant | `multi` | The software that manages tenants, through [VSA-TEN] | The people and systems of each owning Corporation. The software that manages tenants does not. |
+
+Two kinds of software manage the tenants of a multi-tenant installation. The agent serves both in the same way:
+
+| Who manages the tenants | Whose services | What applies outside the agent |
+|---|---|---|
+| The software of a hosting provider. The installation is then a cell of its platform. | The services of the customers of the provider: many Corporations | The hosting provider specification: a provider entry on the registry, a provider descriptor, the state of each hosted service |
+| The tooling of an operator | The services of the operator: its own Corporation, or a few | Nothing more |
+
+A tenant shows one difference. When its activation gives a `providerEntry`, it carries the `HostingProvider` entry in its DID Document ([VSA-TEN-OPS-5]).
 
 What the agent does not do, in any shape: sign a provider descriptor, hold a delegate account, suspend a tenant, decide the state of a hosted service. The hosting provider specification binds the provider; the agent holds the keys and does what it is told.
 
