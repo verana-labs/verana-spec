@@ -1,0 +1,6862 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "VS Agent v5 interfaces",
+    "version": "5.0",
+    "description": "Built from the JSON Schemas of the VS Agent v5 Specification, which are normative for shapes; the specification is normative for behaviour ([VSA-ADM-CONV-6]). Rule identifiers in square brackets refer to it. This document adds no rule."
+  },
+  "tags": [
+    {
+      "name": "administration",
+      "description": "The administration interface ([VSA-ADM]). The application interface serves the calls of [VSA-APP-CONV-4] with `/v5/tenants/{tenantId}` in the place of `/v5`."
+    },
+    {
+      "name": "tenant-management",
+      "description": "The tenant management interface ([VSA-TEN])."
+    },
+    {
+      "name": "application",
+      "description": "What the application interface adds ([VSA-APP])."
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The token of **createToken** ([VSA-ADM-AUTH-3])."
+      },
+      "identityProvider": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "An access token of the identity provider of the tenant ([VSA-ADM-OIDC-1])."
+      },
+      "applicationKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "An application key of the tenant ([VSA-APP-CONV-2])."
+      }
+    }
+  },
+  "paths": {
+    "/v5/descriptor": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getDescriptor",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-DESC-1]",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Descriptor"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/auth/challenge": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "createChallenge",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-AUTH-2]",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/ChallengeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Challenge"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/auth/token": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "createToken",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-AUTH-3]",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/TokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Token"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/auth/session": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getSession",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-AUTH-7]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Session"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSession",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-AUTH-7]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/flows": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listFlows",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-FLOW-4]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "schemaId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "peer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accreditationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exchangeId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reference",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeFinal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/FlowList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/flows/count": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "countFlows",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-FLOW-5]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "schemaId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "peer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accreditationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exchangeId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reference",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeFinal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/FlowCount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/flows/{flowId}": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getFlow",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-FLOW-6]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flowId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Flow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/flows/issuances/requests": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "requestCredential",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-FLOW-7]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/RequestCredentialRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Flow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/flows/issuances/offers": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "offerCredential",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-FLOW-8]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/OfferCredentialRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Flow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/flows/presentations/requests": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "requestPresentation",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-FLOW-9]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/RequestPresentationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Flow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/flows/{flowId}/retry": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "retryFlow",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-FLOW-10]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flowId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Flow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/flows/{flowId}/transactions": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "reportTransaction",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-FLOW-11]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flowId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/ReportTransactionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Flow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/flows/{flowId}/abandon": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "abandonFlow",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-FLOW-14]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flowId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Flow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tasks": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listTasks",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-TASK-4]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/TaskList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tasks/count": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "countTasks",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-TASK-4]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/TaskCount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tasks/{taskId}": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getTask",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-TASK-4]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Task"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tasks/{taskId}/actions": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "submitTask",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-TASK-6]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/TaskAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Flow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/flows/{flowId}/documents": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "uploadDocument",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-DOC-2]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flowId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Document"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listDocuments",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-DOC-3]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flowId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/DocumentList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/documents": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "uploadServiceDocument",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-DOC-2]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Document"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/documents/{documentId}": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "downloadDocument",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-DOC-3]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDocument",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-DOC-3]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getService",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-WAL-1]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Service"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/credentials": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listCredentials",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-WAL-4]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schemaId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "presentation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/CredentialList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/credentials/{credentialId}": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getCredential",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-WAL-4]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "credentialId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/CredentialDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/presentations/made": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listPresentationsMade",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-PRES-2]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "credentialId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schemaId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "peer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/PresentationMadeList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/presentations/made/{presentationId}": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getPresentationMade",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-PRES-2]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "presentationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/PresentationMadeDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/presentations/received": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listPresentationsReceived",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-PRES-4]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "peer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schemaId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/PresentationReceivedList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/presentations/received/{presentationId}": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getPresentationReceived",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-PRES-4]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "presentationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/PresentationReceivedDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/presentations/{presentationId}/evidence": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getPresentationEvidence",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-PRES-5]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "presentationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/PresentationEvidence"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/issued": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listIssuedCredentials",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-ISSUED-2]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "holder",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schemaId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/IssuedCredentialList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/issued/{credentialId}": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getIssuedCredential",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-ISSUED-2]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "credentialId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/IssuedCredentialDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/issued/{credentialId}/revoke": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "revokeIssuedCredential",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-ISSUED-3]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "credentialId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/RevokeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/IssuedCredential"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/sign-in": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getSignInSettings",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-2]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/SignInSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setSignInSettings",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-2]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/SignInSettingsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/SignInSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/service-credential": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getServiceCredentialClaims",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-3]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/ServiceCredentialClaims"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setServiceCredentialClaims",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-3]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/ServiceCredentialClaimsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/ServiceCredentialClaims"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/policy": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getPolicy",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-4]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Policy"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setPolicy",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-4]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/PolicyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Policy"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/offers/{validatorAccreditationId}": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getOnboardingOffer",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-5]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "validatorAccreditationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/OnboardingOffer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setOnboardingOffer",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-5]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "validatorAccreditationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/OnboardingOfferInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/OnboardingOffer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteOnboardingOffer",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-5]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "validatorAccreditationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/entries": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listServiceEntries",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-6]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/ServiceEntryList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addServiceEntry",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-6]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/ServiceEntryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/ServiceEntry"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/entries/{entryId}": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "delete": {
+        "operationId": "removeServiceEntry",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-6]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/notifications": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getNotificationSettings",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-7]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/NotificationSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setNotificationSettings",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-7]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/NotificationSettingsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/NotificationSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/application-keys": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listApplicationKeys",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-8]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/ApplicationKeyList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createApplicationKey",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-8]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/ApplicationKeyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/ApplicationKeyCreated"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/application-keys/{keyId}": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "delete": {
+        "operationId": "deleteApplicationKey",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-8]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/openid4vc": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getOpenid4vcSettings",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-9]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Openid4vcSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setOpenid4vcSettings",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-9]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/Openid4vcSettingsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Openid4vcSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/import": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getImport",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-10]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Import"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "discardImport",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-10]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/import/confirm": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "confirmImport",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-10]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Import"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/keys": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listKeys",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-11]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/KeyList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/keys/{keyId}/end": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "endKey",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-11]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/KeyList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/vs-account": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getVsAccount",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-12]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/VsAccountSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{vsId}/settings/vs-account/next": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "prepareNextVsAccount",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-12]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/VsAccountSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/acts": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listActs",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-REC-1]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/ActList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/events": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listEvents",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-REC-4]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Events"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/installation": {
+      "servers": [
+        {
+          "url": "{tenancy}",
+          "description": "The listener `TENANCY_LISTEN`, internal ([VSA-TEN-CONV-1]).",
+          "variables": {
+            "tenancy": {
+              "default": "http://agent.internal:8081"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getInstallation",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-INST-1]",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Installation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}": {
+      "servers": [
+        {
+          "url": "{tenancy}",
+          "description": "The listener `TENANCY_LISTEN`, internal ([VSA-TEN-CONV-1]).",
+          "variables": {
+            "tenancy": {
+              "default": "http://agent.internal:8081"
+            }
+          }
+        }
+      ],
+      "put": {
+        "operationId": "prepareTenant",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-OPS-2]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/tenancy.schema.json#/$defs/PrepareTenantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Tenant"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getTenant",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-OPS-4]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Tenant"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "discardTenant",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-OPS-8]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants": {
+      "servers": [
+        {
+          "url": "{tenancy}",
+          "description": "The listener `TENANCY_LISTEN`, internal ([VSA-TEN-CONV-1]).",
+          "variables": {
+            "tenancy": {
+              "default": "http://agent.internal:8081"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listTenants",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-OPS-4]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "condition",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "corporationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "host",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/TenantList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/activate": {
+      "servers": [
+        {
+          "url": "{tenancy}",
+          "description": "The listener `TENANCY_LISTEN`, internal ([VSA-TEN-CONV-1]).",
+          "variables": {
+            "tenancy": {
+              "default": "http://agent.internal:8081"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "activateTenant",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-OPS-5]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/tenancy.schema.json#/$defs/ActivateTenantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Tenant"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/export": {
+      "servers": [
+        {
+          "url": "{tenancy}",
+          "description": "The listener `TENANCY_LISTEN`, internal ([VSA-TEN-CONV-1]).",
+          "variables": {
+            "tenancy": {
+              "default": "http://agent.internal:8081"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "exportTenant",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-OPS-6]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/tenancy.schema.json#/$defs/ExportTenantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Tenant"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/close": {
+      "servers": [
+        {
+          "url": "{tenancy}",
+          "description": "The listener `TENANCY_LISTEN`, internal ([VSA-TEN-CONV-1]).",
+          "variables": {
+            "tenancy": {
+              "default": "http://agent.internal:8081"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "closeTenant",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-OPS-7]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Tenant"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/hosts/{host}": {
+      "servers": [
+        {
+          "url": "{tenancy}",
+          "description": "The listener `TENANCY_LISTEN`, internal ([VSA-TEN-CONV-1]).",
+          "variables": {
+            "tenancy": {
+              "default": "http://agent.internal:8081"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getHost",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-OPS-11]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/HostAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/next-identifier": {
+      "servers": [
+        {
+          "url": "{tenancy}",
+          "description": "The listener `TENANCY_LISTEN`, internal ([VSA-TEN-CONV-1]).",
+          "variables": {
+            "tenancy": {
+              "default": "http://agent.internal:8081"
+            }
+          }
+        }
+      ],
+      "put": {
+        "operationId": "prepareNextIdentifier",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-OPS-12]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/tenancy.schema.json#/$defs/PrepareNextIdentifierRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Tenant"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "discardNextIdentifier",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-OPS-13]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/import": {
+      "servers": [
+        {
+          "url": "{tenancy}",
+          "description": "The listener `TENANCY_LISTEN`, internal ([VSA-TEN-CONV-1]).",
+          "variables": {
+            "tenancy": {
+              "default": "http://agent.internal:8081"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "importTenant",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-OPS-14]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/tenancy.schema.json#/$defs/ImportTenantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Tenant"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/former-identifiers/{host}": {
+      "servers": [
+        {
+          "url": "{tenancy}",
+          "description": "The listener `TENANCY_LISTEN`, internal ([VSA-TEN-CONV-1]).",
+          "variables": {
+            "tenancy": {
+              "default": "http://agent.internal:8081"
+            }
+          }
+        }
+      ],
+      "delete": {
+        "operationId": "discardFormerIdentifier",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-OPS-15]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/facts": {
+      "servers": [
+        {
+          "url": "{tenancy}",
+          "description": "The listener `TENANCY_LISTEN`, internal ([VSA-TEN-CONV-1]).",
+          "variables": {
+            "tenancy": {
+              "default": "http://agent.internal:8081"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listFacts",
+        "tags": [
+          "tenant-management"
+        ],
+        "description": "[VSA-TEN-FACTS-2]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Facts"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/tenancy.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/channels": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listChannels",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-CHAN-2]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "peer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invitationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/ChannelList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/channels/{channelId}": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getChannel",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-CHAN-2]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Channel"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteChannel",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-CHAN-4]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "notify",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/channels/{channelId}/terminate": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "terminateChannel",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-CHAN-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Channel"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/invitations": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "createInvitation",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-INV-2]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/CreateInvitationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Invitation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listInvitations",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-INV-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reusable",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "channelId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/InvitationList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/invitations/{invitationId}": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getInvitation",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-INV-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invitationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Invitation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteInvitation",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-INV-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invitationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/channels/{channelId}/referrals": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "referPeer",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-INV-4]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/ReferPeerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/protocols": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listProtocols",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-2]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Protocols"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/basic-messages": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "sendBasicMessage",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/SendBasicMessageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listBasicMessages",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-4]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/BasicMessageList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/receipts": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "sendReceipts",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/SendReceiptsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/reactions": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "sendReactions",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/SendReactionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/user-profile/send": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "sendProfile",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/SendProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/user-profile/request": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "requestProfile",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/RequestProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/media-sharing": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "shareMedia",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/ShareMediaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/calls": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "offerCall",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/OfferCallRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/calls/accept": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "acceptCall",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/AcceptCallRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/calls/reject": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "rejectCall",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/CallThreadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/calls/end": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "endCall",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/CallThreadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/action-menu": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "sendMenu",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/SendMenuRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/question-answer": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "sendQuestion",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/SendQuestionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/mrtd/request-mrz": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "requestMrz",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/RequestMrtdRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/mrtd/request-emrtd": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "requestEmrtdData",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/RequestMrtdRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/didcomm/discover-features": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "queryFeatures",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-MOD-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/QueryFeaturesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/MessageSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/tenants/{tenantId}/anoncreds/credential-definitions": {
+      "servers": [
+        {
+          "url": "{application}",
+          "description": "The listener `APP_LISTEN`, internal ([VSA-APP-CONV-1]).",
+          "variables": {
+            "application": {
+              "default": "http://agent.internal:8082"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listCredentialDefinitions",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-AC-2]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schemaId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/CredentialDefinitionList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCredentialDefinition",
+        "tags": [
+          "application"
+        ],
+        "description": "[VSA-APP-AC-3]",
+        "security": [
+          {
+            "applicationKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/application.schema.json#/$defs/CreateCredentialDefinitionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/CredentialDefinition"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/application.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

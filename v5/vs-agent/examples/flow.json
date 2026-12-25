@@ -1,0 +1,94 @@
+{
+  "flowId": "f_01J8",
+  "vsId": "812",
+  "type": "ISSUANCE",
+  "role": "ISSUER",
+  "peer": {
+    "did": "did:webvh:QmSexampleScid:supplier.example"
+  },
+  "schemaId": "vpr:verana:vna-testnet:cs:17",
+  "schemaIds": [],
+  "accreditationId": null,
+  "validatorAccreditationId": null,
+  "exchangeIds": [],
+  "replaces": null,
+  "parentFlowId": null,
+  "reference": "PO-2026-118",
+  "status": "WAITING_INPUT",
+  "steps": [
+    {
+      "key": "iss.received",
+      "state": "DONE",
+      "startedAt": "2026-12-16T10:00:00Z",
+      "endedAt": "2026-12-16T10:00:00Z"
+    },
+    {
+      "key": "iss.review",
+      "state": "CURRENT",
+      "startedAt": "2026-12-16T10:00:00Z",
+      "endedAt": null
+    },
+    {
+      "key": "iss.offered",
+      "state": "UPCOMING",
+      "startedAt": null,
+      "endedAt": null
+    }
+  ],
+  "step": "iss.review",
+  "channel": "ESTABLISHED",
+  "channelId": "c_01J8",
+  "link": null,
+  "tasks": [
+    {
+      "taskId": "t_01J8",
+      "flowId": "f_01J8",
+      "vsId": "812",
+      "kind": "ISSUANCE_REVIEW",
+      "openedAt": "2026-12-16T10:00:00Z",
+      "deadline": null,
+      "actions": [
+        "request-information",
+        "offer",
+        "refuse"
+      ],
+      "canAct": true,
+      "reason": null,
+      "version": "1",
+      "data": {
+        "holder": {
+          "did": "did:webvh:QmSexampleScid:supplier.example"
+        },
+        "schemaId": "vpr:verana:vna-testnet:cs:17"
+      }
+    }
+  ],
+  "block": null,
+  "startedAt": "2026-12-16T10:00:00Z",
+  "lastEventAt": "2026-12-16T10:00:00Z",
+  "expiresAt": null,
+  "version": "3",
+  "timeline": [
+    {
+      "at": "2026-12-16T10:00:00Z",
+      "kind": "MESSAGE",
+      "direction": "OUT",
+      "name": "issuance-request",
+      "summary": null,
+      "txHash": null,
+      "outcome": "SUCCESS",
+      "actor": {
+        "kind": "ACCOUNT",
+        "id": "verana1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5lzv7xu"
+      }
+    }
+  ],
+  "data": {
+    "claims": null,
+    "documents": [],
+    "presentations": [],
+    "offer": null,
+    "outcome": [],
+    "summaryDocumentId": null
+  }
+}

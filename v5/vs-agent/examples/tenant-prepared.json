@@ -1,0 +1,19 @@
+{
+  "tenantId": "acme",
+  "corporationId": "42",
+  "host": "acme.agents.example",
+  "name": "acme",
+  "condition": "prepared",
+  "did": "did:webvh:QmT7exampleScid:acme.agents.example",
+  "vsAccount": "verana1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5lzv7xu",
+  "nextVsAccount": null,
+  "vsId": null,
+  "providerEntry": null,
+  "failure": null,
+  "exportedAt": null,
+  "importedAt": null,
+  "address": null,
+  "nextIdentifier": null,
+  "formerIdentifiers": [],
+  "schemaHosts": []
+}
