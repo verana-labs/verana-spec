@@ -1,0 +1,26 @@
+{
+  "tenantId": "acme",
+  "corporationId": "42",
+  "host": "agent.acme.example",
+  "name": null,
+  "condition": "active",
+  "did": "did:webvh:QmU8exampleScid:agent.acme.example",
+  "vsAccount": "verana1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5lzv7xu",
+  "nextVsAccount": null,
+  "vsId": "812",
+  "providerEntry": "did:webvh:QmPexampleScid:provider.example#hosting",
+  "failure": null,
+  "exportedAt": null,
+  "importedAt": null,
+  "address": "https://agent.acme.example",
+  "nextIdentifier": null,
+  "formerIdentifiers": [
+    {
+      "did": "did:webvh:QmT7exampleScid:acme.agents.example",
+      "host": "acme.agents.example",
+      "name": "acme",
+      "transitionUntil": "2027-01-15T10:00:00Z"
+    }
+  ],
+  "schemaHosts": []
+}

@@ -60,7 +60,7 @@
     },
     "Problem": {
       "type": "object",
-      "description": "An error, as a problem details object ([VSA-TEN-CONV-3]).",
+      "description": "An error, as a problem details object ([VSA-TEN-CONV-3], [VSP-ERR-1]).",
       "required": [
         "type",
         "status",
@@ -71,12 +71,12 @@
         "type": {
           "type": "string",
           "enum": [
-            "urn:verana:vsa:tenancy:invalid-request",
-            "urn:verana:vsa:tenancy:not-found",
-            "urn:verana:vsa:tenancy:conflict",
-            "urn:verana:vsa:tenancy:full",
-            "urn:verana:vsa:tenancy:internal",
-            "urn:verana:vsa:tenancy:unavailable"
+            "urn:verana:vsa:error:invalid-request",
+            "urn:verana:vsa:error:not-found",
+            "urn:verana:vsa:error:conflict",
+            "urn:verana:vsa:error:full",
+            "urn:verana:vsa:error:internal",
+            "urn:verana:vsa:error:unavailable"
           ]
         },
         "status": {
@@ -139,7 +139,8 @@
           "type": "boolean"
         },
         "healthy": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether the installation can serve each tenant that it holds ([VSA-TEN-INST-2])."
         },
         "openPaths": {
           "type": "array",
@@ -177,6 +178,33 @@
       "required": [
         "did",
         "host",
+        "name"
+      ],
+      "properties": {
+        "did": {
+          "$ref": "#/$defs/Did"
+        },
+        "host": {
+          "$ref": "#/$defs/Host"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Name"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "FormerIdentifier": {
+      "type": "object",
+      "description": "A former identifier that a tenant keeps ([VSA-LIFE-ROT-1], [VSA-TEN-OPS-15]).",
+      "required": [
+        "did",
+        "host",
         "name",
         "transitionUntil"
       ],
@@ -198,15 +226,8 @@
           ]
         },
         "transitionUntil": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/DateTime"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The end of the transition window of an identifier that a rotation replaced; `null` for another next identifier."
+          "$ref": "#/$defs/DateTime",
+          "description": "The end of the transition window of the identifier."
         }
       }
     },
@@ -221,13 +242,16 @@
         "condition",
         "did",
         "vsAccount",
+        "nextVsAccount",
         "vsId",
         "providerEntry",
         "failure",
         "exportedAt",
         "importedAt",
         "address",
-        "nextIdentifier"
+        "nextIdentifier",
+        "formerIdentifiers",
+        "schemaHosts"
       ],
       "properties": {
         "tenantId": {
@@ -271,6 +295,17 @@
               "type": "null"
             }
           ]
+        },
+        "nextVsAccount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Account"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The next VS account ([VSA-OVR-TEN-7])."
         },
         "vsId": {
           "anyOf": [
@@ -335,6 +370,19 @@
               "type": "null"
             }
           ]
+        },
+        "formerIdentifiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormerIdentifier"
+          }
+        },
+        "schemaHosts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Host"
+          },
+          "description": "The hosts that the tenant keeps for the addresses of [VSA-PUB-VT-5]."
         }
       }
     },
@@ -507,7 +555,7 @@
         },
         "type": {
           "type": "string",
-          "description": "One of: tenant.prepared, tenant.failed, tenant.active, tenant.exported, tenant.imported, tenant.closed, tenant.next-identifier, tenant.rotated, tenant.identifier-lost, tenant.identifier-restored, installation.health, installation.accepting. A caller ignores a type it does not know."
+          "description": "One of: tenant.prepared, tenant.failed, tenant.active, tenant.exported, tenant.imported, tenant.closed, tenant.next-identifier, tenant.identifier-discarded, tenant.rotated, tenant.vs-account, tenant.identifier-lost, tenant.identifier-restored, installation.health, installation.accepting. A caller ignores a type it does not know."
         },
         "tenantId": {
           "anyOf": [
@@ -530,7 +578,7 @@
       "description": "The answer of **listFacts** ([VSA-TEN-FACTS-2]).",
       "required": [
         "items",
-        "nextPosition",
+        "position",
         "reset"
       ],
       "properties": {
@@ -540,7 +588,7 @@
             "$ref": "#/$defs/Fact"
           }
         },
-        "nextPosition": {
+        "position": {
           "anyOf": [
             {
               "$ref": "#/$defs/OpaqueId"
@@ -548,7 +596,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The position to give as `after` at the next call ([VSP-EVT-3])."
         },
         "reset": {
           "type": "boolean"

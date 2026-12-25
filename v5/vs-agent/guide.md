@@ -30,7 +30,7 @@ What the agent does not do, in any shape: sign a provider descriptor, hold a del
 4. **Configure.** A member of the Corporation signs in at the address of the tenant and sets the claims of the Service credential. The agent issues the credential to itself, records the issuance with the VS account, publishes it and sends Trigger Resolver. If the Corporation has not accepted the governance framework of the Service schema, the record blocks with `EGF_ACCEPTANCE`; the frontend offers the acceptance; the agent retries when it reads it.
 5. **Run.** Onboardings open from the registry, issuances and presentations from the administration interface, the application or a peer.
 6. **Suspend.** Not the agent's business. The router of the platform shuts every path of the tenant except `openPaths`.
-7. **Export, close.** The provider calls `/export` with an upload URL, then `/close`. Keys and data are destroyed. The VS account stays while another tenant of the Corporation uses it.
+7. **Export, close.** The provider calls `/export` with an upload URL, then `/close`. Keys and data are destroyed. From then on, the identifier does not resolve, and the credentials that the tenant issued cannot be verified ([VSA-TEN-OPS-7]). The VS account stays while another tenant of the Corporation uses it. Otherwise the agent sends its balance to the Corporation and destroys its key ([VSA-OVR-TEN-7]).
 
 ## 3. Example: the descriptor
 
@@ -77,7 +77,8 @@ POST /v5/auth/token
 200 {
   "token": "t9Hs...",
   "expiresAt": "2026-12-16T11:00:00Z",
-  "access": { "corporationId": "42", "member": true, "delegate": null, "vsIds": ["812"], "configure": true }
+  "access": { "account": "verana1q2w3...", "corporationId": "42", "member": true, "delegate": false, "msgTypes": [],
+              "delegation": null, "vsIds": ["812"], "configure": true, "scope": "FULL" }
 }
 ```
 
@@ -102,7 +103,7 @@ POST /v5/tasks/t_01J.../actions
 200 { "flowId": "f_01J...", "status": "WAITING_PEER", "step": "iss.offered", ... }
 ```
 
-When the holder accepts, the agent records the issuance with the VS account (`iss.recording`), then delivers the credential (`iss.delivered`), and the flow is `COMPLETED`. If the budget of the VS account does not cover the fees, the flow is `BLOCKED` with `BUDGET` and `nextCycleAt`; the person raises the spend limit in the frontend, reports nothing, and the agent retries when it reads the change.
+When the holder accepts, the agent records the issuance with the VS account (`iss.recording`), then delivers the credential (`iss.delivered`), and the flow is `COMPLETED`. If the budget of the service entry does not cover the fees, the flow is `BLOCKED` with `BUDGET` and `nextCycleAt`; the person raises the spend limit in the frontend, reports nothing, and the agent retries when it reads the change.
 
 ## 6. Example: a blocked flow
 
@@ -124,7 +125,7 @@ When the holder accepts, the agent records the issuance with the VS account (`is
 | v4 | v5 |
 |---|---|
 | One identifier per installation, `PUBLIC_API_BASE_URL` | One identifier per tenant, on its own host ([VSA-PUB-HOST]): a label under the domain of the installation, or a host of the customer ([VSA-TEN-OPS-10]) |
-| `VERANA_CORPORATION_ID`, an account from a mnemonic, `vs_operator` | A Corporation per tenant read from the registry; a VS account per Corporation created by the agent ([VSA-OVR-TEN]) |
+| `VERANA_CORPORATION_ID`, an account from a mnemonic, `vs_operator` | A Corporation per tenant, named at the preparation or by `CORPORATION_ID`; a VS account per Corporation created by the agent ([VSA-OVR-TEN]) |
 | `ADMIN_API_AUTH_MODE`, `AGENT_MODE` | Sign-in settings per tenant ([VSA-ADM-SET-2]); the policy of a tenant ([VSA-ADM-SET-4]) |
 | Admin API `/v2`, scopes `auth`, `agent`, `didcomm`, `openid4vc`, `anoncreds`, `vt` | Administration interface `/v5` for people and systems ([VSA-ADM]); the application interface under `/v5/tenants/{tenantId}/` ([VSA-APP]), method by method in section 11; the `vt` scope replaced by flows and tasks |
 | Flows keyed by `participantSessionId`; `sendOobLink`, `validateFlow`, `rejectFlow`, `editCredentialClaims` | Flows keyed by `flowId`, with tasks; `validate`, `refuse`, `request-information`, `offer` as actions ([VSA-ADM-TASK-6]) |
@@ -142,7 +143,7 @@ When the holder accepts, the agent records the issuance with the VS account (`is
 | `GET /v5/cell` | `GET /v5/installation` ([VSA-TEN-INST-1]); `components` is `tenants` |
 | `PUT /v5/components/{id}` | `PUT /v5/tenants/{tenantId}` ([VSA-TEN-OPS-2]) |
 | `POST .../activate`, `/export`, `/close`, `DELETE` | The same verbs on `/v5/tenants/{tenantId}` ([VSA-TEN-OPS-5] to -8) |
-| No equivalent | `PUT` and `DELETE /v5/tenants/{tenantId}/next-identifier`, `POST .../import` ([VSA-TEN-OPS-12] to -14) |
+| No equivalent | `PUT` and `DELETE /v5/tenants/{tenantId}/next-identifier`, `POST .../import`, `DELETE .../former-identifiers/{host}` ([VSA-TEN-OPS-12] to -15) |
 | `GET /v5/facts` | `GET /v5/facts` ([VSA-TEN-FACTS]); `component.*` facts are `tenant.*` |
 | Error `cell-full` | `full` |
 | Conditions | The same five, with the same meaning |
@@ -153,7 +154,7 @@ A platform that speaks the runtime contract to its cells adapts the names in its
 
 - **Interfaces first.** A conformance suite tests through an interface. Each behavior of the Verifiable Trust Protocol is observable through a flow, a task, a DID Document or a registry message.
 - **Separate normative text.** The specification carries no example and no rationale. This document carries both, so the specification stays short.
-- **Conventions by reference.** The administration interface reuses the conventions of the hosting provider interface, so one client library serves both and an implementer learns one set of rules.
+- **Conventions by reference.** The administration interface reuses the conventions of the hosting provider interface, so an implementer learns one set of rules. Three things differ for a client: the prefix of the error types, the members that `access` adds ([VSA-ADM-AUTH-5]), and the calls.
 - **The frontend binds to the agent.** The frontend specification states operations without paths. The agent specification gives them names and paths; the frontend adopts them without a change of behavior.
 - **Two interfaces for two kinds of caller.** A remote caller is a person or a system of the owning Corporation. It reaches the flows, the tasks, the documents, the credentials, the records and the settings, through the administration interface. The application that a service was built for also needs the channels, the invitations and the application protocols. These stay on an internal interface, on the network of the agent. One set of operations for the flows and the tasks is behind both interfaces, so a system uses the interface that a person uses.
 
@@ -165,7 +166,7 @@ A platform that speaks the runtime contract to its cells adapts the names in its
 - **Selection by VS account.** A new tenant on a VS account that the installation already holds needs no new subscription. The agent selects by its identifier a tenant whose service entry names none of its VS accounts.
 - **No notice for a date.** The indexer does not report an accreditation that ends, or a transition window that closes. The agent holds each date and compares it with its clock ([VSA-VPR-READ-5]).
 - **No notice for a balance.** No stream reports the balance of an account. A flow blocked with `FUNDS` or `FEES` proceeds at a retry, at most 10 minutes later ([VSA-ADM-BLOCK-2]).
-- **A transaction that the indexer does not know.** The agent sets a timeout height on each transaction. The answer `UNKNOWN` at or above that height means that the transaction is lost, and the agent sends its messages again ([VSA-VPR-TX-4]). Before it sends again an issuance record that carries a digest, it changes the credential, because the first digest is public ([VSA-VPR-TX-9]).
+- **A transaction that the indexer does not know.** The agent sets a timeout height on each transaction. The answer `UNKNOWN` at or above that height, from an indexer with a complete history, means that the transaction is lost, and the agent sends its messages again ([VSA-VPR-TX-4]). Before it sends again an issuance record that carries a digest, it changes the credential, because the first digest is public ([VSA-VPR-TX-9]).
 - **Several messages in one transaction.** The check answers for one message. The agent adds the debits of the messages itself. After a failure, it sends each message alone, so that one message blocks only its own flow ([VSA-VPR-TX-8]).
 - **The node.** The agent reads the account number, the sequence and the gas estimate from the node, because the indexer does not serve them ([VSA-VPR-TX-7]).
 
@@ -247,7 +248,7 @@ Three reasons explain the decisions:
 | `listRevocationRegistries`, `createRevocationRegistry`, `deleteRevocationRegistry` | Removed | None: the agent manages the registries ([VSA-APP-AC-1]) |
 | `revokeCredential` | Removed | `revokeIssuedCredential` ([VSA-ADM-ISSUED-3]) |
 
-Two methods are new. `queryFeatures` replaces the feature queries that the configuration of v4 named. `abandonFlow` ends a flow that the tenant started.
+Three methods are new in these scopes. `queryFeatures` replaces the feature queries that the configuration of v4 named. `abandonFlow` ends a flow that the tenant started. `referPeer` sends to a peer the invitation of another service. The calls of the flows, the tasks, the documents and the records are new for an application too: the application interface serves them under its prefix ([VSA-APP-CONV-4]).
 
 The event `vpr.notification` of v4 is not carried over. An application that needs the transactions of the registry reads them from the indexer.
 
@@ -326,7 +327,7 @@ For an installation with many tenants, the specification lists the access of an 
 - **Many tenants, application in the network of the installation.** The application calls the listener with the key of its tenant. A member of the Corporation creates the key in the settings ([VSA-ADM-SET-8]).
 - **Many tenants, application of a customer outside.** The platform puts a gateway with TLS in front of the application listener, on a host that is not the host of a tenant. The gateway sends `/v5/tenants/{tenantId}/` to the agent. The key authenticates the application to the agent, so the gateway does not need its own accounts.
 
-The webhook goes in the other direction: the agent calls the URL of the application. In an installation with many tenants, the agent refuses a URL that resolves to a private address ([VSA-SEC-6]).
+The webhook goes in the other direction: the agent calls the URL of the application. In an installation with many tenants, the agent refuses a URL that resolves to a private address ([VSA-SEC-6]). An application in the network of such an installation reads the events with `listEvents`, or receives the webhook at a public address.
 
 ## 13. Rotation of the identifier
 
@@ -338,40 +339,65 @@ A Corporation rotates for one of three reasons:
 - **A lost identifier.** The keys or the domain of the identifier are lost. The transition is then 0.
 - **A wrong identifier.** The service was registered with the wrong string.
 
-A change of the keys of a tenant is not a rotation ([VSA-PUB-DID-3]).
+A leaked key is not a reason: a call ends one key of a tenant (13.3).
 
 The identifier contains the host, so each rotation changes the host. Two cases follow: the new host is in the same installation, or it is in another one.
+
+A tenant holds three kinds of identifier ([VSA-LIFE-ROT-1]):
+
+| Kind | What it is | How many |
+|---|---|---|
+| The identifier | The one that the service entry names | One |
+| The next identifier | One that the entry never named. The agent serves its DID Document | At most one |
+| A former identifier | One that the entry named before a rotation, with its transition window | Each one, until a call discards it |
 
 ### 13.1 A rotation in the same installation
 
 The tenant `acme` is on `acme.agents.example`. The customer wants `agent.acme.example`.
 
-1. **Prepare the next identifier.** The provider calls `PUT /v5/tenants/acme/next-identifier` with `{ "host": "agent.acme.example" }`. The agent creates `did:webvh:...:agent.acme.example` and its keys. It serves that host from the rotation.
-2. **Reserve.** A member of the Corporation reads `nextVid` in `getService`. The frontend builds Update Verifiable Service with that string as `reserved_vid`.
-3. **Rotate.** The Corporation votes the rotation, with a transition window, for example 30 days.
-4. **Apply.** The agent reads the rotation within 60 seconds. The tenant moves to `agent.acme.example`, with the address of its administration interface. The agent emits `tenant.rotated`.
-5. **Publish.** The new DID Document presents the same credentials. They carry the former identifier as subject, and they match during the window ([TR-10]).
-6. **Issue again.** The agent issues its Service credential and its VTJSCs again. It asks each issuer for a re-issuance. It offers again each credential that it issued. Each one is a flow, visible in the frontend.
-7. **Tell the peers.** The agent sends `service-state` over the former channels and opens channels from the new identifier.
-8. **During the window.** The former host serves the former DID Document, the status lists and the trusted channel endpoint. Credentials that name the former identifier still verify.
-9. **After the window.** The former host answers `404`. The agent keeps the former identifier as the next identifier, so that the Corporation can rotate back.
-10. **Clean up.** The Corporation releases the reserved identifier on the registry. The provider then calls `DELETE /v5/tenants/acme/next-identifier`.
+1. **Prepare the next identifier.** The provider calls `PUT /v5/tenants/acme/next-identifier` with `{ "host": "agent.acme.example" }`. The agent creates `did:webvh:...:agent.acme.example` and its keys.
+2. **Serve it.** From that call, the agent serves the DID Document of the next identifier on its host, with the credentials of the tenant ([VSA-LIFE-ROT-2]). The edge must route that host before the rotation. The tenant runs no exchange on it.
+3. **Reserve.** A member of the Corporation reads `nextVid` in `getService`. The frontend builds Update Verifiable Service with that string as `reserved_vid`. The message also names the VS account and its configuration, unchanged, until the registry keeps them by omission (Appendix B, needs).
+4. **Rotate.** The Corporation votes the rotation, with a transition window, for example 30 days.
+5. **Resolve.** An indexer reads the DID Document of the new identifier in the block of the rotation. It finds the credentials of the service, so the service stays a Verifiable Service. The credentials carry the former identifier as subject, and they match during the window ([TR-10]).
+6. **Apply.** The agent reads the rotation within 60 seconds. The tenant moves to `agent.acme.example`, with the address of its administration interface. The agent emits `tenant.rotated`.
+7. **Issue again.** The agent issues its Service credential and its VTJSCs again. It asks each issuer for a re-issuance. It offers again each credential that it issued. Each one is a flow, visible in the frontend ([VSA-VTI-ISS-10]).
+8. **Tell the peers.** The agent sends `service-state` over the former channels and opens channels from the new identifier.
+9. **During the window.** The former host serves the former DID Document, the status lists and the trusted channel endpoint. Credentials that name the former identifier still verify.
+10. **After the window.** The former host answers `404`. The tenant keeps the former identifier, so that the Corporation can reserve it and rotate back ([VSA-LIFE-ROT-4]).
+11. **Clean up.** The provider calls `DELETE /v5/tenants/acme/former-identifiers/acme.agents.example`. The agent refuses the call while the window is open, and while the entry reserves that identifier.
 
-A member of the Corporation signs in again after step 4, because a session token is valid at one address only ([VSA-ADM-SCOPE-2]).
+A member of the Corporation signs in again after step 6, because a session token is valid at one address only ([VSA-ADM-SCOPE-2]).
+
+A second rotation does not wait for the end of the window. The provider can prepare a new next identifier while a former identifier is in its window.
+
+An ecosystem keeps the addresses of its schemas. The VTJSCs and the Type Metadata documents stay at their first addresses, on the first host, also after step 11 ([VSA-PUB-VT-5]). The credentials of the other issuers of the ecosystem keep their references. The AnonCreds schemas are the exception: their identifier holds the identifier of the ecosystem, so each issuer issues its AnonCreds credentials again ([VSA-LIFE-ROT-9]).
 
 ### 13.2 A move to another installation
 
-The service leaves provider A for provider B. Provider B creates a new identifier, with new keys.
+The service leaves provider A for provider B. Provider B creates a new identifier, with new keys and a new VS account.
 
-1. **Prepare at B.** Provider B calls `prepareTenant`. The tenant is `prepared`, with a new identifier and a VS account.
-2. **Export at A.** Provider A calls `exportTenant`. The archive holds the records of the tenant, without its keys ([VSA-DATA-3]).
-3. **Import at B.** Provider B calls `POST /v5/tenants/{tenantId}/import` with the URL of the archive. The agent takes the credentials held, the credentials issued and the settings ([VSA-LIFE-ROT-7]).
-4. **Reserve and rotate.** The Corporation reserves the identifier of the tenant at B, rotates the entry to it, and names the VS account of B in the entry.
-5. **Activate at B.** Provider B sees the entry and calls `/activate`. The agent publishes the DID Document with the imported credentials, and issues a Service credential from the imported claims.
-6. **Issue again.** The tenant at B asks each issuer for a re-issuance, and offers again each credential that the tenant at A issued.
-7. **During the window at A.** The tenant at A completes its open exchanges and starts none. Its DID Document stays readable ([VSA-LIFE-ROT-5]).
-8. **After the window at A.** The agent of A refuses the callers and the peers of the tenant, and emits `tenant.identifier-lost`. The customer closes the service at A ([VSP-SVC-9]).
+1. **Prepare at B.** Provider B calls `prepareTenant`. The tenant is `prepared`, with a new identifier and a VS account. The agent of B serves its DID Document ([VSA-LIFE-TEN-2]).
+2. **Reserve.** The Corporation reserves the identifier of the tenant at B on its service entry.
+3. **Rotate and change the account, in one proposal.** The proposal holds two messages: the rotation to the identifier of B, and an update of the entry that names the VS account of B, with its message types and its budget. The registry executes the two together ([VSA-LIFE-ROT-6]).
+4. **Activate at B.** Provider B sees the entry and calls `/activate`.
+5. **Export at A.** Provider A calls `exportTenant` after the rotation. The tenant at A starts nothing from the rotation, so the archive is complete. The agent of A signs the manifest with a key of the tenant ([VSA-DATA-3]).
+6. **Read at B.** Provider B calls `POST /v5/tenants/{tenantId}/import` with the URL of the archive. The agent of B verifies the signature with the DID Document of the former identifier, which A still serves. It stores the archive and applies nothing ([VSA-LIFE-ROT-7]).
+7. **Confirm at B.** A member of the Corporation signs in at B. `getImport` shows the number of credentials to issue again and the settings that the import sets. The member calls `confirmImport` ([VSA-ADM-SET-10]).
+8. **Issue again.** The tenant at B issues its Service credential from the imported claims. It asks each issuer for a re-issuance, and offers again each credential that the tenant at A issued.
+9. **During the window at A.** The tenant at A starts no exchange. It completes the exchanges that need no record: a presentation as holder, an onboarding as applicant, the delivery of a credential that is recorded. The entry names the VS account of B, so each other flow ends `FAILED` at A ([VSA-LIFE-ROT-5]).
+10. **After the window at A.** The agent of A refuses the callers and the peers of the tenant, and emits `tenant.identifier-lost`. The customer closes the service at A ([VSP-SVC-9]).
 
-The import can also follow the activation. The tenant at B then has an empty DID Document between the two calls.
+Between step 3 and step 8, the DID Document of B presents no Service credential, and a resolver does not find a Verifiable Service. A member can set the claims at B after step 4 to make that time short.
 
-A standalone installation does the same steps with two variables: `NEXT_PUBLIC_URL` for 13.1, and `IMPORT_SOURCE` for the arrival of 13.2 ([VSA-LIFE-ROT-8]). The export of a standalone tenant is an open point (Appendix B, Open, point 2).
+For an ecosystem, the addresses of the schemas do not move with the service. The tenant at B issues its VTJSCs at addresses of its host, and each issuer of the ecosystem issues its credentials again within the window ([VSA-LIFE-ROT-9]).
+
+A standalone installation does the same steps with two variables: `IDENTIFIER_ORIGINS` for 13.1, and `IMPORT_SOURCE` for the arrival of 13.2 ([VSA-LIFE-ROT-8]). The export of a standalone tenant is an open point (Appendix B, Open, point 2).
+
+### 13.3 A key and a VS account that end
+
+**A key of the tenant.** An account that may configure calls `endKey` for a key that signs ([VSA-ADM-SET-11]). The agent adds a new key and marks the former one `revoked` in one change of the DID Document. From that change, what the former key signed does not verify. The agent signs again its published credentials, its VTJSCs, its status lists and its Service credential. It offers again each credential that the tenant issued with that key ([VSA-VTI-SIG-5]).
+
+**The VS account.** An account of the registry cannot change its key, so a new key is a new account. An account that may configure calls `prepareNextVsAccount` ([VSA-ADM-SET-12]). The Corporation names the new account in the service entry, with its message types and its budget. The agent signs with the new account when the registry shows it. When no entry names the former account, the agent sends its balance to the Corporation and destroys its key ([VSA-OVR-TEN-7]).
+
+Tenants of one Corporation share a VS account, and they share its next account. Each tenant changes when its own entry names the new account.

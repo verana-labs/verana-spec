@@ -1,0 +1,11 @@
+{
+  "action": "offer",
+  "version": "1",
+  "data": {
+    "claims": {
+      "supplierCode": "S-4471",
+      "tier": "gold"
+    },
+    "validUntil": "2027-12-31T00:00:00Z"
+  }
+}
