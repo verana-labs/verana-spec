@@ -1,0 +1,803 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Verifiable Service Hosting Provider API",
+    "version": "5.0",
+    "description": "Built from the JSON Schemas of the Verifiable Service Hosting Provider v5 Specification, which are normative for shapes; the specification is normative for behaviour. Rule identifiers in square brackets refer to it."
+  },
+  "servers": [
+    {
+      "url": "{base}",
+      "description": "The uri of the serviceEndpoint of an entry of type VerifiableServiceHostingProvider in the DID Document of the provider ([VSP-DISC-1]).",
+      "variables": {
+        "base": {
+          "default": "https://provider.example/hosting"
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The token of a session ([VSP-AUTH-7])."
+      }
+    }
+  },
+  "paths": {
+    "/v5/provider": {
+      "get": {
+        "operationId": "getProvider",
+        "summary": "Read the signed descriptor",
+        "description": "[VSP-DISC-5]",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The descriptor, as a compact JSON Web Signature whose payload is the Descriptor object.",
+            "content": {
+              "application/jose": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/CompactJws"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/catalogue": {
+      "get": {
+        "operationId": "getCatalogue",
+        "summary": "Read the catalogue",
+        "description": "[VSP-CAT-3]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "schemas/api.schema.json#/$defs/OpaqueId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The catalogue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Catalogue"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/catalogue/{id}": {
+      "get": {
+        "operationId": "getCatalogueItem",
+        "summary": "Read an item",
+        "description": "[VSP-CAT-3]",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "schemas/api.schema.json#/$defs/OpaqueId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The item.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Item"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/auth/challenge": {
+      "post": {
+        "operationId": "createChallenge",
+        "summary": "Ask for a challenge",
+        "description": "[VSP-AUTH-8]",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/api.schema.json#/$defs/ChallengeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The challenge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Challenge"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/auth/token": {
+      "post": {
+        "operationId": "createToken",
+        "summary": "Exchange a signature for a token",
+        "description": "[VSP-AUTH-8]",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/api.schema.json#/$defs/TokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The token and the access of the account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Token"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/auth/session": {
+      "get": {
+        "operationId": "getSession",
+        "summary": "Read the session",
+        "description": "[VSP-AUTH-8]",
+        "responses": {
+          "200": {
+            "description": "The session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Session"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSession",
+        "summary": "Sign out",
+        "description": "[VSP-AUTH-8]",
+        "responses": {
+          "204": {
+            "description": "The token is ended."
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/customer": {
+      "get": {
+        "operationId": "getCustomer",
+        "summary": "Read the customer account",
+        "description": "[VSP-CUST-7]",
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Customer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/customer/terms": {
+      "put": {
+        "operationId": "acceptTerms",
+        "summary": "Accept the terms",
+        "description": "[VSP-CUST-7]",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/api.schema.json#/$defs/TermsAcceptance"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Customer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/customer/close": {
+      "post": {
+        "operationId": "closeCustomer",
+        "summary": "Close the customer account",
+        "description": "[VSP-CUST-7]",
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Customer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services": {
+      "post": {
+        "operationId": "prepareService",
+        "summary": "Prepare a service",
+        "description": "[VSP-SVC-2]",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/api.schema.json#/$defs/PrepareRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The id of the service that already exists for this reference.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Prepared"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The id of the service, which is being prepared.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Prepared"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listServices",
+        "summary": "List the services",
+        "description": "[VSP-SVC-2]",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "schemas/api.schema.json#/$defs/OpaqueId"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PREPARING",
+                  "PREPARED",
+                  "ACTIVE",
+                  "SUSPENDED",
+                  "CLOSED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          {
+            "name": "item",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "schemas/api.schema.json#/$defs/OpaqueId"
+            }
+          },
+          {
+            "name": "reference",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "schemas/api.schema.json#/$defs/OpaqueId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The services, most recent first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/ServiceList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{id}": {
+      "get": {
+        "operationId": "getService",
+        "summary": "Read a service",
+        "description": "[VSP-SVC-2]",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "schemas/api.schema.json#/$defs/OpaqueId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The service.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Service"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "changeService",
+        "summary": "Change the item of a service",
+        "description": "[VSP-SVC-2]",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "schemas/api.schema.json#/$defs/OpaqueId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/api.schema.json#/$defs/ChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The service.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Service"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "discardService",
+        "summary": "Discard a service",
+        "description": "[VSP-SVC-2]",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "schemas/api.schema.json#/$defs/OpaqueId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Nothing remains of the service."
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{id}/suspend": {
+      "post": {
+        "operationId": "suspendService",
+        "summary": "Suspend a service",
+        "description": "[VSP-SVC-2], [VSP-SVC-14]",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "schemas/api.schema.json#/$defs/OpaqueId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The service.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Service"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{id}/resume": {
+      "post": {
+        "operationId": "resumeService",
+        "summary": "Resume a service",
+        "description": "[VSP-SVC-2], [VSP-SVC-14]",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "schemas/api.schema.json#/$defs/OpaqueId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The service.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Service"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/services/{id}/close": {
+      "post": {
+        "operationId": "closeService",
+        "summary": "Close a service",
+        "description": "[VSP-SVC-2], [VSP-SVC-8]",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "schemas/api.schema.json#/$defs/OpaqueId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The service.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Service"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v5/events": {
+      "get": {
+        "operationId": "listEvents",
+        "summary": "Read the events",
+        "description": "[VSP-EVT-3]; with `Accept: text/event-stream`, the stream of [VSP-EVT-2]",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "schemas/api.schema.json#/$defs/OpaqueId"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Events"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error ([VSP-ERR-2]).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/api.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
