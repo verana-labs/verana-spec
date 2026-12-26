@@ -1,0 +1,7 @@
+{
+  "type": "urn:verana:vsa:error:conflict",
+  "status": 409,
+  "title": "Conflict",
+  "detail": "The transition window of the identifier is open.",
+  "condition": "active"
+}

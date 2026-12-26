@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "position": "9001",
+      "at": "2026-12-16T10:05:12Z",
+      "vsId": "812",
+      "type": "service.identifier",
+      "target": {
+        "kind": "SERVICE",
+        "id": "812"
+      },
+      "version": null
+    },
+    {
+      "position": "9002",
+      "at": "2026-12-16T10:06:01Z",
+      "vsId": "812",
+      "type": "credential.published",
+      "target": {
+        "kind": "CREDENTIAL",
+        "id": "cr_01J7"
+      },
+      "version": "2"
+    }
+  ],
+  "position": "9002",
+  "reset": false
+}

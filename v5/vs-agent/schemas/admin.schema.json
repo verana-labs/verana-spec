@@ -1,0 +1,4531 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verana.io/schemas/v5/vs-agent/admin.schema.json",
+  "title": "VS Agent v5: objects of the administration interface",
+  "description": "The shape of every object of [VSA-ADM] ([VSA-ADM-CONV-5]). An object that a client sends refuses an unknown field. An object that the agent returns can carry fields that a later minor version adds.",
+  "$defs": {
+    "DateTime": {
+      "type": "string",
+      "description": "A datetime in UTC ([VSA-OVR-DT], [VSP-API-6]).",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "Duration": {
+      "type": "string",
+      "description": "A duration: a decimal number of seconds followed by `s` ([VSP-API-6]).",
+      "pattern": "^[0-9]+(\\.[0-9]{1,9})?s$"
+    },
+    "RegistryId": {
+      "type": "string",
+      "description": "An id of the registry, in decimal digits ([VSP-API-5]).",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "Account": {
+      "type": "string",
+      "description": "An account of the registry, as its address ([VSP-API-5]).",
+      "pattern": "^[a-z0-9]{1,32}1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{38,}$",
+      "maxLength": 128
+    },
+    "Did": {
+      "type": "string",
+      "description": "A decentralized identifier ([VSP-API-5]).",
+      "pattern": "^did:[a-z0-9]+:.+$",
+      "maxLength": 2048
+    },
+    "OpaqueId": {
+      "type": "string",
+      "description": "An opaque id, reference, cursor or position ([VSP-API-5]).",
+      "pattern": "^[A-Za-z0-9._-]{1,128}$"
+    },
+    "HttpsUrl": {
+      "type": "string",
+      "description": "An https address.",
+      "pattern": "^https://[^\\s]+$",
+      "maxLength": 4096
+    },
+    "DigestSri": {
+      "type": "string",
+      "description": "A digest in the Subresource Integrity form.",
+      "pattern": "^sha(256|384|512)-[A-Za-z0-9+/]+={0,2}$",
+      "maxLength": 256
+    },
+    "Base64": {
+      "type": "string",
+      "description": "A value in base64.",
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    },
+    "SchemaId": {
+      "type": "string",
+      "description": "A credential schema, by its identifier ([VSA-CFG-ENV-3]).",
+      "maxLength": 256
+    },
+    "ExchangeId": {
+      "type": "string",
+      "description": "The `exchange_id` of an issuance or of a presentation ([VSA-CHAN-6]).",
+      "maxLength": 128
+    },
+    "Version": {
+      "type": "string",
+      "description": "The version of an object. It changes at every change of the object.",
+      "maxLength": 128
+    },
+    "Container": {
+      "type": "string",
+      "description": "A container of [VSA-VTI-CONT]."
+    },
+    "PemCertificate": {
+      "type": "string",
+      "description": "An X.509 certificate in PEM form ([VSA-PUB-OID-4]).",
+      "pattern": "^-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\\s]+-----END CERTIFICATE-----\\s*$"
+    },
+    "Problem": {
+      "type": "object",
+      "description": "An error, as a problem details object ([VSA-ADM-CONV-4], [VSP-ERR-1]).",
+      "required": [
+        "type",
+        "status",
+        "title",
+        "detail"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "urn:verana:vsa:error:invalid-request",
+            "urn:verana:vsa:error:unauthenticated",
+            "urn:verana:vsa:error:signature-invalid",
+            "urn:verana:vsa:error:not-admitted",
+            "urn:verana:vsa:error:not-allowed",
+            "urn:verana:vsa:error:sign-in-off",
+            "urn:verana:vsa:error:not-found",
+            "urn:verana:vsa:error:state-conflict",
+            "urn:verana:vsa:error:version-conflict",
+            "urn:verana:vsa:error:too-large",
+            "urn:verana:vsa:error:invalid-content",
+            "urn:verana:vsa:error:unsupported-media-type",
+            "urn:verana:vsa:error:rate-limited",
+            "urn:verana:vsa:error:internal",
+            "urn:verana:vsa:error:unavailable"
+          ]
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 599
+        },
+        "title": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "violations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "message"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "A JSON Pointer to the field in the request body."
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "For `invalid-content`."
+        },
+        "state": {
+          "type": "string",
+          "description": "For `state-conflict`: the state of the flow, the task or the setting."
+        },
+        "reason": {
+          "type": "string",
+          "description": "For `not-allowed`: why."
+        }
+      }
+    },
+    "Author": {
+      "type": "object",
+      "description": "The author of an act ([VSA-ADM-REC-1]).",
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ACCOUNT",
+            "PERSON",
+            "APPLICATION",
+            "AGENT"
+          ]
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SignInSummary": {
+      "type": "object",
+      "description": "The ways of signing in of a tenant, in the descriptor.",
+      "required": [
+        "wallet",
+        "identityProvider"
+      ],
+      "properties": {
+        "wallet": {
+          "type": "boolean"
+        },
+        "identityProvider": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "issuer",
+                "audience"
+              ],
+              "properties": {
+                "issuer": {
+                  "$ref": "#/$defs/HttpsUrl"
+                },
+                "audience": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Descriptor": {
+      "type": "object",
+      "description": "The descriptor of an address ([VSA-ADM-DESC-1]).",
+      "required": [
+        "apiVersion",
+        "chainId",
+        "vprId",
+        "audience",
+        "services",
+        "flowTypes",
+        "startable",
+        "taskKinds",
+        "documents",
+        "limits",
+        "eventStream",
+        "containers"
+      ],
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "description": "`5.<minor>`.",
+          "pattern": "^5\\.[0-9]+$"
+        },
+        "chainId": {
+          "type": "string"
+        },
+        "vprId": {
+          "type": "string"
+        },
+        "audience": {
+          "$ref": "#/$defs/HttpsUrl"
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "vsId",
+              "vid",
+              "formerVids",
+              "corporationId",
+              "signIn"
+            ],
+            "properties": {
+              "vsId": {
+                "$ref": "#/$defs/RegistryId"
+              },
+              "vid": {
+                "$ref": "#/$defs/Did"
+              },
+              "formerVids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Did"
+                },
+                "description": "The identifiers within their transition window."
+              },
+              "corporationId": {
+                "$ref": "#/$defs/RegistryId"
+              },
+              "signIn": {
+                "$ref": "#/$defs/SignInSummary"
+              }
+            }
+          },
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "flowTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "ONBOARDING",
+              "ISSUANCE",
+              "PRESENTATION"
+            ]
+          }
+        },
+        "startable": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "ISSUANCE_HOLDER",
+              "ISSUANCE_ISSUER",
+              "PRESENTATION_VERIFIER"
+            ]
+          }
+        },
+        "taskKinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "ONBOARDING_REQUEST",
+              "ONBOARDING_INFORMATION",
+              "ONBOARDING_REVIEW",
+              "ONBOARDING_SIGN_VALIDATION",
+              "ISSUANCE_INFORMATION",
+              "ISSUANCE_OFFER",
+              "ISSUANCE_REVIEW",
+              "PRESENTATION_APPROVAL"
+            ]
+          }
+        },
+        "documents": {
+          "type": "object",
+          "required": [
+            "maxSize",
+            "mediaTypes"
+          ],
+          "properties": {
+            "maxSize": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "mediaTypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "limits": {
+          "type": "object",
+          "required": [
+            "requestsPerMinute"
+          ],
+          "properties": {
+            "requestsPerMinute": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "eventStream": {
+          "type": "boolean"
+        },
+        "containers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Container"
+          }
+        }
+      }
+    },
+    "ChallengeRequest": {
+      "type": "object",
+      "description": "The body of **createChallenge** ([VSA-ADM-AUTH-2]).",
+      "additionalProperties": false,
+      "required": [
+        "account",
+        "corporationId"
+      ],
+      "properties": {
+        "account": {
+          "$ref": "#/$defs/Account"
+        },
+        "corporationId": {
+          "$ref": "#/$defs/RegistryId"
+        }
+      }
+    },
+    "Challenge": {
+      "type": "object",
+      "description": "The answer of **createChallenge**.",
+      "required": [
+        "nonce",
+        "expiresAt",
+        "audience"
+      ],
+      "properties": {
+        "nonce": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "audience": {
+          "$ref": "#/$defs/HttpsUrl"
+        }
+      }
+    },
+    "TokenRequest": {
+      "type": "object",
+      "description": "The body of **createToken** ([VSA-ADM-AUTH-3]).",
+      "additionalProperties": false,
+      "required": [
+        "account",
+        "pubKey",
+        "signature",
+        "nonce"
+      ],
+      "properties": {
+        "account": {
+          "$ref": "#/$defs/Account"
+        },
+        "pubKey": {
+          "$ref": "#/$defs/Base64"
+        },
+        "signature": {
+          "$ref": "#/$defs/Base64"
+        },
+        "nonce": {
+          "$ref": "#/$defs/OpaqueId"
+        }
+      }
+    },
+    "Access": {
+      "type": "object",
+      "description": "What the account of a session is for its Corporation ([VSA-ADM-AUTH-5]). The first five members are those of [VSP-AUTH-8].",
+      "required": [
+        "account",
+        "corporationId",
+        "member",
+        "delegate",
+        "msgTypes",
+        "delegation",
+        "vsIds",
+        "configure",
+        "scope"
+      ],
+      "properties": {
+        "account": {
+          "$ref": "#/$defs/Account"
+        },
+        "corporationId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "member": {
+          "type": "boolean"
+        },
+        "delegate": {
+          "type": "boolean"
+        },
+        "msgTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "delegation": {
+          "anyOf": [
+            {
+              "type": "object",
+              "description": "For a delegate.",
+              "required": [
+                "expiresAt",
+                "acceptanceStatus"
+              ],
+              "properties": {
+                "expiresAt": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/DateTime"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "acceptanceStatus": {
+                  "type": "string",
+                  "enum": [
+                    "CURRENT",
+                    "GRACE"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vsIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RegistryId"
+          }
+        },
+        "configure": {
+          "type": "boolean"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "FULL",
+            "SIGN_IN"
+          ],
+          "description": "`SIGN_IN` while the wallet login is switched off ([VSA-ADM-AUTH-9])."
+        }
+      }
+    },
+    "Token": {
+      "type": "object",
+      "description": "The answer of **createToken**.",
+      "required": [
+        "token",
+        "expiresAt",
+        "access"
+      ],
+      "properties": {
+        "token": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "access": {
+          "$ref": "#/$defs/Access"
+        }
+      }
+    },
+    "Session": {
+      "type": "object",
+      "description": "The answer of **getSession** ([VSA-ADM-AUTH-7]).",
+      "required": [
+        "expiresAt",
+        "access"
+      ],
+      "properties": {
+        "expiresAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "access": {
+          "$ref": "#/$defs/Access"
+        }
+      }
+    },
+    "Peer": {
+      "description": "The peer of a flow ([VSA-ADM-FLOW-1]).",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "did"
+          ],
+          "properties": {
+            "did": {
+              "$ref": "#/$defs/Did"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "credential"
+          ],
+          "properties": {
+            "kind": {
+              "const": "USER_AGENT"
+            },
+            "credential": {
+              "type": "object",
+              "description": "The summary of its User Agent credential."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "WALLET"
+            }
+          }
+        }
+      ]
+    },
+    "Step": {
+      "type": "object",
+      "description": "A step of a flow ([VSA-ADM-FLOW-3]).",
+      "required": [
+        "key",
+        "state",
+        "startedAt",
+        "endedAt"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "enum": [
+            "op.started",
+            "op.request",
+            "op.validating",
+            "op.information",
+            "op.result",
+            "op.offer",
+            "op.received",
+            "op.review",
+            "op.validation",
+            "iss.request",
+            "iss.information",
+            "iss.offer",
+            "iss.recorded",
+            "iss.received",
+            "iss.published",
+            "iss.review",
+            "iss.offered",
+            "iss.recording",
+            "iss.delivered",
+            "pres.received",
+            "pres.approval",
+            "pres.answered",
+            "pres.recorded",
+            "pres.presented",
+            "pres.requested",
+            "pres.answer",
+            "pres.recording"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "DONE",
+            "CURRENT",
+            "UPCOMING",
+            "SKIPPED",
+            "FAILED"
+          ]
+        },
+        "startedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "endedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Link": {
+      "type": "object",
+      "description": "What a peer opens to join a flow started without a peer ([VSA-APP-FLOW-1]).",
+      "required": [
+        "kind",
+        "invitationId",
+        "url",
+        "expiresAt"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "INVITATION",
+            "OPENID4VCI",
+            "OPENID4VP"
+          ]
+        },
+        "invitationId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "url": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/DateTime"
+        }
+      }
+    },
+    "Block": {
+      "type": "object",
+      "description": "Why a flow is blocked ([VSA-ADM-BLOCK-1]).",
+      "required": [
+        "reason",
+        "detail",
+        "retries",
+        "nextRetryAt",
+        "data"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "NGF_ACCEPTANCE",
+            "EGF_ACCEPTANCE",
+            "BARRED",
+            "NO_ACCREDITATION",
+            "VS_ACCOUNT",
+            "BUDGET",
+            "FEES",
+            "FUNDS",
+            "EXCHANGE_RATE",
+            "IDENTIFIER",
+            "VTJSC",
+            "UNAVAILABLE",
+            "TRANSACTION"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        },
+        "retries": {
+          "type": "boolean"
+        },
+        "nextRetryAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data": {
+          "type": "object",
+          "description": "The members that [VSA-ADM-BLOCK-1] names for the reason."
+        }
+      }
+    },
+    "TimelineItem": {
+      "type": "object",
+      "description": "A message or a transaction of a flow.",
+      "required": [
+        "at",
+        "kind",
+        "direction",
+        "name",
+        "summary",
+        "txHash",
+        "outcome",
+        "actor"
+      ],
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "MESSAGE",
+            "TRANSACTION"
+          ]
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "IN",
+            "OUT"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "txHash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "SUCCESS",
+                "FAILED"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Author"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Offer": {
+      "type": "object",
+      "description": "An offer ([VSA-ADM-FLOW-8], [VSA-ADM-TASK-6]).",
+      "additionalProperties": false,
+      "required": [
+        "claims"
+      ],
+      "properties": {
+        "claims": {
+          "type": "object",
+          "description": "Claims, as the JSON Schema of the credential schema defines them ([VSA-ADM-TASK-3])."
+        },
+        "validUntil": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "comment": {
+          "type": "string"
+        },
+        "summaryDocumentId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "replaces": {
+          "$ref": "#/$defs/ExchangeId"
+        }
+      }
+    },
+    "OutcomeItem": {
+      "type": "object",
+      "description": "One item of the outcome of a presentation request ([VSA-ADM-FLOW-15]).",
+      "required": [
+        "schemaId",
+        "result"
+      ],
+      "properties": {
+        "schemaId": {
+          "$ref": "#/$defs/SchemaId"
+        },
+        "exchangeId": {
+          "$ref": "#/$defs/ExchangeId"
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "PRESENTED",
+            "INVALID",
+            "NO_LONGER_AVAILABLE",
+            "NO_ANSWER"
+          ]
+        },
+        "disclosed": {
+          "type": "object",
+          "description": "The claims disclosed, for `PRESENTED`."
+        }
+      }
+    },
+    "FlowData": {
+      "type": "object",
+      "description": "What was exchanged in a flow, as the role may see it ([VSA-ADM-FLOW-1]).",
+      "required": [
+        "claims",
+        "documents",
+        "presentations",
+        "offer",
+        "outcome",
+        "summaryDocumentId"
+      ],
+      "properties": {
+        "claims": {
+          "anyOf": [
+            {
+              "type": "object",
+              "description": "Claims, as the JSON Schema of the credential schema defines them ([VSA-ADM-TASK-3])."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Document"
+          }
+        },
+        "presentations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "schemaId",
+              "issuer",
+              "claims"
+            ],
+            "properties": {
+              "schemaId": {
+                "$ref": "#/$defs/SchemaId"
+              },
+              "issuer": {
+                "$ref": "#/$defs/Did"
+              },
+              "claims": {
+                "type": "object",
+                "description": "Claims, as the JSON Schema of the credential schema defines them ([VSA-ADM-TASK-3])."
+              }
+            }
+          }
+        },
+        "offer": {
+          "anyOf": [
+            {
+              "type": "object",
+              "description": "The offer, with the members of [VSA-ADM-TASK-6]."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcome": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OutcomeItem"
+          }
+        },
+        "summaryDocumentId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "TaskSummary": {
+      "type": "object",
+      "description": "A task, as an item of a list ([VSA-ADM-TASK-1], [VSA-ADM-TASK-4]).",
+      "required": [
+        "taskId",
+        "flowId",
+        "vsId",
+        "kind",
+        "openedAt",
+        "deadline",
+        "actions",
+        "canAct",
+        "reason",
+        "version"
+      ],
+      "properties": {
+        "taskId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "flowId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ONBOARDING_REQUEST",
+            "ONBOARDING_INFORMATION",
+            "ONBOARDING_REVIEW",
+            "ONBOARDING_SIGN_VALIDATION",
+            "ISSUANCE_INFORMATION",
+            "ISSUANCE_OFFER",
+            "ISSUANCE_REVIEW",
+            "PRESENTATION_APPROVAL"
+          ]
+        },
+        "openedAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "send",
+              "withdraw",
+              "abandon",
+              "request-information",
+              "validate",
+              "refuse",
+              "report-transaction",
+              "accept",
+              "decline",
+              "offer",
+              "approve"
+            ]
+          },
+          "description": "The actions that the task accepts now ([VSA-ADM-TASK-6])."
+        },
+        "canAct": {
+          "type": "boolean"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "MESSAGE_TYPE",
+                "PERSON"
+              ],
+              "description": "Why the caller cannot act, when `canAct` is false ([VSA-ADM-TASK-1])."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        }
+      }
+    },
+    "Task": {
+      "description": "A task ([VSA-ADM-TASK-1]).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/TaskSummary"
+        },
+        {
+          "type": "object",
+          "required": [
+            "data"
+          ],
+          "properties": {
+            "data": {
+              "type": "object",
+              "description": "What a person needs to decide, as [VSA-ADM-TASK-2] states for the kind."
+            }
+          }
+        }
+      ]
+    },
+    "FlowSummary": {
+      "type": "object",
+      "description": "A flow, as an item of a list ([VSA-ADM-FLOW-4]).",
+      "required": [
+        "flowId",
+        "vsId",
+        "type",
+        "role",
+        "peer",
+        "schemaId",
+        "schemaIds",
+        "accreditationId",
+        "validatorAccreditationId",
+        "exchangeIds",
+        "replaces",
+        "parentFlowId",
+        "reference",
+        "status",
+        "steps",
+        "step",
+        "channel",
+        "channelId",
+        "link",
+        "tasks",
+        "block",
+        "startedAt",
+        "lastEventAt",
+        "expiresAt",
+        "version"
+      ],
+      "properties": {
+        "flowId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "ONBOARDING",
+            "ISSUANCE",
+            "PRESENTATION"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "APPLICANT",
+            "VALIDATOR",
+            "HOLDER",
+            "ISSUER",
+            "VERIFIER"
+          ]
+        },
+        "peer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Peer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "schemaId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SchemaId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "schemaIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SchemaId"
+          }
+        },
+        "accreditationId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RegistryId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "validatorAccreditationId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RegistryId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exchangeIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExchangeId"
+          }
+        },
+        "replaces": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExchangeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parentFlowId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "RUNNING",
+            "WAITING_PEER",
+            "WAITING_CHAIN",
+            "WAITING_INPUT",
+            "BLOCKED",
+            "COMPLETED",
+            "REFUSED",
+            "DECLINED",
+            "WITHDRAWN",
+            "FAILED"
+          ],
+          "description": "The status ([VSA-ADM-FLOW-2])."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          }
+        },
+        "step": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "op.started",
+                "op.request",
+                "op.validating",
+                "op.information",
+                "op.result",
+                "op.offer",
+                "op.received",
+                "op.review",
+                "op.validation",
+                "iss.request",
+                "iss.information",
+                "iss.offer",
+                "iss.recorded",
+                "iss.received",
+                "iss.published",
+                "iss.review",
+                "iss.offered",
+                "iss.recording",
+                "iss.delivered",
+                "pres.received",
+                "pres.approval",
+                "pres.answered",
+                "pres.recorded",
+                "pres.presented",
+                "pres.requested",
+                "pres.answer",
+                "pres.recording"
+              ],
+              "description": "The key of the current step."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "channel": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "ESTABLISHED",
+                "NOT_CONNECTED",
+                "TERMINATED"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "channelId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "link": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Link"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TaskSummary"
+          },
+          "description": "The open tasks of the flow. In **getFlow**, each one carries `data`."
+        },
+        "block": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Block"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "startedAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "lastEventAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "expiresAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        }
+      }
+    },
+    "Flow": {
+      "description": "A flow in full ([VSA-ADM-FLOW-1], [VSA-ADM-FLOW-6]).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/FlowSummary"
+        },
+        {
+          "type": "object",
+          "required": [
+            "tasks",
+            "timeline",
+            "data"
+          ],
+          "properties": {
+            "tasks": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Task"
+              }
+            },
+            "timeline": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TimelineItem"
+              }
+            },
+            "data": {
+              "$ref": "#/$defs/FlowData"
+            }
+          }
+        }
+      ]
+    },
+    "FlowList": {
+      "type": "object",
+      "description": "The answer of **listFlows**.",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FlowSummary"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "FlowCount": {
+      "type": "object",
+      "description": "The answer of **countFlows** ([VSA-ADM-FLOW-5]).",
+      "required": [
+        "total",
+        "byStatus"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "byStatus": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "RUNNING",
+              "WAITING_PEER",
+              "WAITING_CHAIN",
+              "WAITING_INPUT",
+              "BLOCKED",
+              "COMPLETED",
+              "REFUSED",
+              "DECLINED",
+              "WITHDRAWN",
+              "FAILED"
+            ]
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "RequestCredentialRequest": {
+      "type": "object",
+      "description": "The body of **requestCredential** ([VSA-ADM-FLOW-7]).",
+      "additionalProperties": false,
+      "required": [
+        "vsId",
+        "issuer",
+        "schemaId"
+      ],
+      "properties": {
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "issuer": {
+          "$ref": "#/$defs/Did"
+        },
+        "schemaId": {
+          "$ref": "#/$defs/SchemaId"
+        },
+        "claims": {
+          "type": "object",
+          "description": "Claims, as the JSON Schema of the credential schema defines them ([VSA-ADM-TASK-3])."
+        },
+        "documentIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OpaqueId"
+          }
+        },
+        "credentialIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OpaqueId"
+          }
+        },
+        "replaces": {
+          "$ref": "#/$defs/ExchangeId"
+        },
+        "reference": {
+          "$ref": "#/$defs/OpaqueId"
+        }
+      }
+    },
+    "OfferCredentialRequest": {
+      "type": "object",
+      "description": "The body of **offerCredential** ([VSA-ADM-FLOW-8]).",
+      "additionalProperties": false,
+      "required": [
+        "vsId",
+        "peer",
+        "schemaId"
+      ],
+      "properties": {
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "peer": {
+          "$ref": "#/$defs/Did"
+        },
+        "schemaId": {
+          "$ref": "#/$defs/SchemaId"
+        },
+        "reference": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "offer": {
+          "$ref": "#/$defs/Offer"
+        }
+      }
+    },
+    "RequestPresentationRequest": {
+      "type": "object",
+      "description": "The body of **requestPresentation** ([VSA-ADM-FLOW-9]).",
+      "additionalProperties": false,
+      "required": [
+        "vsId",
+        "peer",
+        "requests"
+      ],
+      "properties": {
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "peer": {
+          "$ref": "#/$defs/Did"
+        },
+        "requests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schemaId",
+              "anchored"
+            ],
+            "properties": {
+              "schemaId": {
+                "$ref": "#/$defs/SchemaId"
+              },
+              "anchored": {
+                "type": "boolean"
+              },
+              "claims": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "reference": {
+          "$ref": "#/$defs/OpaqueId"
+        }
+      }
+    },
+    "ReportTransactionRequest": {
+      "type": "object",
+      "description": "The body of **reportTransaction** ([VSA-ADM-FLOW-11]).",
+      "additionalProperties": false,
+      "required": [
+        "txHash"
+      ],
+      "properties": {
+        "txHash": {
+          "type": "string"
+        }
+      }
+    },
+    "TaskList": {
+      "type": "object",
+      "description": "The answer of **listTasks**.",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TaskSummary"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "TaskCount": {
+      "type": "object",
+      "description": "The answer of **countTasks** ([VSA-ADM-TASK-4]).",
+      "required": [
+        "total",
+        "actionable"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actionable": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "TaskAction": {
+      "type": "object",
+      "description": "The body of **submitTask** ([VSA-ADM-TASK-6]). The schema does not see the kind of the task: the agent applies the table of [VSA-ADM-TASK-6] for the kind, which decides the actions that the task accepts and the members that an action requires.",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "version"
+      ],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "send",
+            "withdraw",
+            "abandon",
+            "request-information",
+            "validate",
+            "refuse",
+            "report-transaction",
+            "accept",
+            "decline",
+            "offer",
+            "approve"
+          ]
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "data": {
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "send"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "claims": {
+                    "type": "object",
+                    "description": "Claims, as the JSON Schema of the credential schema defines them ([VSA-ADM-TASK-3])."
+                  },
+                  "documentIds": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/OpaqueId"
+                    }
+                  },
+                  "credentialIds": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/OpaqueId"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "request-information"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "The data of the action `request-information`.",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "schemaIds": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/SchemaId"
+                    }
+                  },
+                  "url": {
+                    "$ref": "#/$defs/HttpsUrl"
+                  },
+                  "urlExpiresAt": {
+                    "$ref": "#/$defs/DateTime"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "validate"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "validationFees",
+                  "issuanceFees",
+                  "verificationFees",
+                  "issuanceFeeDiscount",
+                  "verificationFeeDiscount"
+                ],
+                "properties": {
+                  "validationFees": {},
+                  "issuanceFees": {},
+                  "verificationFees": {},
+                  "issuanceFeeDiscount": {},
+                  "verificationFeeDiscount": {},
+                  "effectiveUntil": {
+                    "$ref": "#/$defs/DateTime"
+                  },
+                  "summaryDocumentId": {
+                    "$ref": "#/$defs/OpaqueId"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "report-transaction"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "txHash"
+                ],
+                "properties": {
+                  "txHash": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "offer"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/Offer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "approve"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "selection"
+                ],
+                "properties": {
+                  "selection": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "schemaId",
+                        "credentialIds"
+                      ],
+                      "properties": {
+                        "schemaId": {
+                          "$ref": "#/$defs/SchemaId"
+                        },
+                        "credentialIds": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/OpaqueId"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "refuse"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "`reason` is required for an `ISSUANCE_REVIEW` task, and belongs to that kind only.",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "invalid-schema",
+                      "invalid-claims",
+                      "silent"
+                    ]
+                  },
+                  "comment": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Document": {
+      "type": "object",
+      "description": "A document ([VSA-ADM-DOC-1]).",
+      "required": [
+        "documentId",
+        "flowId",
+        "name",
+        "mediaType",
+        "size",
+        "digestSri",
+        "direction",
+        "round",
+        "createdAt"
+      ],
+      "properties": {
+        "documentId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "flowId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "mediaType": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "digestSri": {
+          "$ref": "#/$defs/DigestSri"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "OUT",
+            "IN"
+          ]
+        },
+        "round": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/DateTime"
+        }
+      }
+    },
+    "DocumentList": {
+      "type": "object",
+      "description": "The answer of **listDocuments**.",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Document"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Service": {
+      "type": "object",
+      "description": "The answer of **getService** ([VSA-ADM-WAL-1]).",
+      "required": [
+        "vsId",
+        "vid",
+        "nextVid",
+        "corporationId",
+        "condition",
+        "serviceCredential",
+        "identityCredential",
+        "published",
+        "resolver",
+        "counts"
+      ],
+      "properties": {
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "vid": {
+          "$ref": "#/$defs/Did"
+        },
+        "nextVid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Did"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The next identifier of the tenant ([VSA-LIFE-ROT-1])."
+        },
+        "corporationId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "condition": {
+          "type": "string",
+          "enum": [
+            "preparing",
+            "prepared",
+            "active",
+            "closed",
+            "failed"
+          ]
+        },
+        "serviceCredential": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "exchangeId",
+                "issuer",
+                "issuedAt",
+                "validUntil"
+              ],
+              "properties": {
+                "exchangeId": {
+                  "$ref": "#/$defs/ExchangeId"
+                },
+                "issuer": {
+                  "$ref": "#/$defs/Did"
+                },
+                "issuedAt": {
+                  "$ref": "#/$defs/DateTime"
+                },
+                "validUntil": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/DateTime"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "blocked"
+              ],
+              "properties": {
+                "blocked": {
+                  "type": "string",
+                  "enum": [
+                    "CLAIMS",
+                    "NGF_ACCEPTANCE",
+                    "EGF_ACCEPTANCE",
+                    "BARRED",
+                    "NO_ACCREDITATION",
+                    "VS_ACCOUNT",
+                    "BUDGET",
+                    "FEES",
+                    "FUNDS",
+                    "EXCHANGE_RATE",
+                    "IDENTIFIER",
+                    "VTJSC",
+                    "UNAVAILABLE",
+                    "TRANSACTION"
+                  ],
+                  "description": "`CLAIMS` while the claims are not set, or a reason of [VSA-ADM-BLOCK-1]."
+                }
+              }
+            }
+          ]
+        },
+        "identityCredential": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "credentialId",
+                "schemaId",
+                "validUntil",
+                "replacementHeld"
+              ],
+              "properties": {
+                "credentialId": {
+                  "$ref": "#/$defs/OpaqueId"
+                },
+                "schemaId": {
+                  "$ref": "#/$defs/SchemaId"
+                },
+                "validUntil": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/DateTime"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "replacementHeld": {
+                  "type": "boolean"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "A `LinkedVerifiablePresentation` entry of the DID Document."
+          }
+        },
+        "resolver": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Block"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why the agent cannot send a Trigger Resolver ([VSA-VPR-TX-10])."
+        },
+        "counts": {
+          "type": "object",
+          "required": [
+            "credentials",
+            "openTasks",
+            "blockedFlows"
+          ],
+          "properties": {
+            "credentials": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "openTasks": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "blockedFlows": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "Credential": {
+      "type": "object",
+      "description": "A credential that the tenant holds ([VSA-ADM-WAL-2]).",
+      "required": [
+        "credentialId",
+        "vsId",
+        "schemaId",
+        "ecosystemDid",
+        "issuer",
+        "container",
+        "summary",
+        "validFrom",
+        "validUntil",
+        "state",
+        "presentation",
+        "exchangeId",
+        "receivedAt",
+        "replaces",
+        "replacedBy"
+      ],
+      "properties": {
+        "credentialId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "schemaId": {
+          "$ref": "#/$defs/SchemaId"
+        },
+        "ecosystemDid": {
+          "$ref": "#/$defs/Did"
+        },
+        "issuer": {
+          "$ref": "#/$defs/Did"
+        },
+        "container": {
+          "$ref": "#/$defs/Container"
+        },
+        "summary": {
+          "type": "object",
+          "description": "The claims that the agent selects for a list."
+        },
+        "validFrom": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "validUntil": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "NOT_YET_VALID",
+            "VALID",
+            "EXPIRED",
+            "REVOKED",
+            "ISSUER_NOT_RESOLVED"
+          ],
+          "description": "Read at the time of the call ([VSA-ADM-WAL-3])."
+        },
+        "presentation": {
+          "type": "string",
+          "enum": [
+            "PUBLISHED",
+            "ON_REQUEST",
+            "ON_APPROVAL",
+            "PENDING_REPLACEMENT",
+            "PENDING_VALIDITY"
+          ]
+        },
+        "exchangeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExchangeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "receivedAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "replaces": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExchangeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "replacedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExchangeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "CredentialDetail": {
+      "description": "The answer of **getCredential** ([VSA-ADM-WAL-4]).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Credential"
+        },
+        {
+          "type": "object",
+          "required": [
+            "claims",
+            "issuance",
+            "requesters",
+            "presentedCount"
+          ],
+          "properties": {
+            "claims": {
+              "type": "object",
+              "description": "Claims, as the JSON Schema of the credential schema defines them ([VSA-ADM-TASK-3])."
+            },
+            "issuance": {
+              "type": "object",
+              "required": [
+                "exchangeId",
+                "recordedAt",
+                "digest"
+              ],
+              "properties": {
+                "exchangeId": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/ExchangeId"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "recordedAt": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/DateTime"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "digest": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "requesters": {
+              "type": "object",
+              "description": "Who may request the credential under its schema: the presentation mode and the holders of accreditations."
+            },
+            "presentedCount": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Over the `period` of the query."
+            }
+          }
+        }
+      ]
+    },
+    "CredentialList": {
+      "type": "object",
+      "description": "The answer of **listCredentials**.",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Credential"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PresentationMade": {
+      "type": "object",
+      "description": "A presentation request that the tenant received ([VSA-ADM-PRES-1]).",
+      "required": [
+        "presentationId",
+        "vsId",
+        "at",
+        "verifier",
+        "flowId",
+        "items"
+      ],
+      "properties": {
+        "presentationId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "at": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "verifier": {
+          "type": "object",
+          "description": "The verifier, with its identity as resolved then.",
+          "required": [
+            "did",
+            "identity"
+          ],
+          "properties": {
+            "did": {
+              "$ref": "#/$defs/Did"
+            },
+            "identity": {
+              "description": "The names that trust resolution gave, with its `trusted` value ([VSA-VPR-READ-4]). The specification gives no closed form for it."
+            }
+          }
+        },
+        "flowId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PresentationMadeItem"
+          },
+          "description": "One item per schema requested."
+        }
+      }
+    },
+    "PresentationMadeItem": {
+      "type": "object",
+      "description": "What a tenant answered for one schema of a request ([VSA-ADM-PRES-1]).",
+      "required": [
+        "schemaId",
+        "outcome",
+        "credentialIds",
+        "recorded"
+      ],
+      "properties": {
+        "schemaId": {
+          "$ref": "#/$defs/SchemaId"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "PRESENTED",
+            "DECLINED",
+            "NOT_AUTHORIZED",
+            "NOTHING_TO_PRESENT"
+          ]
+        },
+        "credentialIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OpaqueId"
+          }
+        },
+        "recorded": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PresentationMadeDetail": {
+      "type": "object",
+      "description": "The answer of **getPresentationMade** ([VSA-ADM-PRES-2]).",
+      "required": [
+        "presentationId",
+        "vsId",
+        "at",
+        "verifier",
+        "flowId",
+        "items",
+        "purpose"
+      ],
+      "properties": {
+        "presentationId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "at": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "verifier": {
+          "type": "object",
+          "description": "The verifier, with its identity as resolved then.",
+          "required": [
+            "did",
+            "identity"
+          ],
+          "properties": {
+            "did": {
+              "$ref": "#/$defs/Did"
+            },
+            "identity": {
+              "description": "The names that trust resolution gave, with its `trusted` value ([VSA-VPR-READ-4]). The specification gives no closed form for it."
+            }
+          }
+        },
+        "flowId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/PresentationMadeItem"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "disclosed"
+                ],
+                "properties": {
+                  "disclosed": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "The claims disclosed."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "purpose": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PresentationMadeList": {
+      "type": "object",
+      "description": "The answer of **listPresentationsMade**.",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PresentationMade"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PresentationReceived": {
+      "type": "object",
+      "description": "One item of the outcome of a request that the tenant sent ([VSA-ADM-PRES-3]).",
+      "required": [
+        "presentationId",
+        "vsId",
+        "at",
+        "holder",
+        "schemaId",
+        "exchangeId",
+        "outcome",
+        "state",
+        "since",
+        "flowId"
+      ],
+      "properties": {
+        "presentationId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "at": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "holder": {
+          "type": "object",
+          "description": "The holder.",
+          "required": [
+            "did",
+            "identity"
+          ],
+          "properties": {
+            "did": {
+              "$ref": "#/$defs/Did"
+            },
+            "identity": {
+              "description": "The names that trust resolution gave, with its `trusted` value ([VSA-VPR-READ-4]). The specification gives no closed form for it."
+            }
+          }
+        },
+        "schemaId": {
+          "$ref": "#/$defs/SchemaId"
+        },
+        "exchangeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExchangeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "PRESENTED",
+            "INVALID",
+            "NO_LONGER_AVAILABLE",
+            "NO_ANSWER"
+          ]
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "NOT_YET_VALID",
+                "VALID",
+                "EXPIRED",
+                "REVOKED",
+                "ISSUER_NOT_RESOLVED"
+              ],
+              "description": "The state of the credential received, as read at the call ([VSA-ADM-WAL-3])."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "since": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flowId": {
+          "$ref": "#/$defs/OpaqueId"
+        }
+      }
+    },
+    "PresentationReceivedDetail": {
+      "description": "The answer of **getPresentationReceived** ([VSA-ADM-PRES-4]). An entry whose `outcome` is `INVALID` carries no `claims`.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/PresentationReceived"
+        },
+        {
+          "type": "object",
+          "required": [
+            "checks"
+          ],
+          "properties": {
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "check",
+                  "result",
+                  "at"
+                ],
+                "properties": {
+                  "check": {
+                    "type": "string",
+                    "enum": [
+                      "SIGNATURE",
+                      "ISSUER_AUTHORIZED_AT_ISSUANCE",
+                      "ISSUER_VERIFIED",
+                      "NOT_REVOKED",
+                      "WITHIN_VALIDITY",
+                      "HOLDER_BINDING",
+                      "ANCHORED",
+                      "VTJSC",
+                      "SCHEMA_CONFORMANCE",
+                      "HOLDER_ENTRY"
+                    ]
+                  },
+                  "result": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "$ref": "#/$defs/DateTime"
+                  }
+                }
+              }
+            },
+            "claims": {
+              "type": "object",
+              "description": "Claims, as the JSON Schema of the credential schema defines them ([VSA-ADM-TASK-3])."
+            }
+          }
+        }
+      ]
+    },
+    "PresentationReceivedList": {
+      "type": "object",
+      "description": "The answer of **listPresentationsReceived**.",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PresentationReceived"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PresentationEvidence": {
+      "type": "object",
+      "description": "The answer of **getPresentationEvidence** ([VSA-ADM-PRES-5]).",
+      "required": [
+        "presentation",
+        "exchangeId",
+        "txHash",
+        "digest"
+      ],
+      "properties": {
+        "presentation": {
+          "description": "The presentation, as signed."
+        },
+        "exchangeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExchangeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "txHash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "IssuedCredential": {
+      "type": "object",
+      "description": "A credential that the tenant issued ([VSA-ADM-ISSUED-1]).",
+      "required": [
+        "credentialId",
+        "vsId",
+        "holder",
+        "schemaId",
+        "exchangeId",
+        "container",
+        "validFrom",
+        "validUntil",
+        "state",
+        "revokedAt",
+        "replaces",
+        "replacedBy",
+        "flowId",
+        "revocation"
+      ],
+      "properties": {
+        "credentialId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "holder": {
+          "type": "object",
+          "required": [
+            "did"
+          ],
+          "properties": {
+            "did": {
+              "$ref": "#/$defs/Did"
+            }
+          }
+        },
+        "schemaId": {
+          "$ref": "#/$defs/SchemaId"
+        },
+        "exchangeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExchangeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "container": {
+          "$ref": "#/$defs/Container"
+        },
+        "validFrom": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "validUntil": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "VALID",
+            "EXPIRED",
+            "REVOKED"
+          ]
+        },
+        "revokedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "replaces": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExchangeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "replacedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExchangeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flowId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revocation": {
+          "anyOf": [
+            {
+              "type": "object",
+              "description": "A revocation that waits for its transaction ([VSA-VPR-TX-10]).",
+              "required": [
+                "requestedAt",
+                "block"
+              ],
+              "properties": {
+                "requestedAt": {
+                  "$ref": "#/$defs/DateTime"
+                },
+                "block": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Block"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "IssuedCredentialDetail": {
+      "description": "The answer of **getIssuedCredential** ([VSA-ADM-ISSUED-2]).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/IssuedCredential"
+        },
+        {
+          "type": "object",
+          "required": [
+            "claims"
+          ],
+          "properties": {
+            "claims": {
+              "type": "object",
+              "description": "Claims, as the JSON Schema of the credential schema defines them ([VSA-ADM-TASK-3])."
+            }
+          }
+        }
+      ]
+    },
+    "IssuedCredentialList": {
+      "type": "object",
+      "description": "The answer of **listIssuedCredentials**.",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IssuedCredential"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "RevokeRequest": {
+      "type": "object",
+      "description": "The body of **revokeIssuedCredential** ([VSA-ADM-ISSUED-3]).",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "SignInSettings": {
+      "type": "object",
+      "description": "The sign-in settings ([VSA-ADM-SET-2]).",
+      "required": [
+        "wallet",
+        "identityProvider",
+        "updatedAt",
+        "updatedBy"
+      ],
+      "properties": {
+        "wallet": {
+          "type": "boolean"
+        },
+        "identityProvider": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "issuer",
+                "audience"
+              ],
+              "properties": {
+                "issuer": {
+                  "$ref": "#/$defs/HttpsUrl"
+                },
+                "audience": {
+                  "type": "string"
+                },
+                "requiredClaims": {
+                  "type": "object",
+                  "description": "One member per claim that a token must carry, with its value ([VSA-ADM-OIDC-1])."
+                },
+                "subjectClaim": {
+                  "type": "string",
+                  "description": "The claim that identifies the person. Default `sub` ([VSA-ADM-OIDC-3])."
+                },
+                "allowedOrigins": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The origins of cross-origin calls ([VSA-ADM-OIDC-4])."
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updatedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updatedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Author"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SignInSettingsInput": {
+      "type": "object",
+      "description": "The body of **setSignInSettings**.",
+      "additionalProperties": false,
+      "required": [
+        "wallet",
+        "identityProvider"
+      ],
+      "properties": {
+        "wallet": {
+          "type": "boolean"
+        },
+        "identityProvider": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "issuer",
+                "audience"
+              ],
+              "properties": {
+                "issuer": {
+                  "$ref": "#/$defs/HttpsUrl"
+                },
+                "audience": {
+                  "type": "string"
+                },
+                "requiredClaims": {
+                  "type": "object",
+                  "description": "One member per claim that a token must carry, with its value ([VSA-ADM-OIDC-1])."
+                },
+                "subjectClaim": {
+                  "type": "string",
+                  "description": "The claim that identifies the person. Default `sub` ([VSA-ADM-OIDC-3])."
+                },
+                "allowedOrigins": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The origins of cross-origin calls ([VSA-ADM-OIDC-4])."
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ServiceCredentialClaims": {
+      "type": "object",
+      "description": "The Service credential claims ([VSA-ADM-SET-3]).",
+      "required": [
+        "claims",
+        "credential",
+        "updatedAt",
+        "updatedBy"
+      ],
+      "properties": {
+        "claims": {
+          "anyOf": [
+            {
+              "type": "object",
+              "description": "Claims, as the JSON Schema of the credential schema defines them ([VSA-ADM-TASK-3])."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "credential": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "exchangeId",
+                    "issuer",
+                    "issuedAt"
+                  ],
+                  "properties": {
+                    "exchangeId": {
+                      "$ref": "#/$defs/ExchangeId"
+                    },
+                    "issuer": {
+                      "$ref": "#/$defs/Did"
+                    },
+                    "issuedAt": {
+                      "$ref": "#/$defs/DateTime"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "blocked"
+                  ],
+                  "properties": {
+                    "blocked": {
+                      "type": "string",
+                      "enum": [
+                        "CLAIMS",
+                        "NGF_ACCEPTANCE",
+                        "EGF_ACCEPTANCE",
+                        "BARRED",
+                        "NO_ACCREDITATION",
+                        "VS_ACCOUNT",
+                        "BUDGET",
+                        "FEES",
+                        "FUNDS",
+                        "EXCHANGE_RATE",
+                        "IDENTIFIER",
+                        "VTJSC",
+                        "UNAVAILABLE",
+                        "TRANSACTION"
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updatedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updatedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Author"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ServiceCredentialClaimsInput": {
+      "type": "object",
+      "description": "The body of **setServiceCredentialClaims**.",
+      "additionalProperties": false,
+      "required": [
+        "claims"
+      ],
+      "properties": {
+        "claims": {
+          "type": "object",
+          "description": "Claims, as the JSON Schema of the credential schema defines them ([VSA-ADM-TASK-3])."
+        }
+      }
+    },
+    "Policy": {
+      "type": "object",
+      "description": "The policy of a tenant ([VSA-ADM-SET-4]).",
+      "required": [
+        "acceptOffersFrom",
+        "autoIssue",
+        "presentationRetention",
+        "offerValidity",
+        "requestValidity",
+        "updatedAt",
+        "updatedBy"
+      ],
+      "properties": {
+        "acceptOffersFrom": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "issuer",
+              "schemaIds"
+            ],
+            "properties": {
+              "issuer": {
+                "$ref": "#/$defs/Did"
+              },
+              "schemaIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/SchemaId"
+                }
+              }
+            }
+          }
+        },
+        "autoIssue": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "schemaId"
+            ],
+            "properties": {
+              "schemaId": {
+                "$ref": "#/$defs/SchemaId"
+              }
+            }
+          }
+        },
+        "presentationRetention": {
+          "$ref": "#/$defs/Duration"
+        },
+        "offerValidity": {
+          "$ref": "#/$defs/Duration"
+        },
+        "requestValidity": {
+          "$ref": "#/$defs/Duration"
+        },
+        "updatedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updatedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Author"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PolicyInput": {
+      "type": "object",
+      "description": "The body of **setPolicy**. A member that the body omits takes its default ([VSA-ADM-SET-1]).",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "acceptOffersFrom": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "issuer",
+              "schemaIds"
+            ],
+            "properties": {
+              "issuer": {
+                "$ref": "#/$defs/Did"
+              },
+              "schemaIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/SchemaId"
+                }
+              }
+            }
+          }
+        },
+        "autoIssue": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schemaId"
+            ],
+            "properties": {
+              "schemaId": {
+                "$ref": "#/$defs/SchemaId"
+              }
+            }
+          }
+        },
+        "presentationRetention": {
+          "$ref": "#/$defs/Duration"
+        },
+        "offerValidity": {
+          "$ref": "#/$defs/Duration"
+        },
+        "requestValidity": {
+          "$ref": "#/$defs/Duration"
+        }
+      }
+    },
+    "OnboardingOfferInput": {
+      "type": "object",
+      "description": "The body of **setOnboardingOffer** ([VSA-ADM-SET-5], [VSA-PUB-OBS-2]).",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "roles"
+      ],
+      "properties": {
+        "schemaId": {
+          "$ref": "#/$defs/SchemaId"
+        },
+        "branding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "logoUri": {
+              "$ref": "#/$defs/HttpsUrl"
+            }
+          }
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OnboardingOfferRoleInput"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "OnboardingOfferRoleInput": {
+      "type": "object",
+      "description": "What an offer carries for one role, as a client sends it ([VSA-PUB-OBS-2]).",
+      "additionalProperties": false,
+      "required": [
+        "role"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "ISSUER",
+            "VERIFIER",
+            "ISSUER_GRANTOR",
+            "VERIFIER_GRANTOR",
+            "HOLDER"
+          ]
+        },
+        "fees": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "validation": {},
+            "issuance": {},
+            "verification": {}
+          }
+        },
+        "validityPeriod": {},
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "url"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "url": {
+                "$ref": "#/$defs/HttpsUrl"
+              }
+            }
+          }
+        },
+        "requested": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "description",
+              "required"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "onValidatorSite"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "onValidatorSite": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "instructions": {
+          "type": "string",
+          "description": "Text or Markdown."
+        }
+      }
+    },
+    "OnboardingOfferRole": {
+      "type": "object",
+      "description": "What an offer carries for one role onboarded ([VSA-PUB-OBS-2]).",
+      "required": [
+        "role",
+        "fees",
+        "validityPeriod",
+        "prerequisites",
+        "requested",
+        "steps",
+        "instructions"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "ISSUER",
+            "VERIFIER",
+            "ISSUER_GRANTOR",
+            "VERIFIER_GRANTOR",
+            "HOLDER"
+          ]
+        },
+        "fees": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "validation": {},
+            "issuance": {},
+            "verification": {}
+          }
+        },
+        "validityPeriod": {},
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "url"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "url": {
+                "$ref": "#/$defs/HttpsUrl"
+              }
+            }
+          }
+        },
+        "requested": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "description",
+              "required"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "onValidatorSite"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "onValidatorSite": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "instructions": {
+          "type": "string",
+          "description": "Text or Markdown."
+        }
+      }
+    },
+    "OnboardingOffer": {
+      "type": "object",
+      "description": "An onboarding offer ([VSA-ADM-SET-5]): the body of **setOnboardingOffer**, with what the agent sets.",
+      "required": [
+        "schemaId",
+        "branding",
+        "roles",
+        "updatedAt",
+        "updatedBy"
+      ],
+      "properties": {
+        "schemaId": {
+          "$ref": "#/$defs/SchemaId"
+        },
+        "branding": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "logoUri": {
+                  "$ref": "#/$defs/HttpsUrl"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OnboardingOfferRole"
+          }
+        },
+        "updatedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updatedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Author"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "OnboardingOfferDescriptor": {
+      "type": "object",
+      "description": "The public descriptor of an onboarding offer ([VSA-PUB-OBS-2]).",
+      "required": [
+        "apiVersion",
+        "chainId",
+        "validatorAccreditationId",
+        "schemaId",
+        "branding",
+        "roles"
+      ],
+      "properties": {
+        "apiVersion": {
+          "type": "string",
+          "description": "`5.<minor>`.",
+          "pattern": "^5\\.[0-9]+$"
+        },
+        "chainId": {
+          "type": "string"
+        },
+        "validatorAccreditationId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "schemaId": {
+          "$ref": "#/$defs/SchemaId"
+        },
+        "branding": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "logoUri": {
+                  "$ref": "#/$defs/HttpsUrl"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OnboardingOfferRole"
+          }
+        }
+      }
+    },
+    "ServiceEntry": {
+      "type": "object",
+      "description": "A service entry that the owner declares ([VSA-ADM-SET-6]).",
+      "required": [
+        "entryId",
+        "type",
+        "serviceEndpoint",
+        "createdAt"
+      ],
+      "properties": {
+        "entryId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "serviceEndpoint": {
+          "description": "A URL or an object, as the type defines.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/DateTime"
+        }
+      }
+    },
+    "ServiceEntryList": {
+      "type": "object",
+      "description": "The answer of **listServiceEntries**.",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ServiceEntry"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ServiceEntryInput": {
+      "type": "object",
+      "description": "The body of **addServiceEntry**.",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "serviceEndpoint"
+      ],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "serviceEndpoint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    "NotificationSettings": {
+      "type": "object",
+      "description": "The notification settings ([VSA-ADM-SET-7]).",
+      "required": [
+        "webhook",
+        "events",
+        "expiryWarning",
+        "updatedAt",
+        "updatedBy"
+      ],
+      "properties": {
+        "webhook": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "url",
+                "secret"
+              ],
+              "properties": {
+                "url": {
+                  "$ref": "#/$defs/HttpsUrl"
+                },
+                "secret": {
+                  "type": "string",
+                  "minLength": 32
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "An event type of [VSA-ADM-REC-3] or of [VSA-APP-EVT-1]."
+          }
+        },
+        "expiryWarning": {
+          "$ref": "#/$defs/Duration"
+        },
+        "updatedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updatedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Author"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "NotificationSettingsInput": {
+      "type": "object",
+      "description": "The body of **setNotificationSettings**. A member that the body omits takes its default ([VSA-ADM-SET-1]).",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "webhook": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "url",
+                "secret"
+              ],
+              "properties": {
+                "url": {
+                  "$ref": "#/$defs/HttpsUrl"
+                },
+                "secret": {
+                  "type": "string",
+                  "minLength": 32
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "An event type of [VSA-ADM-REC-3] or of [VSA-APP-EVT-1]."
+          }
+        },
+        "expiryWarning": {
+          "$ref": "#/$defs/Duration"
+        }
+      }
+    },
+    "ApplicationKey": {
+      "type": "object",
+      "description": "An application key, without its value ([VSA-ADM-SET-8]).",
+      "required": [
+        "keyId",
+        "label",
+        "createdAt",
+        "lastUsedAt"
+      ],
+      "properties": {
+        "keyId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "lastUsedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ApplicationKeyList": {
+      "type": "object",
+      "description": "The answer of **listApplicationKeys**.",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ApplicationKey"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ApplicationKeyInput": {
+      "type": "object",
+      "description": "The body of **createApplicationKey**.",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "ApplicationKeyCreated": {
+      "description": "The answer of **createApplicationKey**: the key object with `key`, given one time.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/ApplicationKey"
+        },
+        {
+          "type": "object",
+          "required": [
+            "key"
+          ],
+          "properties": {
+            "key": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "Openid4vcSettings": {
+      "type": "object",
+      "description": "The OpenID4VC settings ([VSA-ADM-SET-9]).",
+      "required": [
+        "enabled",
+        "schemaIds",
+        "dpopRequired",
+        "walletAttestationCertificates",
+        "keyAttestationCertificates",
+        "updatedAt",
+        "updatedBy"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "schemaIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SchemaId"
+          },
+          "description": "The `PERSON` schemas of the capability ([VSA-VTI-OID-1])."
+        },
+        "dpopRequired": {
+          "type": "boolean"
+        },
+        "walletAttestationCertificates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PemCertificate"
+          }
+        },
+        "keyAttestationCertificates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PemCertificate"
+          }
+        },
+        "updatedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updatedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Author"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Openid4vcSettingsInput": {
+      "type": "object",
+      "description": "The body of **setOpenid4vcSettings**. A member that the body omits takes its default ([VSA-ADM-SET-1]).",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "schemaIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SchemaId"
+          },
+          "description": "The `PERSON` schemas of the capability ([VSA-VTI-OID-1])."
+        },
+        "dpopRequired": {
+          "type": "boolean"
+        },
+        "walletAttestationCertificates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PemCertificate"
+          }
+        },
+        "keyAttestationCertificates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PemCertificate"
+          }
+        }
+      }
+    },
+    "Import": {
+      "type": "object",
+      "description": "The import of a tenant ([VSA-ADM-SET-10], [VSA-LIFE-ROT-7]).",
+      "required": [
+        "status",
+        "did",
+        "exportedAt",
+        "readAt",
+        "appliedAt",
+        "content"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "NONE",
+            "PENDING",
+            "APPLIED"
+          ]
+        },
+        "did": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Did"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The identifier of the archive."
+        },
+        "exportedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "readAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "appliedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content": {
+          "anyOf": [
+            {
+              "type": "object",
+              "description": "What the import does.",
+              "required": [
+                "credentialsHeld",
+                "credentialsIssued",
+                "toIssueAgain",
+                "settings"
+              ],
+              "properties": {
+                "credentialsHeld": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "credentialsIssued": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "toIssueAgain": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The credentials that the tenant will offer again ([VSA-VTI-ISS-10])."
+                },
+                "settings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "description": "The name of a setting that the import will set."
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Key": {
+      "type": "object",
+      "description": "A key of a tenant that signs ([VSA-ADM-SET-11], [VSA-VTI-SIG-1]).",
+      "required": [
+        "keyId",
+        "verificationMethod",
+        "type",
+        "relationships",
+        "createdAt",
+        "revoked",
+        "replacedBy"
+      ],
+      "properties": {
+        "keyId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "verificationMethod": {
+          "type": "string",
+          "description": "The DID URL of the verification method."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "Ed25519",
+            "P-256",
+            "ML-DSA-44",
+            "ML-DSA-65"
+          ]
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "revoked": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The end of the key ([VSA-VTI-SIG-5])."
+        },
+        "replacedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "KeyList": {
+      "type": "object",
+      "description": "The answer of **listKeys** and of **endKey**.",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Key"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "VsAccountSettings": {
+      "type": "object",
+      "description": "The VS accounts of a tenant ([VSA-ADM-SET-12], [VSA-OVR-TEN-7]).",
+      "required": [
+        "vsAccount",
+        "held",
+        "nextVsAccount"
+      ],
+      "properties": {
+        "vsAccount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Account"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The account that the service entry names."
+        },
+        "held": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Account"
+          },
+          "description": "The accounts that the installation holds for the tenant."
+        },
+        "nextVsAccount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Account"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Act": {
+      "type": "object",
+      "description": "An act ([VSA-ADM-REC-1]).",
+      "required": [
+        "actId",
+        "vsId",
+        "at",
+        "action",
+        "target",
+        "author"
+      ],
+      "properties": {
+        "actId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "at": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "action": {
+          "type": "string",
+          "description": "The name of the call."
+        },
+        "target": {
+          "type": "object",
+          "required": [
+            "kind",
+            "id"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            }
+          }
+        },
+        "author": {
+          "$ref": "#/$defs/Author"
+        }
+      }
+    },
+    "ActList": {
+      "type": "object",
+      "description": "The answer of **listActs**.",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Act"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Event": {
+      "type": "object",
+      "description": "An event ([VSA-ADM-REC-2]).",
+      "required": [
+        "position",
+        "at",
+        "vsId",
+        "type",
+        "target",
+        "version"
+      ],
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "at": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "type": {
+          "type": "string",
+          "description": "One of: flow.created, flow.changed, flow.ended, task.opened, task.closed, credential.received, credential.state, credential.expiring, credential.issued, credential.revoked, credential.published, presentation.made, presentation.received, settings.changed, service.condition, service.identifier, service.key, service.account, service.import. A client ignores a type it does not know."
+        },
+        "target": {
+          "type": "object",
+          "required": [
+            "kind",
+            "id"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            }
+          }
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Version"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Events": {
+      "type": "object",
+      "description": "The answer of **listEvents** ([VSA-ADM-REC-4]).",
+      "required": [
+        "items",
+        "position",
+        "reset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Event"
+          }
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The position to give as `after` at the next call ([VSP-EVT-3])."
+        },
+        "reset": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

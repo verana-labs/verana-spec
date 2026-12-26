@@ -1,0 +1,11 @@
+{
+  "acceptOffersFrom": [
+    {
+      "issuer": "did:webvh:QmEexampleScid:ecosystem.example",
+      "schemaIds": [
+        "vpr:verana:vna-testnet:cs:17"
+      ]
+    }
+  ],
+  "requestValidity": "86400s"
+}

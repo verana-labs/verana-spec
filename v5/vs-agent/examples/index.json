@@ -1,0 +1,162 @@
+[
+  {
+    "file": "installation.json",
+    "schema": "schemas/tenancy.schema.json",
+    "definition": "Installation"
+  },
+  {
+    "file": "prepare-request.json",
+    "schema": "schemas/tenancy.schema.json",
+    "definition": "PrepareTenantRequest"
+  },
+  {
+    "file": "tenant-prepared.json",
+    "schema": "schemas/tenancy.schema.json",
+    "definition": "Tenant"
+  },
+  {
+    "file": "tenant-next-identifier.json",
+    "schema": "schemas/tenancy.schema.json",
+    "definition": "Tenant"
+  },
+  {
+    "file": "tenant-rotated.json",
+    "schema": "schemas/tenancy.schema.json",
+    "definition": "Tenant"
+  },
+  {
+    "file": "facts.json",
+    "schema": "schemas/tenancy.schema.json",
+    "definition": "Facts"
+  },
+  {
+    "file": "problem-conflict.json",
+    "schema": "schemas/tenancy.schema.json",
+    "definition": "Problem"
+  },
+  {
+    "file": "descriptor.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "Descriptor"
+  },
+  {
+    "file": "challenge-request.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "ChallengeRequest"
+  },
+  {
+    "file": "challenge.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "Challenge"
+  },
+  {
+    "file": "token.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "Token"
+  },
+  {
+    "file": "session-delegate.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "Session"
+  },
+  {
+    "file": "problem-sign-in-off.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "Problem"
+  },
+  {
+    "file": "offer-request.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "OfferCredentialRequest"
+  },
+  {
+    "file": "flow.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "Flow"
+  },
+  {
+    "file": "flow-blocked.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "FlowSummary"
+  },
+  {
+    "file": "task-action-offer.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "TaskAction"
+  },
+  {
+    "file": "service.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "Service"
+  },
+  {
+    "file": "policy-input.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "PolicyInput"
+  },
+  {
+    "file": "policy.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "Policy"
+  },
+  {
+    "file": "onboarding-offer-input.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "OnboardingOfferInput"
+  },
+  {
+    "file": "import-pending.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "Import"
+  },
+  {
+    "file": "keys.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "KeyList"
+  },
+  {
+    "file": "vs-account.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "VsAccountSettings"
+  },
+  {
+    "file": "presentation-made.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "PresentationMade"
+  },
+  {
+    "file": "issued-credential.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "IssuedCredential"
+  },
+  {
+    "file": "events.json",
+    "schema": "schemas/admin.schema.json",
+    "definition": "Events"
+  },
+  {
+    "file": "channel.json",
+    "schema": "schemas/application.schema.json",
+    "definition": "Channel"
+  },
+  {
+    "file": "offer-request-wallet.json",
+    "schema": "schemas/application.schema.json",
+    "definition": "OfferCredentialRequest"
+  },
+  {
+    "file": "presentation-request-invitation.json",
+    "schema": "schemas/application.schema.json",
+    "definition": "RequestPresentationRequest"
+  },
+  {
+    "file": "send-basic-message.json",
+    "schema": "schemas/application.schema.json",
+    "definition": "SendBasicMessageRequest"
+  },
+  {
+    "file": "application-event.json",
+    "schema": "schemas/application.schema.json",
+    "definition": "ApplicationEvent"
+  }
+]

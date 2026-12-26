@@ -1,0 +1,22 @@
+{
+  "contractVersion": "5.0",
+  "chainId": "vna-testnet-1",
+  "vprId": "vna-testnet",
+  "tenants": 2,
+  "limit": 100,
+  "accepting": true,
+  "healthy": true,
+  "openPaths": [
+    "/.well-known/did.json",
+    "/.well-known/did.jsonl",
+    "/vt/",
+    "/resources/",
+    "/status/"
+  ],
+  "position": "418",
+  "eventStream": true,
+  "containers": [
+    "W3C",
+    "ANONCREDS"
+  ]
+}

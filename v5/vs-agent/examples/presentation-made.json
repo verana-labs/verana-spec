@@ -1,0 +1,29 @@
+{
+  "presentationId": "p_01J8",
+  "vsId": "812",
+  "at": "2026-12-16T10:50:00Z",
+  "verifier": {
+    "did": "did:webvh:QmVexampleScid:buyer.example",
+    "identity": {
+      "trusted": true,
+      "name": "Buyer"
+    }
+  },
+  "flowId": "f_01J9",
+  "items": [
+    {
+      "schemaId": "vpr:verana:vna-testnet:cs:17",
+      "outcome": "PRESENTED",
+      "credentialIds": [
+        "cr_01J8"
+      ],
+      "recorded": true
+    },
+    {
+      "schemaId": "vpr:verana:vna-testnet:cs:21",
+      "outcome": "NOTHING_TO_PRESENT",
+      "credentialIds": [],
+      "recorded": false
+    }
+  ]
+}
