@@ -113,7 +113,7 @@ Two things in sections 5 and 6 follow the rule that every issuer is verified as 
 | `removeServiceEntry` | Withdraws one | The entry | Nothing | G | G5 | List |
 | `getOnboardingOffer`, `setOnboardingOffer`, `deleteOnboardingOffer` | The public offer of a validator accreditation entry: fees and validity per role, prerequisites, what will be asked, the steps, instructions | The service, the accreditation entry; the offer | The offer. The service declares it in its DID Document | G | D1 | List |
 | `getOpenid4vcSettings`, `setOpenid4vcSettings` | Issuing to wallets and verifying them over OpenID4VC: on or off, the schemas concerned, whether the token endpoint requires a DPoP proof, the roots of the wallet and key attestations | The service; the settings | The settings | G | I5 | List |
-| `listApplicationKeys`, `createApplicationKey`, `deleteApplicationKey` | The keys with which the application of the service calls it | The service; a label | The keys, without their value: a key is shown one time, when it is created | G | I3 | Open |
+| `listApplicationKeys`, `createApplicationKey`, `deleteApplicationKey` | The keys with which the application of the service calls it, two at most, so that one can be replaced. A setting of the service also says whether its application reaches it at its public address: off by default | The service; a label | The keys, without their value: a key is shown one time, when it is created | G | I3 | List |
 | `listKeys`, `endKey` | The keys with which the service signs; ending one, for instance one that leaked | The service; the key | The keys, each with its type, its date, and the date it was ended. The service signs again what it signed with the key, replaces it in its DID Document, and offers again each credential issued with it | G | G15 | New |
 | `getVsAccount`, `prepareNextVsAccount`, `discardNextVsAccount` | The VS account of the service; preparing a new one; discarding one that was prepared and that no service entry names | The service | The account that the service entry names, those the installation holds for the service, and the next one. The Corporation then names the next account in the service entry | G | F19 | New |
 | `getImport`, `confirmImport`, `discardImport` | What the archive of another installation would bring, after a move of the service; applying it, or not | The service | The import: the identifier and the date of the archive, the number of credentials held and issued, the number to issue again, the settings it sets; nothing is applied before the confirmation | G | F18 | New |
@@ -156,7 +156,7 @@ A public page for an organization, and a search of the organizations, are pages 
 
 ## 11. Points to settle
 
-Points 1 to 7 were settled on 2026-12-28, with the answers of the VS Agent v5 draft (verana-spec#161). Point 8 is open.
+The eight points were settled on 2026-12-28: points 1 to 7 with the answers of the VS Agent v5 draft (verana-spec#161), point 8 by the decision on feature I3.
 
 | # | Point | Answer |
 |---|---|---|
@@ -167,4 +167,4 @@ Points 1 to 7 were settled on 2026-12-28, with the answers of the VS Agent v5 dr
 | 5 | **Who may start a flow and who may revoke (B10)**, for a delegate | Every admitted account. No finer rule for a delegate |
 | 6 | **Ending a request the service started**: a presentation request that is not answered, an offer that is not accepted | `abandonFlow` (section 2) |
 | 7 | **Which of these operations are stable for the generation (A20)** | The descriptor, the session, the flows, the tasks and the documents. The rest can change in a minor release |
-| 8 | **The application of a service in an installation with many tenants (I3)**: whether such a service can have an application, and how the agent authenticates it. The application keys of section 8 depend on the answer | Open |
+| 8 | **The application of a service in an installation with many tenants (I3)**: whether such a service can have an application, and how the agent authenticates it. | Such a service can have an application. Each call carries an application key of the tenant: on the internal interface, and at the public address of the service when an account that may configure switches that access on. It is off by default. A token of an identity provider in the place of the key is for later |
