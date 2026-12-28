@@ -357,7 +357,7 @@ The tenant `acme` is on `acme.agents.example`. The customer wants `agent.acme.ex
 
 1. **Prepare the next identifier.** The provider calls `PUT /v5/tenants/acme/next-identifier` with `{ "host": "agent.acme.example" }`. The agent creates `did:webvh:...:agent.acme.example` and its keys.
 2. **Serve it.** From that call, the agent serves the DID Document of the next identifier on its host, with the credentials of the tenant ([VSA-LIFE-ROT-2]). The edge must route that host before the rotation. The tenant runs no exchange on it.
-3. **Reserve.** A member of the Corporation reads `nextVid` in `getService`. The frontend builds Update Verifiable Service with that string as `reserved_vid`. The message also names the VS account and its configuration, unchanged, until the registry keeps them by omission (Appendix B, needs).
+3. **Reserve.** A member of the Corporation reads `nextVid` in `getService`. The frontend builds Update Verifiable Service with that string as `reserved_vid`.
 4. **Rotate.** The Corporation votes the rotation, with a transition window, for example 30 days.
 5. **Resolve.** An indexer reads the DID Document of the new identifier in the block of the rotation. It finds the credentials of the service, so the service stays a Verifiable Service. The credentials carry the former identifier as subject, and they match during the window ([TR-10]).
 6. **Apply.** The agent reads the rotation within 60 seconds. The tenant moves to `agent.acme.example`, with the address of its administration interface. The agent emits `tenant.rotated`.
@@ -375,28 +375,27 @@ An ecosystem keeps the addresses of its schemas. The VTJSCs and the Type Metadat
 
 ### 13.2 A move to another installation
 
-The service leaves provider A for provider B. Provider B creates a new identifier, with new keys and a new VS account.
+The service leaves provider A for provider B. Provider B creates a new identifier, with new keys and a new VS account. The tenant at B does across installations what a next identifier does inside one: it presents the credentials of the service before the rotation ([VSA-LIFE-ROT-6]).
 
 1. **Prepare at B.** Provider B calls `prepareTenant`. The tenant is `prepared`, with a new identifier and a VS account. The agent of B serves its DID Document ([VSA-LIFE-TEN-2]).
-2. **Reserve.** The Corporation reserves the identifier of the tenant at B on its service entry.
-3. **Rotate and change the account, in one proposal.** The proposal holds two messages: the rotation to the identifier of B, and an update of the entry that names the VS account of B, with its message types and its budget. The registry executes the two together ([VSA-LIFE-ROT-6]).
-4. **Activate at B.** Provider B sees the entry and calls `/activate`.
-5. **Export at A.** Provider A calls `exportTenant` after the rotation. The tenant at A starts nothing from the rotation, so the archive is complete. The agent of A signs the manifest with a key of the tenant ([VSA-DATA-3]).
-6. **Read at B.** Provider B calls `POST /v5/tenants/{tenantId}/import` with the URL of the archive. The agent of B verifies the signature with the DID Document of the former identifier, which A still serves. It stores the archive and applies nothing ([VSA-LIFE-ROT-7]).
-7. **Confirm at B.** A member of the Corporation signs in at B. `getImport` shows the number of credentials to issue again and the settings that the import sets. The member calls `confirmImport` ([VSA-ADM-SET-10]).
-8. **Issue again.** The tenant at B issues its Service credential from the imported claims. It asks each issuer for a re-issuance, and offers again each credential that the tenant at A issued.
-9. **During the window at A.** The tenant at A starts no exchange. It completes the exchanges that need no record: a presentation as holder, an onboarding as applicant, the delivery of a credential that is recorded. The entry names the VS account of B, so each other flow ends `FAILED` at A ([VSA-LIFE-ROT-5]).
-10. **After the window at A.** The agent of A refuses the callers and the peers of the tenant, and emits `tenant.identifier-lost`. The customer closes the service at A ([VSP-SVC-9]).
-
-Between step 3 and step 8, the DID Document of B presents no Service credential, and a resolver does not find a Verifiable Service. A member can set the claims at B after step 4 to make that time short.
+2. **Reserve.** The Corporation reserves the identifier of the tenant at B on its service entry. From then on, the agent of B reads the DID Document of the service at A, verifies the credentials that it publishes there, and publishes them in the DID Document of B, signed by a key of B. It keeps them in step with A until the rotation.
+3. **Rotate and change the account, in one proposal.** The proposal holds two messages: the rotation to the identifier of B, and an update of the entry that names the VS account of B, with its message types and its budget. The registry executes the two together.
+4. **Resolve.** An indexer reads the DID Document of B in the block of the rotation. It finds the Service credential and the identity credential of the service, so the service stays a Verifiable Service. They carry the former identifier as issuer and as subject, and match during the window ([TR-10]).
+5. **Activate at B.** Provider B sees the entry and calls `/activate`. The tenant at B issues its own Service credential from the claims of the one that it presents, and asks each issuer for a re-issuance of the other credentials that it presents ([VSA-VTI-ISS-10]).
+6. **Export at A.** Provider A calls `exportTenant` after the rotation. The tenant at A starts nothing from the rotation, so the archive is complete. The agent of A signs the manifest with a key of the tenant ([VSA-DATA-3]).
+7. **Read at B.** Provider B calls `POST /v5/tenants/{tenantId}/import` with the URL of the archive. The agent of B verifies the signature with the DID Document of the former identifier, which A still serves. It stores the archive and applies nothing ([VSA-LIFE-ROT-7]).
+8. **Confirm at B.** A member of the Corporation signs in at B. `getImport` shows the number of credentials to issue again and the settings that the import sets. The member calls `confirmImport` ([VSA-ADM-SET-10]).
+9. **Offer again.** From the records of the archive, the tenant at B offers again each credential that the tenant at A issued.
+10. **During the window at A.** The tenant at A starts no exchange. It completes the exchanges that need no record: a presentation as holder, an onboarding as applicant, the delivery of a credential that is recorded. The entry names the VS account of B, so each other flow ends `FAILED` at A ([VSA-LIFE-ROT-5]).
+11. **After the window at A.** The agent of A refuses the callers and the peers of the tenant, and emits `tenant.identifier-lost`. The customer closes the service at A ([VSP-SVC-9]).
 
 For an ecosystem, the addresses of the schemas do not move with the service. The tenant at B issues its VTJSCs at addresses of its host, and each issuer of the ecosystem issues its credentials again within the window ([VSA-LIFE-ROT-9]).
 
-A standalone installation does the same steps with two variables: `IDENTIFIER_ORIGINS` for 13.1, and `IMPORT_SOURCE` for the arrival of 13.2 ([VSA-LIFE-ROT-8]). The export of a standalone tenant is an open point (Appendix B, Open, point 2).
+A standalone installation does the same steps with three variables: `IDENTIFIER_ORIGINS` for 13.1, `IMPORT_SOURCE` for the arrival of 13.2, and `EXPORT_DESTINATION` for the departure, set after the rotation ([VSA-LIFE-ROT-8]).
 
 ### 13.3 A key and a VS account that end
 
-**A key of the tenant.** An account that may configure calls `endKey` for a key that signs ([VSA-ADM-SET-11]). The agent adds a new key and marks the former one `revoked` in one change of the DID Document. From that change, what the former key signed does not verify. The agent signs again its published credentials, its VTJSCs, its status lists and its Service credential. It offers again each credential that the tenant issued with that key ([VSA-VTI-SIG-5]).
+**A key of the tenant.** An account that may configure calls `endKey` for a key that signs ([VSA-ADM-SET-11]). The agent creates a new key and signs again with it its published credentials, its VTJSCs, its status lists and its `signed_metadata`; it issues and records its Service credential again. Then, in one change of the DID Document, it adds the new key, marks the former one `revoked` with the time of the call, and publishes what it signed again. From that change, what the former key signed does not verify. The agent offers again each credential that the tenant issued with that key ([VSA-VTI-SIG-5]).
 
 **The VS account.** An account of the registry cannot change its key, so a new key is a new account. An account that may configure calls `prepareNextVsAccount` ([VSA-ADM-SET-12]). The Corporation names the new account in the service entry, with its message types and its budget. The agent signs with the new account when the registry shows it. When no entry names the former account, the agent sends its balance to the Corporation and destroys its key ([VSA-OVR-TEN-7]).
 

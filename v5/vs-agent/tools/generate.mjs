@@ -938,6 +938,7 @@ const ADMIN_OPS = [
   ['endKey', 'POST', `${S1}/settings/keys/{keyId}/end`, 'VSA-ADM-SET-11', { res: [200, 'KeyList'] }],
   ['getVsAccount', 'GET', `${S1}/settings/vs-account`, 'VSA-ADM-SET-12', { res: [200, 'VsAccountSettings'] }],
   ['prepareNextVsAccount', 'POST', `${S1}/settings/vs-account/next`, 'VSA-ADM-SET-12', { res: [200, 'VsAccountSettings'] }],
+  ['discardNextVsAccount', 'DELETE', `${S1}/settings/vs-account/next`, 'VSA-ADM-SET-12', { res: [200, 'VsAccountSettings'] }],
   ['listActs', 'GET', '/v5/acts', 'VSA-ADM-REC-1', { q: ['vsId', 'from', 'to', 'author', ...paging], res: [200, 'ActList'] }],
   ['listEvents', 'GET', '/v5/events', 'VSA-ADM-REC-4', { q: ['after', 'limit'], res: [200, 'Events'], stream: true }],
 ];

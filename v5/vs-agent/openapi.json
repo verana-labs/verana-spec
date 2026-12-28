@@ -4003,6 +4003,53 @@
             }
           }
         }
+      },
+      "delete": {
+        "operationId": "discardNextVsAccount",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-12]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/VsAccountSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v5/acts": {
