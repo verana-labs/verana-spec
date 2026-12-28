@@ -9,6 +9,10 @@
   },
   "eventStream": true,
   "mcp": "https://provider.example/hosting/mcp",
+  "nextIdentifier": true,
+  "archiveFormats": [
+    "vs-agent-5"
+  ],
   "limits": {
     "requestsPerMinute": 120,
     "preparationTime": "300s",

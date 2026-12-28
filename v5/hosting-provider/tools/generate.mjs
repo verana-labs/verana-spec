@@ -21,9 +21,11 @@ const str = (description, extra = {}) => ({ type: 'string', description, ...extr
 const CAUSES = ['CUSTOMER_REQUEST', 'ENTRY_MISMATCH', 'PAYMENT_REQUIRED', 'TERMS', 'OTHER', 'SERVICES_OPEN'];
 const SERVICE_STATES = ['PREPARING', 'PREPARED', 'ACTIVE', 'SUSPENDED', 'CLOSED', 'FAILED'];
 const CUSTOMER_STATES = ['NEW', 'ACTIVE', 'SUSPENDED', 'CLOSED'];
+const ARCHIVE_STATES = ['PREPARING', 'READY', 'FAILED'];
+const IMPORT_STATES = ['READING', 'READ', 'FAILED'];
 const VS_MSG_TYPES = ['RecordCredentialIssuance', 'RecordCredentialPresentation', 'ValidateOnboarding', 'StoreDigest', 'RevokeDigest', 'TriggerResolver'];
 const ERROR_CODES = ['invalid-request', 'unauthenticated', 'signature-invalid', 'payment-required', 'not-admitted', 'not-allowed', 'not-open', 'not-found', 'state-conflict', 'causes-hold', 'reference-conflict', 'too-large', 'invalid-content', 'rate-limited', 'internal', 'unavailable'];
-const EVENT_TYPES = ['customer.state', 'customer.terms', 'service.state', 'service.expiry', 'service.item', 'service.removed'];
+const EVENT_TYPES = ['customer.state', 'customer.terms', 'service.state', 'service.expiry', 'service.item', 'service.identifier', 'service.archive', 'service.import', 'service.removed'];
 
 const defs = {
   DateTime: str('A datetime in UTC ([VSP-API-6]).', { pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$' }),
@@ -37,6 +39,7 @@ const defs = {
   Base64: str('A value in base64.', { pattern: '^[A-Za-z0-9+/]+={0,2}$' }),
   CompactJws: str('A JSON Web Signature in the compact form ([VSP-DISC-4]).', { pattern: '^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$' }),
   MsgType: str('A message type of the VPR, by its name.', { pattern: '^[A-Z][A-Za-z]{1,63}$' }),
+  ArchiveFormat: str('The name of a format of archive ([VSP-SVC-17]).', { pattern: '^[a-z0-9][a-z0-9.-]{0,63}$' }),
   Amount: {
     type: 'object', description: 'An amount of the registry ([VSP-API-5]).',
     required: ['denom', 'amount'],
@@ -80,7 +83,7 @@ const defs = {
   },
   Descriptor: {
     type: 'object', description: 'The payload of the signed descriptor ([VSP-DISC-3]).',
-    required: ['issuedAt', 'apiVersion', 'website', 'acceptsNewCustomers', 'acceptsNewServices', 'billing', 'eventStream', 'mcp', 'limits'],
+    required: ['issuedAt', 'apiVersion', 'website', 'acceptsNewCustomers', 'acceptsNewServices', 'billing', 'eventStream', 'mcp', 'nextIdentifier', 'archiveFormats', 'limits'],
     properties: {
       issuedAt: ref('DateTime'),
       apiVersion: str('`major.minor`.', { pattern: '^[0-9]+\\.[0-9]+$' }),
@@ -90,6 +93,8 @@ const defs = {
       billing: { type: 'object', required: ['required'], properties: { required: { type: 'boolean' } } },
       eventStream: { type: 'boolean' },
       mcp: nullable(ref('HttpsUrl')),
+      nextIdentifier: { type: 'boolean' },
+      archiveFormats: { type: 'array', items: ref('ArchiveFormat'), uniqueItems: true },
       limits: {
         type: 'object',
         required: ['requestsPerMinute', 'preparationTime', 'registrationTime', 'closingNotice', 'dataRetrieval', 'acceptanceAge'],
@@ -203,16 +208,31 @@ const defs = {
   },
   Service: {
     type: 'object', description: 'A hosted service ([VSP-SVC-1]).',
-    required: ['id', 'reference', 'item', 'corporationId', 'state', 'reasons', 'did', 'vsAccount', 'vsId', 'recommended', 'statement', 'expiresAt', 'dataUrl', 'createdAt'],
+    required: ['id', 'reference', 'item', 'corporationId', 'state', 'reasons', 'did', 'nextDid', 'vsAccount', 'vsId', 'recommended', 'statement', 'expiresAt', 'dataUrl', 'archive', 'import', 'createdAt'],
     properties: {
       id: ref('OpaqueId'), reference: ref('OpaqueId'), item: ref('OpaqueId'), corporationId: ref('RegistryId'),
       state: { type: 'string', enum: SERVICE_STATES },
       reasons: { type: 'array', items: ref('Reason') },
-      did: nullable(ref('Did')), vsAccount: nullable(ref('Account')), vsId: nullable(ref('RegistryId')),
+      did: nullable(ref('Did')), nextDid: nullable(ref('Did')), vsAccount: nullable(ref('Account')), vsId: nullable(ref('RegistryId')),
       recommended: nullable(ref('Recommended')), statement: nullable(ref('CompactJws')),
-      expiresAt: nullable(ref('DateTime')), dataUrl: nullable(ref('HttpsUrl')), createdAt: ref('DateTime'),
+      expiresAt: nullable(ref('DateTime')), dataUrl: nullable(ref('HttpsUrl')),
+      archive: nullable(ref('Archive')), import: nullable(ref('Import')), createdAt: ref('DateTime'),
     },
   },
+  Archive: {
+    type: 'object', description: 'The archive of the data of a service, for a service that leaves ([VSP-SVC-17]).',
+    required: ['state', 'format', 'url', 'expiresAt', 'detail'],
+    properties: {
+      state: { type: 'string', enum: ARCHIVE_STATES }, format: ref('ArchiveFormat'),
+      url: nullable(ref('HttpsUrl')), expiresAt: nullable(ref('DateTime')), detail: nullable({ type: 'string' }),
+    },
+  },
+  Import: {
+    type: 'object', description: 'The reading of the archive of another host, for a service that arrives ([VSP-SVC-18]).',
+    required: ['state', 'at', 'detail'],
+    properties: { state: { type: 'string', enum: IMPORT_STATES }, at: ref('DateTime'), detail: nullable({ type: 'string' }) },
+  },
+  ImportRequest: { type: 'object', additionalProperties: false, required: ['source'], properties: { source: ref('HttpsUrl') } },
   ServiceList: {
     type: 'object', required: ['items', 'nextCursor'],
     properties: { items: { type: 'array', items: ref('Service') }, nextCursor: nullable(ref('OpaqueId')) },
@@ -321,6 +341,14 @@ const openapi = {
     '/v5/services/{id}/suspend': { post: serviceAction('suspendService', 'Suspend a service', '[VSP-SVC-2], [VSP-SVC-14]') },
     '/v5/services/{id}/resume': { post: serviceAction('resumeService', 'Resume a service', '[VSP-SVC-2], [VSP-SVC-14]') },
     '/v5/services/{id}/close': { post: serviceAction('closeService', 'Close a service', '[VSP-SVC-2], [VSP-SVC-8]') },
+    '/v5/services/{id}/next-identifier': {
+      post: serviceAction('prepareNextIdentifier', 'Prepare a next identifier for a service', '[VSP-SVC-2], [VSP-SVC-16]'),
+      delete: serviceAction('discardNextIdentifier', 'Discard the next identifier of a service', '[VSP-SVC-2], [VSP-SVC-16]'),
+    },
+    '/v5/services/{id}/archive': { post: serviceAction('createArchive', 'Ask for an archive of the data of a service', '[VSP-SVC-2], [VSP-SVC-17]') },
+    '/v5/services/{id}/import': {
+      post: op('importArchive', 'Give a service the archive of another host to read', '[VSP-SVC-2], [VSP-SVC-18]', { parameters: [idParam], requestBody: { required: true, ...json('ImportRequest') }, responses: { 200: ok('The service.', 'Service') } }),
+    },
     '/v5/events': {
       get: op('listEvents', 'Read the events', '[VSP-EVT-3]; with `Accept: text/event-stream`, the stream of [VSP-EVT-2]', {
         parameters: [{ name: 'after', in: 'query', required: false, schema: S('OpaqueId') }, limitParam],
@@ -419,7 +447,7 @@ const recommended = {
 const vsAccount = bech32('verana', to5(ripemd(Buffer.from('a hosted service account, for the examples only'))));
 const descriptorPayload = {
   issuedAt: '2026-12-06T18:00:00Z', apiVersion: '5.0', website: 'https://provider.example/', acceptsNewCustomers: true, acceptsNewServices: true,
-  billing: { required: true }, eventStream: true, mcp: 'https://provider.example/hosting/mcp',
+  billing: { required: true }, eventStream: true, mcp: 'https://provider.example/hosting/mcp', nextIdentifier: true, archiveFormats: ['vs-agent-5'],
   limits: { requestsPerMinute: 120, preparationTime: '300s', registrationTime: '604800s', closingNotice: '2592000s', dataRetrieval: '2592000s', acceptanceAge: '600s' },
 };
 const statementPayload = {
@@ -436,8 +464,8 @@ const item = {
 };
 const service = {
   id: 'svc_8c41f0', reference: '0d3f9a52-6c1e-4b7a-9d55-2f0c8a3e7b11', item: 'wallet-standard', corporationId, state: 'PREPARED', reasons: [],
-  did: statementPayload.did, vsAccount, vsId: null, recommended, statement: statementJws.compact,
-  expiresAt: '2026-12-13T18:05:00Z', dataUrl: null, createdAt: '2026-12-06T18:00:00Z',
+  did: statementPayload.did, nextDid: null, vsAccount, vsId: null, recommended, statement: statementJws.compact,
+  expiresAt: '2026-12-13T18:05:00Z', dataUrl: null, archive: null, import: null, createdAt: '2026-12-06T18:00:00Z',
 };
 const examples = {
   'did-document-provider.json': [null, {
@@ -474,6 +502,13 @@ const examples = {
   }],
   'service-closed.json': ['Service', { ...service, state: 'CLOSED', vsId: '1207', statement: null, expiresAt: '2027-02-19T09:00:00Z', dataUrl: 'https://provider.example/data/svc_8c41f0' }],
   'service-list.json': ['ServiceList', { items: [service], nextCursor: null }],
+  'service-next-identifier.json': ['Service', { ...service, state: 'ACTIVE', vsId: '1207', statement: null, expiresAt: null, nextDid: 'did:web:provider.example:w:8c41f0-2' }],
+  'service-archive.json': ['Service', {
+    ...service, state: 'ACTIVE', vsId: '1207', statement: null, expiresAt: null,
+    archive: { state: 'READY', format: 'vs-agent-5', url: 'https://provider.example/archives/Qm3x9Jt0aW7ZkL2nB8sYdH5uCwJ1fTgR6iOqEvMxVt3', expiresAt: '2027-03-02T10:00:00Z', detail: null },
+  }],
+  'import-request.json': ['ImportRequest', { source: 'https://former-host.example/archives/Qm3x9Jt0aW7ZkL2nB8sYdH5uCwJ1fTgR6iOqEvMxVt3' }],
+  'service-import.json': ['Service', { ...service, state: 'ACTIVE', vsId: '1207', statement: null, expiresAt: null, import: { state: 'READ', at: '2027-03-01T10:12:00Z', detail: null } }],
   'change-request.json': ['ChangeRequest', { item: 'wallet-pro' }],
   'events.json': ['Events', {
     items: [{ position: '000000000042', occurredAt: '2026-12-06T18:05:00Z', type: 'service.state', serviceId: 'svc_8c41f0', data: { state: 'PREPARED' } }],

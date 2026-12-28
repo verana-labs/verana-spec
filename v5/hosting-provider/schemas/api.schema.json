@@ -63,6 +63,11 @@
       "description": "A message type of the VPR, by its name.",
       "pattern": "^[A-Z][A-Za-z]{1,63}$"
     },
+    "ArchiveFormat": {
+      "type": "string",
+      "description": "The name of a format of archive ([VSP-SVC-17]).",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+    },
     "Amount": {
       "type": "object",
       "description": "An amount of the registry ([VSP-API-5]).",
@@ -233,6 +238,8 @@
         "billing",
         "eventStream",
         "mcp",
+        "nextIdentifier",
+        "archiveFormats",
         "limits"
       ],
       "properties": {
@@ -283,6 +290,16 @@
               "type": "null"
             }
           ]
+        },
+        "nextIdentifier": {
+          "type": "boolean"
+        },
+        "archiveFormats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ArchiveFormat"
+          },
+          "uniqueItems": true
         },
         "limits": {
           "type": "object",
@@ -823,12 +840,15 @@
         "state",
         "reasons",
         "did",
+        "nextDid",
         "vsAccount",
         "vsId",
         "recommended",
         "statement",
         "expiresAt",
         "dataUrl",
+        "archive",
+        "import",
         "createdAt"
       ],
       "properties": {
@@ -862,6 +882,16 @@
           }
         },
         "did": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Did"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nextDid": {
           "anyOf": [
             {
               "$ref": "#/$defs/Did"
@@ -931,8 +961,126 @@
             }
           ]
         },
+        "archive": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Archive"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "import": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Import"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "createdAt": {
           "$ref": "#/$defs/DateTime"
+        }
+      }
+    },
+    "Archive": {
+      "type": "object",
+      "description": "The archive of the data of a service, for a service that leaves ([VSP-SVC-17]).",
+      "required": [
+        "state",
+        "format",
+        "url",
+        "expiresAt",
+        "detail"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "PREPARING",
+            "READY",
+            "FAILED"
+          ]
+        },
+        "format": {
+          "$ref": "#/$defs/ArchiveFormat"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HttpsUrl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expiresAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Import": {
+      "type": "object",
+      "description": "The reading of the archive of another host, for a service that arrives ([VSP-SVC-18]).",
+      "required": [
+        "state",
+        "at",
+        "detail"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "READING",
+            "READ",
+            "FAILED"
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ImportRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/HttpsUrl"
         }
       }
     },
@@ -1019,7 +1167,7 @@
         },
         "type": {
           "type": "string",
-          "description": "One of: customer.state, customer.terms, service.state, service.expiry, service.item, service.removed. A client ignores a type it does not know."
+          "description": "One of: customer.state, customer.terms, service.state, service.expiry, service.item, service.identifier, service.archive, service.import, service.removed. A client ignores a type it does not know."
         },
         "serviceId": {
           "anyOf": [

@@ -6,11 +6,14 @@
   "state": "PREPARING",
   "reasons": [],
   "did": null,
+  "nextDid": null,
   "vsAccount": null,
   "vsId": null,
   "recommended": null,
   "statement": null,
   "expiresAt": null,
   "dataUrl": null,
+  "archive": null,
+  "import": null,
   "createdAt": "2026-12-06T18:00:00Z"
 }

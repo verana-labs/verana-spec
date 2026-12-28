@@ -76,6 +76,8 @@ sequenceDiagram
   | REQUIRED | The events of a customer, read after a position | [VSP-EVT] |
   | OPTIONAL | Billing its customers, on its own pages | [VSP-CUST-3] |
   | OPTIONAL | A copy of the data of a service for its customer, downloadable after the closing during the retrieval period of its descriptor | [VSP-SVC-8] |
+  | OPTIONAL | A next identifier for a hosted service, so that its identifier can be rotated without leaving | [VSP-SVC-16] |
+  | OPTIONAL | An archive of the data of a service that leaves, and the reading of the archive of a service that arrives | [VSP-SVC-17], [VSP-SVC-18] |
   | OPTIONAL | The events as a stream of Server-Sent Events | [VSP-EVT-2] |
   | OPTIONAL | The same operations as tools for AI agents | [VSP-MCP] |
 
@@ -185,6 +187,8 @@ sequenceDiagram
   | `billing.required` | boolean | Whether the provider bills its customers itself ([VSP-CUST-3]). |
   | `eventStream` | boolean | Whether the provider offers the events as a stream ([VSP-EVT-2]). |
   | `mcp` | string or `null` | The `https` address of the same operations offered as tools ([VSP-MCP]). |
+  | `nextIdentifier` | boolean | Whether a customer can ask a next identifier for a hosted service ([VSP-SVC-16]). |
+  | `archiveFormats` | list | The names of the formats of archive that the provider gives for a service that leaves and reads for a service that arrives ([VSP-SVC-17], [VSP-SVC-18]); empty when it offers neither. |
   | `limits.requestsPerMinute` | integer | The calls a token may make in a minute ([VSP-API-10]). |
   | `limits.preparationTime` | duration | The time a preparation may take ([VSP-SVC-3]). |
   | `limits.registrationTime` | duration | The time a prepared service waits for its registration; at least `604800s`, 7 days ([VSP-SVC-6]). |
@@ -202,6 +206,8 @@ sequenceDiagram
     "billing": { "required": true },
     "eventStream": true,
     "mcp": "https://provider.example/hosting/mcp",
+    "nextIdentifier": true,
+    "archiveFormats": ["vs-agent-5"],
     "limits": {
       "requestsPerMinute": 120,
       "preparationTime": "300s",
@@ -506,12 +512,15 @@ sequenceDiagram
   | `state` | string | `PREPARING`, `PREPARED`, `ACTIVE`, `SUSPENDED`, `CLOSED` or `FAILED` ([VSP-SVC-12]). |
   | `reasons` | list | The causes that hold while the service is `SUSPENDED` or `FAILED`, or `PREPARED` under an entry that does not match yet ([VSP-SVC-7]), each with its `code` and its `detail`; empty otherwise ([VSP-SVC-14]). |
   | `did` | string or `null` | The identifier of the service; `null` while `PREPARING`. |
+  | `nextDid` | string or `null` | The next identifier of the service, which its entry can reserve and rotate to ([VSP-SVC-16]); `null` when it has none. |
   | `vsAccount` | string or `null` | The VS account of the service; `null` while `PREPARING`. |
   | `vsId` | string or `null` | The id of its service entry on the registry; `null` until the provider has seen the registration. |
   | `recommended` | object or `null` | The settings recommended for the VS account, in the form of [VSP-CAT-1]; `null` while `PREPARING`. |
   | `statement` | string or `null` | The registration statement ([VSP-SVC-4]), while `PREPARED`; `null` in every other state. |
   | `expiresAt` | datetime or `null` | The time after which the provider, by itself, discards the service (`PREPARED`, `FAILED`), closes it (`SUSPENDED`) or destroys its data (`CLOSED`); `null` when it plans none of these ([VSP-SVC-15]). |
   | `dataUrl` | string or `null` | The page of the provider where the customer downloads a copy of the data of the service ([VSP-SVC-8]); `null` when no copy is available. |
+  | `archive` | object or `null` | The archive of the data of the service that the customer asked for ([VSP-SVC-17]); `null` when it asked for none. |
+  | `import` | object or `null` | The reading of the archive that the customer gave the service ([VSP-SVC-18]); `null` when it gave none. |
   | `createdAt` | datetime | When the service was prepared. |
 
   ```json
@@ -523,6 +532,7 @@ sequenceDiagram
     "state": "PREPARED",
     "reasons": [],
     "did": "did:web:provider.example:w:8c41f0",
+    "nextDid": null,
     "vsAccount": "verana1h7r…",
     "vsId": null,
     "recommended": {
@@ -534,6 +544,8 @@ sequenceDiagram
     "statement": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRpZDp3ZWI6…",
     "expiresAt": "2026-12-13T18:05:00Z",
     "dataUrl": null,
+    "archive": null,
+    "import": null,
     "createdAt": "2026-12-06T18:00:00Z"
   }
   ```
@@ -550,6 +562,10 @@ sequenceDiagram
   | Suspend | `POST {base}/v5/services/{id}/suspend` | None | `200` with the service |
   | Resume | `POST {base}/v5/services/{id}/resume` | None | `200` with the service |
   | Close | `POST {base}/v5/services/{id}/close` | None | `200` with the service |
+  | Prepare a next identifier | `POST {base}/v5/services/{id}/next-identifier` | None | `200` with the service |
+  | Discard the next identifier | `DELETE {base}/v5/services/{id}/next-identifier` | None | `200` with the service |
+  | Ask for an archive | `POST {base}/v5/services/{id}/archive` | None | `200` with the service |
+  | Read an archive | `POST {base}/v5/services/{id}/import` | `source` | `200` with the service |
 
   **Prepare.** The body names the catalogue item, and a `reference` the client chooses, which makes a retry safe:
 
@@ -585,6 +601,14 @@ sequenceDiagram
 
   **Close.** Final ([VSP-SVC-8]). Errors: `state-conflict`, `not-found`, `not-allowed`.
 
+  **Prepare a next identifier**, **Discard the next identifier.** For a provider that offers them ([VSP-SVC-16]). Errors: `state-conflict`, `not-found`, `not-allowed`.
+
+  **Ask for an archive.** For a provider that lists a format ([VSP-SVC-17]). Errors: `state-conflict`, `not-found`, `not-allowed`.
+
+  **Read an archive.** For a provider that lists a format ([VSP-SVC-18]). Errors: `invalid-request`; `invalid-content`, for an address that the provider refuses; `state-conflict`; `not-found`; `not-allowed`.
+
+  A provider that does not offer one of these four calls answers it with `not-found`.
+
 - [VSP-SVC-3] **Preparation.** Prepare answers at once, with the `id` of the service and nothing else; the service is in the state `PREPARING`. The provider then creates the identifier of the service and its keys, and assigns a VS account to the service. It MAY share that account between several services of the same Corporation, or give a service an account of its own; a VS account never serves two Corporations ([MOD-VS-MSG-1]). It writes nothing on the registry. When the identifier, the VS account and the registration statement are ready, the service becomes `PREPARED`; a client learns it by reading the service, which it MAY poll, or by the events ([VSP-EVT-1]). A preparation MUST end, as `PREPARED` or as `FAILED`, within the time the descriptor states for it ([VSP-DISC-3]). An item creates one hosted service: the software and the components a provider runs for that service are its own matter.
 - [VSP-SVC-4] **Registration statement.** The statement tells the client, under the signature of the provider, which identifier and which VS account to register, and for which Corporation. It is a JSON Web Signature in the compact form, signed as the descriptor is ([VSP-DISC-4]), with the `typ` `vsp-statement+jws`, over this object:
 
@@ -612,7 +636,7 @@ sequenceDiagram
 - [VSP-SVC-6] **Registration.** The customer registers the service itself: a `RegisterVerifiableService` message ([MOD-VS-MSG-1]) with the identifier and the VS account of the statement, and the VS account settings the person confirmed, starting from `recommended`. The registration deposit is paid by the customer. The message is signed by a delegate that holds the authorization for it, or carried by a proposal of the group; the `expiresAt` of a prepared service MUST leave at least 7 days, so that a proposal has the time to pass. A provider never registers a service entry for a customer, and MUST NOT ask a customer for a delegate authorization: creating the entry is the customer's own act.
 - [VSP-SVC-7] **Activation.** The provider follows the registry. It activates the service when a service entry exists whose identifier is the one of the statement, whose VS account is the one of the statement, and whose owner is the customer; the service then starts. If an entry holds the identifier with another owner, the service becomes `FAILED`, with the cause `ENTRY_MISMATCH`: nothing the customer does can correct it, and the customer prepares another; it MAY discard the failed one. If the entry is owned by the customer and names another VS account, or none, the service stays `PREPARED`, with the cause `ENTRY_MISMATCH` in its `reasons`: the customer sets the VS account of the statement on the entry ([MOD-VS-MSG-2]), and the provider activates the service when it sees it there. After its `expiresAt`, the provider discards a service that is still `PREPARED` or `FAILED`.
 - [VSP-SVC-8] **Closing.** Closing is final. The provider stops serving the identifier and destroys the keys of the service: a closed service cannot be recovered, and a customer that only wants to stop a service for a time suspends it. The identifier no longer resolves ([VS-REQ-1]): the trust resolution of the service fails, and with it the verification of the credentials it issued. **Data.** A provider that states a retrieval period in its descriptor ([VSP-DISC-3]) keeps the data of a closed service for that period, which is the same for all its services: the customer downloads a copy on the provider's own pages, at `dataUrl`, until the `expiresAt` of the closed service, and the provider destroys the data then. A provider that states none destroys the data at the closing. A provider MAY also offer the copy before the closing, at the same address. The service entry stays on the registry, which has no message to remove one: the client leads the customer to clear its VS account ([MOD-VS-MSG-2]), so that the provider's account can no longer sign for it.
-- [VSP-SVC-9] **Rotation, and leaving.** An entry rotates only to the identifier that it reserved ([MOD-VS-MSG-2], [MOD-VS-MSG-3]). When the identifier of a service entry is rotated, the entry no longer names the identifier the provider hosts. A provider closes no service for that reason. Until the end of the transition window of the former identifier the service stays available, so that the exchanges under way can end ([VT-CHAN-5]). At the end of the window the provider suspends the service, with the cause `ENTRY_MISMATCH` ([VSP-SVC-14]): its keys and its data are kept, and its DID Document stays readable. The cause ends when the entry of the customer names that identifier again. The rotation leaves the former identifier as the reserved identifier of the entry, so the customer can rotate back to it at once, by a new proposal: a rotation made by mistake is undone that way, for as long as the customer neither releases that identifier nor reserves another. **Leaving.** A customer leaves a provider for another host in three steps. It reserves on its entry the identifier that the new host prepared. It puts in one proposal the rotation to that identifier and the update that names the VS account of the new host ([MOD-VS-MSG-2]): the registry executes the two together, so that the entry never names the identifier of one host with the VS account of the other. It closes the service at the provider it leaves ([VSP-SVC-8]). After that proposal the entry names neither the identifier nor the VS account of the service: the provider applies this rule until the end of the window, and not [VSP-SVC-13]. A service that the customer does not close is closed by the provider under the notice of [VSP-SVC-15], as any suspended service. A provider SHOULD set that date: a former identifier is not to be served for ever, and once the customer releases it, the registry lets another entry take the string.
+- [VSP-SVC-9] **Rotation, and leaving.** An entry rotates only to the identifier that it reserved ([MOD-VS-MSG-2], [MOD-VS-MSG-3]). When the identifier of a service entry is rotated to an identifier that the provider does not host for the service, the entry no longer names the identifier the provider hosts. A rotation to the next identifier of the service is not such a case ([VSP-SVC-16]). A provider closes no service for that reason. Until the end of the transition window of the former identifier the service stays available, so that the exchanges under way can end ([VT-CHAN-5]). At the end of the window the provider suspends the service, with the cause `ENTRY_MISMATCH` ([VSP-SVC-14]): its keys and its data are kept, and its DID Document stays readable. The cause ends when the entry of the customer names that identifier again. The rotation leaves the former identifier as the reserved identifier of the entry, so the customer can rotate back to it at once, by a new proposal: a rotation made by mistake is undone that way, for as long as the customer neither releases that identifier nor reserves another. **Leaving.** A customer leaves a provider for another host in three steps. It reserves on its entry the identifier that the new host prepared ([VSP-SVC-18]). It puts in one proposal the rotation to that identifier and the update that names the VS account of the new host ([MOD-VS-MSG-2]): the registry executes the two together, so that the entry never names the identifier of one host with the VS account of the other. It closes the service at the provider it leaves ([VSP-SVC-8]), after it has moved its data when the two hosts exchange an archive ([VSP-SVC-17]). After that proposal the entry names neither the identifier nor the VS account of the service: the provider applies this rule until the end of the window, and not [VSP-SVC-13]. A service that the customer does not close is closed by the provider under the notice of [VSP-SVC-15], as any suspended service. A provider SHOULD set that date: a former identifier is not to be served for ever, and once the customer releases it, the registry lets another entry take the string.
 - [VSP-SVC-10] **What the customer must do once.** A hosted service publishes its own Service credential by recording an issuance, which the registry refuses until the Corporation has accepted the governance framework of the ecosystem of the Service schema ([GF-CHECK-3]). A client checks this acceptance when the first service is prepared, and collects it with the registration.
 - [VSP-SVC-11] **Naming the provider.** The DID Document of an active hosted service MUST name the entry of the provider that hosts it, with a service entry of type `HostingProvider` whose `serviceEndpoint` is the DID URL of that entry (its `id` in the DID Document of the provider, for instance `did:web:provider.example#hosting-provider`). A client uses it to show which provider hosts a service, and to find the API at which the service is managed; it relies on it only after the provider, under a session of the customer, lists the service among the customer's.
 - [VSP-SVC-12] **States and transitions.** A hosted service is in one of six states. `CLOSED` is final.
@@ -640,7 +664,7 @@ sequenceDiagram
   | `SUSPENDED` | `ACTIVE` | The customer: Resume; or the provider | No cause holds any more ([VSP-SVC-14]). A Resume is refused while a cause other than the customer's request holds |
   | `ACTIVE`, `SUSPENDED` | `CLOSED` | The customer: Close; or the provider | For the provider: the service is `SUSPENDED`, and its `expiresAt` has passed ([VSP-SVC-15]) |
 
-  Read is accepted in every state; Change in `PREPARED` and `ACTIVE`; Discard in `PREPARING`, `PREPARED` and `FAILED`; Suspend in `ACTIVE`; Resume in `SUSPENDED`; Close in `ACTIVE` and `SUSPENDED`. In any other state an operation is refused with `409`, as a `state-conflict` ([VSP-ERR-2]). A suspended customer account restricts them further ([VSP-CUST-5]). Every transition is an event ([VSP-EVT-1]).
+  Read is accepted in every state; Change in `PREPARED` and `ACTIVE`; Discard in `PREPARING`, `PREPARED` and `FAILED`; Suspend in `ACTIVE`; Resume in `SUSPENDED`; Close in `ACTIVE` and `SUSPENDED`; Prepare a next identifier, Discard the next identifier and Read an archive in `ACTIVE`; Ask for an archive in `ACTIVE` and `SUSPENDED`. In any other state an operation is refused with `409`, as a `state-conflict` ([VSP-ERR-2]). A suspended customer account restricts them further ([VSP-CUST-5]). Every transition is an event ([VSP-EVT-1]).
 - [VSP-SVC-13] **An entry that stops matching.** The provider keeps following the registry after the activation. When the service entry no longer names the VS account of the service, because the customer changed it or cleared it, the provider suspends the service, with the cause `ENTRY_MISMATCH`. The cause ends when the entry names that account again. When the entry no longer names the identifier of the service, after a rotation, [VSP-SVC-9] applies, also when the same proposal changed the VS account.
 - [VSP-SVC-14] **Suspension and its causes.** A suspended service is not available: the provider MUST answer no request addressed to it, neither from its peers nor for its administration. It MUST keep the DID Document of the service readable, with what that document links to (the credentials the service publishes, its status lists): the identifier still resolves, and the credentials the service issued can still be verified. The provider keeps, for each service, the causes for which it is suspended. A service is `SUSPENDED` while at least one cause holds, and `reasons` lists those that hold, each with a stable `code` and a `detail` written for the person. A service that is `PREPARED` under an entry that does not match yet carries the cause `ENTRY_MISMATCH` in the same way ([VSP-SVC-7]). The causes of a suspended customer account hold for each of its services ([VSP-CUST-5]).
 
@@ -671,6 +695,33 @@ sequenceDiagram
   - **Closing is final** ([VSP-SVC-8]): the keys of the service are destroyed and the service cannot be recovered; only a copy of its data remains available, for the retrieval period. A customer that wants to keep the service acts before `expiresAt`: it ends the causes of the suspension, or it moves the service to another host ([VSP-SVC-9]).
   - **Notice.** A provider closes a service by itself only at or after the `expiresAt` it announced. For a suspended service it MUST set `expiresAt` at least the notice of its descriptor ahead ([VSP-DISC-3]), which MUST be at least 30 days, and MUST NOT bring it forward afterwards. A provider that wants to close an active service suspends it first, with its cause.
   - A change of `expiresAt` is an event ([VSP-EVT-1]). A client MUST show `expiresAt` to the person together with what happens at that time.
+- [VSP-SVC-16] **A next identifier.** A provider MAY let a customer change the identifier of a hosted service without leaving, for instance to end an identifier whose keys are in doubt. Its descriptor says so (`nextIdentifier`, [VSP-DISC-3]). On Prepare a next identifier, the provider creates a second identifier for the service, with keys of its own, and gives it as `nextDid`; the event `service.identifier` tells when it is there. From then on the provider MUST serve the DID Document of that identifier, with the credentials that the service publishes, so that the service is trusted in the block of a rotation to it ([TR-10]). The service runs no exchange under that identifier before the rotation ([VT-PROTO-8]). The customer reserves `nextDid` on its service entry and rotates to it ([MOD-VS-MSG-2], [MOD-VS-MSG-3]); before it reserves, a client checks that no service entry holds or reserves the string. When the provider reads the rotation, `nextDid` becomes the `did` of the service and the service goes on: this rotation is not a departure. The provider serves the former identifier until the end of its transition window, and keeps it while the entry reserves it, so that the customer can rotate back. A service has one next identifier at most: a second Prepare answers with the service as it is. Discard the next identifier destroys it with its keys. The provider refuses it, as a `state-conflict`, while the service entry reserves that identifier: the customer releases it first ([MOD-VS-MSG-2]).
+- [VSP-SVC-17] **The archive of a service that leaves.** A provider MAY give a customer an archive of the data of a service while the service is open, so that another host can take them. Its descriptor lists the formats of archive that it gives and reads (`archiveFormats`, [VSP-DISC-3]); with an empty list it offers neither this rule nor the reading of [VSP-SVC-18]. This specification defines no format: a format is defined with the software that hosts services, and two hosts exchange an archive when each lists its name. Whatever its format, an archive holds no key of the service, and carries a signature made with a key of the identifier of the service. On Ask for an archive, the provider prepares the archive and reports it in `archive` of the service:
+
+  | Field | Type | Content |
+  |---|---|---|
+  | `state` | string | `PREPARING`, `READY` or `FAILED`. |
+  | `format` | string | The name of the format of the archive. |
+  | `url` | string or `null` | While `READY`: the `https` address that answers a `GET` with the archive. |
+  | `expiresAt` | datetime or `null` | While `READY`: the time after which the address no longer answers. |
+  | `detail` | string or `null` | While `FAILED`: why, for the person. |
+
+  The address needs no authentication: whoever holds it reads the data. The provider MUST therefore make it impossible to guess, MUST end it at `expiresAt`, at most 24 hours after the archive is ready, and SHOULD end it after the first complete read. A client gives the address to the host that the service moves to ([VSP-SVC-18]) and to nobody else. A new Ask ends the former address and prepares a new archive. A change of `archive` is an event (`service.archive`). **When.** For a service that leaves, the customer asks after the rotation ([VSP-SVC-9]): the service starts nothing from then on, so the archive is complete. The host that reads the archive verifies its signature with the DID Document of the identifier of the service. A customer therefore moves its data before it closes the service, since a closed service no longer resolves ([VSP-SVC-8]). The copy of [VSP-SVC-8], for a person and after the closing, is another matter.
+- [VSP-SVC-18] **A service that arrives.** A service that leaves another host is prepared as any other ([VSP-SVC-3]). In the place of a registration, the customer reserves the identifier of the statement on its service entry, and rotates to it with the VS account of the statement in the same proposal ([VSP-SVC-9]); the provider activates the service when the entry matches ([VSP-SVC-7]). While the entry of the customer reserves the identifier of a prepared service, the provider MUST serve, in the DID Document of that identifier, the credentials that the service publishes under its current identifier: the service is then trusted in the block of the rotation ([TR-10]). **Reading an archive.** A provider that lists a format ([VSP-SVC-17]) lets the customer give an active service the archive of the host it left. Read an archive names the address of that archive:
+
+  ```json
+  { "source": "https://former-host.example/archives/Qm3x9Jt0aW7ZkL2nB8sYdH5uCwJ1fTgR6iOqEvMxVt3" }
+  ```
+
+  The provider reads the address one time and follows no redirect. It MUST refuse, as `invalid-content`, an address whose host resolves to a loopback, link-local or private address. It reports the reading in `import` of the service:
+
+  | Field | Type | Content |
+  |---|---|---|
+  | `state` | string | `READING`, `READ` or `FAILED`. |
+  | `at` | datetime | When the state last changed. |
+  | `detail` | string or `null` | While `FAILED`: why, for the person. |
+
+  Before `READ`, the provider MUST verify that the format is one it lists; that the signature of the archive verifies with the DID Document of the identifier that the archive names; and that this identifier is, or was, an identifier of the service entry of the service, which it reads from the registry. An archive that fails one of them is `FAILED`. `READ` means that the service holds what the archive brings and has applied nothing. A person of the customer who may configure the service sees what the archive would do, and confirms it, in the administration of the service ([VSP-REQ-2]): applying an archive can issue credentials again in the name of the customer and at its cost, so nothing of it is applied without that confirmation. A new Read replaces an archive that is not applied. A change of `import` is an event (`service.import`).
 
 ## [VSP-EVT] Events
 
@@ -691,6 +742,9 @@ sequenceDiagram
   | `service.state` | The state of a service changed, or the causes that hold for it ([VSP-SVC-12], [VSP-SVC-14]) | `state` |
   | `service.expiry` | The `expiresAt` of a service was set, changed or cleared ([VSP-SVC-15]) | `expiresAt` |
   | `service.item` | The item of a service changed, or its recommended settings ([VSP-SVC-2]) | `item` |
+  | `service.identifier` | The identifier of a service changed, or its next identifier ([VSP-SVC-16]) | `did`, `nextDid` |
+  | `service.archive` | The archive of a service changed ([VSP-SVC-17]) | `state` |
+  | `service.import` | The reading of an archive changed ([VSP-SVC-18]) | `state` |
   | `service.removed` | A service was discarded and no longer exists | Empty |
 
   A client ignores an event whose type it does not know ([VSP-API-1]).
@@ -739,6 +793,7 @@ sequenceDiagram
   | `Customer`, `Terms`, `TermsAcceptance` | The customer account, the acceptance in force, the body of an acceptance | [VSP-CUST-1], [VSP-CUST-7] |
   | `Catalogue`, `Item`, `Price`, `Recommended` | The catalogue and its items | [VSP-CAT-1] |
   | `Service`, `ServiceList`, `PrepareRequest`, `Prepared`, `ChangeRequest` | A hosted service, and the bodies and answers of its calls | [VSP-SVC-1], [VSP-SVC-2] |
+  | `Archive`, `Import`, `ImportRequest`, `ArchiveFormat` | The archive of a service that leaves, the reading of an archive by a service that arrives, and the body of that call | [VSP-SVC-17], [VSP-SVC-18] |
   | `Event`, `Events` | An event, and the answer of the events call | [VSP-EVT-1], [VSP-EVT-3] |
   | `Problem`, `Reason` | An error, and a cause | [VSP-ERR-1], [VSP-SVC-14] |
   | `DateTime`, `Duration`, `RegistryId`, `Account`, `Did`, `OpaqueId`, `Amount` and the other values | The forms of values | [VSP-API-5], [VSP-API-6] |
@@ -766,6 +821,10 @@ sequenceDiagram
   | `suspendService` | `POST {base}/v5/services/{id}/suspend` | [VSP-SVC-2] |
   | `resumeService` | `POST {base}/v5/services/{id}/resume` | [VSP-SVC-2] |
   | `closeService` | `POST {base}/v5/services/{id}/close` | [VSP-SVC-2] |
+  | `prepareNextIdentifier` | `POST {base}/v5/services/{id}/next-identifier` | [VSP-SVC-16] |
+  | `discardNextIdentifier` | `DELETE {base}/v5/services/{id}/next-identifier` | [VSP-SVC-16] |
+  | `createArchive` | `POST {base}/v5/services/{id}/archive` | [VSP-SVC-17] |
+  | `importArchive` | `POST {base}/v5/services/{id}/import` | [VSP-SVC-18] |
   | `listEvents` | `GET {base}/v5/events` | [VSP-EVT-3] |
 
 - [VSP-SCH-3] **OpenAPI.** [`openapi.json`](openapi.json) describes the calls in the OpenAPI 3.1 form: their paths, their parameters, their bodies and their answers, by reference to the schemas. It is built from them for the convenience of implementers, and adds no rule: this document and the schemas prevail over it.
