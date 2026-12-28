@@ -23,6 +23,8 @@
 
 A person signed in at an identity provider has no session at the agent: the token of the identity provider is sent with each call, and checked each time (A21).
 
+While wallet login is switched off for a service, an account that may configure still signs in: its session reaches the sign-in settings (section 8) and nothing else, and every other account is refused with the reason (A14, A22).
+
 ## 2. Flows
 
 *The Verifiable Trust flows of a service: onboarding processes, issuances, presentations, in both roles.*
@@ -33,12 +35,13 @@ A person signed in at an identity provider has no session at the agent: the toke
 | `countFlows` | Counts them | The same filters | A count per status | A, P | B4, [VFE-CON-API-3] | Frontend |
 | `getFlow` | Reads one | The flow | The flow: its steps, its open tasks, its block, its timeline, its data, the author of each act | A, P | B1, H3, [VFE-CON-API-3] | Frontend |
 | `requestCredential` | Starts an issuance as holder | The service, the issuer, the schema; optional claims and documents; a reference | The flow | A, P | B5, B9, B10, [VFE-CON-FLOW-7] | Frontend |
-| `offerCredential` | Starts an issuance as issuer | The service, the peer, the schema; a reference; and, or not, the offer: the claims, the expiry where the schema requires one, an optional comment, the issuance it replaces | The flow. With the offer, it is sent at once. Without it, the flow opens at the review of the issuer, with an `ISSUANCE_REVIEW` task in which a person prepares the offer, and may add a summary | A | B5, B9, B10, [VFE-CON-FLOW-7] | Frontend |
+| `offerCredential` | Starts an issuance as issuer | The service, the peer, the schema; a reference; and, or not, the offer: the claims, the expiry where the schema requires one, an optional comment, the issuance it replaces | The flow. With the offer, it is sent at once. Without it, the flow opens at the review of the issuer, with an `ISSUANCE_REVIEW` task in which a person prepares the offer, and may add a summary | A, P | B5, B9, B10, A18, [VFE-CON-FLOW-7] | Frontend |
 | `requestPresentation` | Starts a presentation as verifier | The service, the peer, the schemas, for each whether the presentation is anchored, an optional purpose; a reference | The flow | A, P | B5, B9, B10, [VFE-CON-FLOW-7] | Frontend |
 | `retryFlow` | Asks the service to try a blocked flow again | The flow | The flow | A, P | B7, [VFE-CON-API-3] | Frontend |
+| `abandonFlow` | Ends an issuance or a presentation that the service started | The flow | The flow, withdrawn. The service ends the open exchange with the peer | A, P | B5, A18 | New |
 | `reportTransaction` | Tells the service that a transaction it waits for was sent | The flow, the hash | The flow. The service confirms the transaction against the indexer before it resumes | A | C8, [VFE-CON-API-6] | Frontend |
 
-An onboarding is never started here: it starts on the registry, and the service opens the flow by itself (B6). A flow is ended by an action of one of its tasks (withdraw, abandon, decline, refuse). What a flow costs on the registry is paid by the Corporation that owns the service, whoever started it (B10).
+An onboarding is never started here: it starts on the registry, and the service opens the flow by itself (B6). A flow is ended by an action of one of its tasks (withdraw, abandon, decline, refuse), or by `abandonFlow` when the service started it. A transaction is reported by an account only: a person signed in at an identity provider signs none (A18). What a flow costs on the registry is paid by the Corporation that owns the service, whoever started it (B10).
 
 ## 3. Tasks
 
@@ -66,7 +69,7 @@ The eight kinds of task, the actions of each and the data sent with each action 
 
 | Operation | What it does | Gives | Returns | Who | From | Status |
 |---|---|---|---|---|---|---|
-| `getService` | The service at a glance | The service | Its `vsId`, its identifier, its Corporation; its Service credential, issued or blocked with the reason; the Organization or Persona credential it presents, with the end of its validity, and whether it holds the credential that will replace it; what its DID Document publishes; counts: credentials held, open tasks, blocked flows | A, P | H8, G6 | New |
+| `getService` | The service at a glance | The service | Its `vsId`, its identifier, its Corporation; its next identifier, when it holds one; its Service credential, issued or blocked with the reason; the Organization or Persona credential it presents, with the end of its validity, and whether it holds the credential that will replace it; what its DID Document publishes; counts: credentials held, open tasks, blocked flows | A, P | H8, G6, F17 | New |
 | `listCredentials` | Lists the credentials the service holds | Filters: the schema, the state, how the credential is presented; a cursor | Credentials: the schema and its ecosystem, the issuer, a summary of the claims, the validity, the state (not yet valid, valid, expired, revoked, or not valid while its issuer does not resolve as a Verifiable Service), and how it is presented: published, on request, on approval, or not published yet, when it waits to replace the Organization or Persona credential the service publishes | A, P | H1, G6 | List |
 | `getCredential` | Reads one | The credential | The claims in full; the issuer; the issuance (its exchange, its date, its digest); the validity; the state, read at that moment; how it is presented and who may request it under its schema; the credential it replaced, or that replaced it, or the one it will replace and from when; how many times it was presented over a period | A, P | H1, B11, G6 | List |
 
@@ -90,9 +93,9 @@ Two things in sections 5 and 6 follow the rule that every issuer is verified as 
 
 | Operation | What it does | Gives | Returns | Who | From | Status |
 |---|---|---|---|---|---|---|
-| `listIssuedCredentials` | Lists what the service issued | Filters: the holder, the schema, the state, a period; a cursor | Credentials: the holder, the schema, the exchange, the validity, the state | A | H4 | List |
-| `getIssuedCredential` | Reads one | The credential | The same, with the claims issued and the credential it replaced | A | H4 | List |
-| `revokeIssuedCredential` | Revokes one | The credential | The credential, revoked. The service records the revocation where the schema has a revocable digest, and tells the holder | A | H4, B10 | List |
+| `listIssuedCredentials` | Lists what the service issued | Filters: the holder, the schema, the state, a period; a cursor | Credentials: the holder, the schema, the exchange, the validity, the state | A, P | H4, A18 | List |
+| `getIssuedCredential` | Reads one | The credential | The same, with the claims issued and the credential it replaced | A, P | H4, A18 | List |
+| `revokeIssuedCredential` | Revokes one | The credential | The credential, revoked. The service records the revocation where the schema has a revocable digest, and tells the holder | A, P | H4, B10, A18 | List |
 
 ## 8. Configuration of the service
 
@@ -107,6 +110,9 @@ Two things in sections 5 and 6 follow the rule that every issuer is verified as 
 | `listServiceEntries` | Lists the channels and the services the service declares in its DID Document: a website, an account on a social network, a messaging number, a shop | The service | Entries: the type, the address, whether the control of the address was checked, the date | A, P | G5 | Open |
 | `addServiceEntry` | Declares one | The type, the address | The entry | Open | G5 | Open |
 | `removeServiceEntry` | Withdraws one | The entry | Nothing | Open | G5 | Open |
+| `listKeys`, `endKey` | The keys with which the service signs; ending one, for instance one that leaked | The service; the key | The keys, each with its type, its date, and the date it was ended. The service signs again what it signed with the key, replaces it in its DID Document, and offers again each credential issued with it | G | G15 | New |
+| `getVsAccount`, `prepareNextVsAccount` | The VS account of the service; preparing a new one | The service | The account that the service entry names, those the installation holds for the service, and the next one. The Corporation then names the next account in the service entry | G | F19 | New |
+| `getImport`, `confirmImport`, `discardImport` | What the archive of another installation would bring, after a move of the service; applying it, or not | The service | The import: the identifier and the date of the archive, the number of credentials held and issued, the number to issue again, the settings it sets; nothing is applied before the confirmation | G | F18 | New |
 | `getNotificationSettings`, `setNotificationSettings` | Whether a person is told of each verification of the credentials, and of the coming expiry of the Organization or Persona credential the service publishes, and where | The service | The settings | Open | H5, G6 | Open |
 
 ## 9. Records and events
@@ -153,5 +159,5 @@ A public page for an organization, and a search of the organizations, are pages 
 | 3 | **What a verifier keeps.** `getPresentationReceived` reads the state of a credential again later, and `getPresentationEvidence` returns the presentation: the service keeps what it received. For how long, and whether the owner sets it, is to state ([VT-PRES-VS-8] leaves it to the governance frameworks) |
 | 4 | **Refused requests.** That a request refused before any disclosure is recorded and listed with the service that asked |
 | 5 | **Who may start a flow and who may revoke (B10)**, for a delegate |
-| 6 | **Ending a request the service started**: a presentation request that is not answered, an offer that is not accepted. The frontend specification gives no action for it |
+| 6 | **Ending a request the service started**: a presentation request that is not answered, an offer that is not accepted. `abandonFlow` ends it (section 2). The frontend specification gives no action for it yet |
 | 7 | **Which of these operations are stable for the generation (A20)**: the session and the flows are; the descriptor, the tasks and the documents are to settle; the rest can change in a minor release |
