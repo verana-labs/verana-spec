@@ -996,6 +996,66 @@
         }
       }
     },
+    "/v5/flows/{flowId}/information-step": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "completeInformationStep",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-FLOW-17]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flowId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Flow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v5/tasks": {
       "servers": [
         {

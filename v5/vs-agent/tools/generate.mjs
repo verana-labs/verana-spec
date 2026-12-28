@@ -897,6 +897,7 @@ const ADMIN_OPS = [
   ['retryFlow', 'POST', '/v5/flows/{flowId}/retry', 'VSA-ADM-FLOW-10', { res: [200, 'Flow'] }],
   ['reportTransaction', 'POST', '/v5/flows/{flowId}/transactions', 'VSA-ADM-FLOW-11', { body: 'ReportTransactionRequest', res: [202, 'Flow'] }],
   ['abandonFlow', 'POST', '/v5/flows/{flowId}/abandon', 'VSA-ADM-FLOW-14', { res: [200, 'Flow'] }],
+  ['completeInformationStep', 'POST', '/v5/flows/{flowId}/information-step', 'VSA-ADM-FLOW-17', { res: [200, 'Flow'] }],
   ['listTasks', 'GET', '/v5/tasks', 'VSA-ADM-TASK-4', { q: ['vsId', 'kind', ...paging], res: [200, 'TaskList'] }],
   ['countTasks', 'GET', '/v5/tasks/count', 'VSA-ADM-TASK-4', { q: ['vsId'], res: [200, 'TaskCount'] }],
   ['getTask', 'GET', '/v5/tasks/{taskId}', 'VSA-ADM-TASK-4', { res: [200, 'Task'] }],

@@ -128,7 +128,7 @@ When the holder accepts, the agent records the issuance with the VS account (`is
 | `VERANA_CORPORATION_ID`, an account from a mnemonic, `vs_operator` | A Corporation per tenant, named at the preparation or by `CORPORATION_ID`; a VS account per Corporation created by the agent ([VSA-OVR-TEN]) |
 | `ADMIN_API_AUTH_MODE`, `AGENT_MODE` | Sign-in settings per tenant ([VSA-ADM-SET-2]); the policy of a tenant ([VSA-ADM-SET-4]) |
 | Admin API `/v2`, scopes `auth`, `agent`, `didcomm`, `openid4vc`, `anoncreds`, `vt` | Administration interface `/v5` for people and systems ([VSA-ADM]); the application interface under `/v5/tenants/{tenantId}/` ([VSA-APP]), method by method in section 11; the `vt` scope replaced by flows and tasks |
-| Flows keyed by `participantSessionId`; `sendOobLink`, `validateFlow`, `rejectFlow`, `editCredentialClaims` | Flows keyed by `flowId`, with tasks; `validate`, `refuse`, `request-information`, `offer` as actions ([VSA-ADM-TASK-6]) |
+| Flows keyed by `participantSessionId`; `sendOobLink`, `startValidation`, `validateFlow`, `rejectFlow`, `editCredentialClaims` | Flows keyed by `flowId`, with tasks; `validate`, `refuse`, `request-information`, `offer` as actions ([VSA-ADM-TASK-6]); `completeInformationStep` for an out-of-band step done ([VSA-ADM-FLOW-17]) |
 | Error envelope `error.code`, `error.message` | Problem details, `urn:verana:vsa:error:` ([VSA-ADM-CONV-4]) |
 | Events webhook `{scope}.{module}.{event}` | Events read after a position, optional stream ([VSA-ADM-REC]); webhook per tenant ([VSA-APP-EVT-2]) |
 | vt-flow 1.0 over DIDComm v1 and v2 | The DIDComm v2 binding only ([VSA-CHAN]) |
