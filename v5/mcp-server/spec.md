@@ -26,8 +26,8 @@ Readers need a basic knowledge of the documents in the table below and of the Co
 | [VPR specification v5](https://verana-labs.github.io/verifiable-trust-vpr-spec/) (the VPR spec) | commit `41c92ac` |
 | [Indexer v5 Specification](../verana-indexer/spec.md) (the indexer spec) | verana-labs/verana-spec#165, commit `82457f2` |
 | [Verana Graph v5 Specification](../verana-graph/spec.md) (the graph spec) | verana-labs/verana-spec#154, commit `56daf1a` |
-| [VS Agent v5 Specification](../vs-agent/spec.md) (the agent spec) | verana-labs/verana-spec#161, commit `ae85f02` |
-| [Hosting Provider v5 Specification](../hosting-provider/spec.md), for the wallet login the agent spec takes from it | verana-labs/verana-spec#142, commit `64ee6f3` |
+| [VS Agent v5 Specification](../vs-agent/spec.md) (the agent spec) | verana-labs/verana-spec#161, commit `f6f4efe` |
+| [Hosting Provider v5 Specification](../hosting-provider/spec.md), for the wallet login the agent spec takes from it | verana-labs/verana-spec#142, commit `0c0629d` |
 
 The four pull requests are open: a link to one of these documents, or to one of its sections, resolves once its pull request is merged.
 
@@ -681,6 +681,7 @@ The filter of [VMS-TOOLS-AVAIL-5] comes before every other rule of this section.
 | `verana.vsa.flow.retryFlow` | [[VSA-ADM-FLOW]](../vs-agent/spec.md#vsa-adm-flow-flows) | D |
 | `verana.vsa.flow.reportTransaction` | [[VSA-ADM-FLOW]](../vs-agent/spec.md#vsa-adm-flow-flows), with the `tx_hash` of a ledger tool. The agent then tries a blocked step again, which can pay | D |
 | `verana.vsa.flow.abandonFlow` | [[VSA-ADM-FLOW]](../vs-agent/spec.md#vsa-adm-flow-flows) | D |
+| `verana.vsa.flow.completeInformationStep` | [[VSA-ADM-FLOW-17]](../vs-agent/spec.md#vsa-adm-flow-flows) | A |
 | `verana.vsa.task.listTasks` | [[VSA-ADM-TASK]](../vs-agent/spec.md#vsa-adm-task-tasks) | R |
 | `verana.vsa.task.countTasks` | [[VSA-ADM-TASK]](../vs-agent/spec.md#vsa-adm-task-tasks) | R |
 | `verana.vsa.task.getTask` | [[VSA-ADM-TASK]](../vs-agent/spec.md#vsa-adm-task-tasks) | R |
@@ -713,6 +714,7 @@ The filter of [VMS-TOOLS-AVAIL-5] comes before every other rule of this section.
 | `verana.vsa.settings.listKeys` | [[VSA-ADM-SET-11]](../vs-agent/spec.md#vsa-adm-set-settings-of-a-tenant) | R |
 | `verana.vsa.settings.getVsAccount` | [[VSA-ADM-SET-12]](../vs-agent/spec.md#vsa-adm-set-settings-of-a-tenant) | R |
 | `verana.vsa.settings.prepareNextVsAccount` | [[VSA-ADM-SET-12]](../vs-agent/spec.md#vsa-adm-set-settings-of-a-tenant) | A |
+| `verana.vsa.settings.discardNextVsAccount` | [[VSA-ADM-SET-12]](../vs-agent/spec.md#vsa-adm-set-settings-of-a-tenant) | D |
 | `verana.vsa.record.listActs` | [[VSA-ADM-REC-1]](../vs-agent/spec.md#vsa-adm-rec-acts-and-events) | R |
 | `verana.vsa.record.listEvents` | [[VSA-ADM-REC-4]](../vs-agent/spec.md#vsa-adm-rec-acts-and-events) | R |
 
