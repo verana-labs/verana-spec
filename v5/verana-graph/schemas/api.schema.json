@@ -142,6 +142,7 @@
       "description": "A credential ([TG-QRY-3]).",
       "required": [
         "id",
+        "digestSri",
         "ecsKind",
         "schemaId",
         "issuedAtTime",
@@ -160,6 +161,10 @@
               "type": "null"
             }
           ]
+        },
+        "digestSri": {
+          "type": "string",
+          "description": "Its identity ([TG-MODEL-3])."
         },
         "ecsKind": {
           "anyOf": [
@@ -934,7 +939,7 @@
                           },
                           {
                             "type": "object",
-                            "description": "The key of a credential or of a service endpoint (`vsId`, `id`), or of a participation (`vsId`, `schemaId`, `role`).",
+                            "description": "The key of a credential (`vsId`, `digestSri`), of a service endpoint (`vsId`, `id`), or of a participation (`vsId`, `schemaId`, `role`).",
                             "required": [
                               "vsId"
                             ],
@@ -942,15 +947,11 @@
                               "vsId": {
                                 "$ref": "#/$defs/RegistryId"
                               },
+                              "digestSri": {
+                                "type": "string"
+                              },
                               "id": {
-                                "anyOf": [
-                                  {
-                                    "type": "string"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
+                                "type": "string"
                               },
                               "schemaId": {
                                 "$ref": "#/$defs/RegistryId"
@@ -1230,12 +1231,12 @@
                   "did": {
                     "$ref": "#/$defs/Did"
                   },
-                  "credentialId": {
+                  "digestSri": {
                     "type": "string"
                   }
                 },
                 "required": [
-                  "credentialId"
+                  "digestSri"
                 ],
                 "oneOf": [
                   {
@@ -1298,7 +1299,7 @@
                           },
                           {
                             "type": "object",
-                            "description": "The key of a credential or of a service endpoint (`vsId`, `id`), or of a participation (`vsId`, `schemaId`, `role`).",
+                            "description": "The key of a credential (`vsId`, `digestSri`), of a service endpoint (`vsId`, `id`), or of a participation (`vsId`, `schemaId`, `role`).",
                             "required": [
                               "vsId"
                             ],
@@ -1306,15 +1307,11 @@
                               "vsId": {
                                 "$ref": "#/$defs/RegistryId"
                               },
+                              "digestSri": {
+                                "type": "string"
+                              },
                               "id": {
-                                "anyOf": [
-                                  {
-                                    "type": "string"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
+                                "type": "string"
                               },
                               "schemaId": {
                                 "$ref": "#/$defs/RegistryId"
@@ -1357,7 +1354,7 @@
                           },
                           {
                             "type": "object",
-                            "description": "The key of a credential or of a service endpoint (`vsId`, `id`), or of a participation (`vsId`, `schemaId`, `role`).",
+                            "description": "The key of a credential (`vsId`, `digestSri`), of a service endpoint (`vsId`, `id`), or of a participation (`vsId`, `schemaId`, `role`).",
                             "required": [
                               "vsId"
                             ],
@@ -1365,15 +1362,11 @@
                               "vsId": {
                                 "$ref": "#/$defs/RegistryId"
                               },
+                              "digestSri": {
+                                "type": "string"
+                              },
                               "id": {
-                                "anyOf": [
-                                  {
-                                    "type": "string"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
+                                "type": "string"
                               },
                               "schemaId": {
                                 "$ref": "#/$defs/RegistryId"

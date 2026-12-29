@@ -117,14 +117,14 @@ const input = (properties, required = [], withService = true) => ({
 });
 const nodeKey = sent('A node of the graph.', {
   type: { enum: NODE_TYPES },
-  id: { description: 'The key of the node.', anyOf: [{ type: 'string' }, sent('The key of a credential or of a service endpoint (`vsId`, `id`), or of a participation (`vsId`, `schemaId`, `role`).', { vsId: id, id: nullable({ type: 'string' }), schemaId: id, role: ref('Role') }, ['id', 'schemaId', 'role'])] },
+  id: { description: 'The key of the node.', anyOf: [{ type: 'string' }, sent('The key of a credential (`vsId`, `digestSri`), of a service endpoint (`vsId`, `id`), or of a participation (`vsId`, `schemaId`, `role`).', { vsId: id, digestSri: { type: 'string' }, id: { type: 'string' }, schemaId: id, role: ref('Role') }, ['digestSri', 'id', 'schemaId', 'role'])] },
 });
 const INPUTS = {
   A2: input({}),
   A5: input({ ecsKind: { enum: ESSENTIAL }, schemaId: id, claims: { type: 'boolean' } }),
   A6: input({ ecsKind: { enum: ESSENTIAL }, schemaId: id }),
   A8: input({}),
-  B1: input({ credentialId: { type: 'string' } }, ['credentialId']),
+  B1: input({ digestSri: { type: 'string' } }, ['digestSri']),
   F1: input({ from: { ...nodeKey, additionalProperties: false }, to: { ...nodeKey, additionalProperties: false } }, ['from', 'to'], false),
   G1: input({ accreditationId: id }, ['accreditationId'], false),
 };
@@ -156,6 +156,7 @@ const defs = {
   }),
   CredentialRef: sent('A credential ([TG-QRY-3]).', {
     id: nullable(str('The `id` of the credential.')),
+    digestSri: str('Its identity ([TG-MODEL-3]).'),
     ecsKind: nullable({ enum: ESSENTIAL }),
     schemaId: nullable(id),
     issuedAtTime: nullable(time),
