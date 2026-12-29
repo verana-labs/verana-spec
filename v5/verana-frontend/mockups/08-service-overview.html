@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview tab: the service itself, and its first steps | Verana Frontend v5 mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#5B21D6}a:hover{color:#3F1A99}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;color:#374151;text-decoration:none;font-size:14px}
+.nav:hover{color:#111827}
+.nav.on{background:#EFE9FE;color:#4C1D95;font-weight:600}
+.badge{background:#763EF0;color:#fff;border-radius:999px;font-size:12px;font-weight:600;padding:1px 8px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px}
+.btn{font:inherit;font-size:14px;font-weight:600;border-radius:10px;padding:10px 16px;border:1px solid #D1D5DB;background:#fff;color:#111827;cursor:pointer;min-height:44px}
+.btn.pri{background:#763EF0;border-color:#763EF0;color:#fff}
+.btn.danger{border-color:#E5B4B0;color:#B91C1C}
+.btn[disabled]{background:#F3F4F6;color:#4B5563;cursor:not-allowed}
+.tab{padding:12px 4px;font-size:14px;color:#4B5563;text-decoration:none;border-bottom:2px solid transparent}
+.tab.on{color:#4C1D95;font-weight:600;border-bottom-color:#763EF0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.t th{text-align:left;font-size:12px;font-weight:600;color:#4B5563;padding:10px 16px;border-bottom:1px solid #E5E7EB;white-space:nowrap}
+.t td{font-size:14px;padding:14px 16px;border-bottom:1px solid #F0F1F4;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+.sub{font-size:12px;color:#4B5563}
+.h2{margin:0;font-size:16px;font-weight:700}
+.h3{margin:0;font-size:14px;font-weight:700}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:600;color:#111827}
+.field input,.field select,.field textarea{font:inherit;font-size:14px;border:1px solid #C7CBD3;border-radius:10px;padding:10px 12px;min-height:44px;background:#fff;color:#111827}
+.mono{font-family:ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F7F7FB; font-family: Inter, system-ui, sans-serif; color: #111827">
+
+  <nav aria-label="Main" style="flex: 0 0 248px; background: #fff; border-right: 1px solid #E5E7EB; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 6px">
+      <span style="font-size: 18px; font-weight: 700; color: #4C1D95">Verana</span>
+      <span class="pill" style="background: #FEF3C7; color: #8A3F06">Testnet</span>
+    </div>
+    <button class="card" style="font: inherit; text-align: left; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 4px" aria-label="Acting Corporation: Nordbank AG. Change">
+      <span class="sub">Acting for</span>
+      <span style="font-size: 14px; font-weight: 600">Nordbank AG</span>
+      <span style="display: flex; gap: 6px"><span class="pill" style="background: #EFE9FE; color: #4C1D95">Delegate</span><span class="pill" style="background: #E0ECFF; color: #1D4ED8">Member</span></span>
+    </button>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <a class="nav" href="#">Dashboard</a>
+      <a class="nav" href="#">Account</a>
+      <a class="nav" href="#">Corporation <span class="badge">1</span></a>
+      <a class="nav on" href="01-service-flows.html" aria-current="page">Services <span class="badge">3</span></a>
+      <a class="nav" href="#">Ecosystems</a>
+      <a class="nav" href="#">Discover &amp; Join</a>
+      <a class="nav" href="03-pending-tasks.html">Pending Tasks <span class="badge">6</span></a>
+      <a class="nav" href="#">Network</a>
+      <a class="nav" href="#">Settings</a>
+    </div>
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding: 0 6px">
+      <span class="sub">Chain, indexer, frontend: healthy</span>
+      <span style="font-size: 13px; font-weight: 600">verana1q4d…7k2m</span>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+    <div class="sub"><a href="01-service-flows.html">Services</a> / Service #57</div>
+
+    <header class="card" style="padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center">
+      <div aria-hidden="true" style="width: 56px; height: 56px; border-radius: 12px; background: #6B7280; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700">?</div>
+      <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+          <h1 style="margin: 0; font-size: 22px; font-weight: 700">Service #57</h1>
+          <span class="pill" style="background: #F3F4F6; color: #374151"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9.5 9.5l5 5"/><path d="M14.5 9.5l-5 5"/></svg> Not a Verifiable Service yet</span>
+          <span class="pill" style="background: #E0ECFF; color: #1D4ED8">Hosted by Harbor Cloud</span>
+        </div>
+        <div class="sub">Owned by Nordbank AG. It has no name yet: a name comes with its Service credential.</div>
+        <div class="sub mono">did:web:treasury-nordbank.harbor.example &nbsp; #57</div>
+      </div>
+      <button class="btn">Trigger a resolver</button>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; border-bottom: 1px solid #E5E7EB">
+      <a class="tab on" href="08-service-overview.html" aria-current="page">Overview</a>
+      <a class="tab" href="#">Accreditations</a>
+      <a class="tab" href="09-credentials.html">Credentials</a>
+      <a class="tab" href="10-presentations.html">Presentations</a>
+      <a class="tab" href="01-service-flows.html">Flows</a>
+      <a class="tab" href="11-settings.html">Configuration</a>
+      <a class="tab" href="#">Activity</a>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: #EFE9FE; border-radius: 12px; padding: 12px 16px">
+      <span style="font-size: 14px; color: #3B1B8F">Connected to this service as <strong>verana1q4d…7k2m</strong>, member of Nordbank AG. You may configure it. The session ends at 17:40.</span>
+      <button class="btn" style="min-height: 44px">Disconnect</button>
+    </div>
+
+    <section aria-labelledby="fs" class="card" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h2 id="fs" class="h2">First steps</h2>
+        <div style="font-size: 14px; color: #374151">This service is registered and running at its host. Three steps are left before others see it as a Verifiable Service.</div>
+      </div>
+      <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+        <li style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; border: 1px solid #C9B8FA; background: #FAF8FF; border-radius: 12px; padding: 14px 16px">
+          <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: #763EF0; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700">1</span>
+          <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 15px; font-weight: 600">Say what the service is</span>
+            <span style="font-size: 14px; color: #374151">Its name, its description, its logo and its terms. The service issues its Service credential from them.</span>
+          </div>
+          <span class="pill" style="background: #FEF3C7; color: #8A3F06">To do</span>
+          <a class="btn pri" href="11-settings.html" style="text-decoration: none">Set the claims</a>
+        </li>
+        <li style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px 16px">
+          <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: #E5E7EB; color: #111827; display: flex; align-items: center; justify-content: center; font-weight: 700">2</span>
+          <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 15px; font-weight: 600">Obtain an Organization credential</span>
+            <span style="font-size: 14px; color: #374151">From an authorized issuer of a listed ecosystem. It says who operates the service.</span>
+          </div>
+          <span class="pill" style="background: #FEF3C7; color: #8A3F06">To do</span>
+          <button class="btn">Request a credential</button>
+        </li>
+        <li style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px 16px">
+          <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: #E5E7EB; color: #111827; display: flex; align-items: center; justify-content: center; font-weight: 700">3</span>
+          <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 15px; font-weight: 600">Be read by resolvers</span>
+            <span style="font-size: 14px; color: #374151">The service asks for it by itself after each change. Available once steps 1 and 2 are done.</span>
+          </div>
+          <span class="pill" style="background: #F3F4F6; color: #374151">Waiting</span>
+          <button class="btn" disabled>Trigger a resolver</button>
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="st" style="display: flex; flex-direction: column; gap: 12px">
+      <h2 id="st" class="h2">What the service says of itself</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px">
+        <article class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; border-color: #F5C97A">
+          <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center"><h3 class="h3">Service credential</h3><span class="pill" style="background: #FEF3C7; color: #8A3F06">Blocked</span></div>
+          <div style="font-size: 14px; color: #374151">The claims are not set. The service cannot issue its Service credential.</div>
+          <a href="11-settings.html" style="font-size: 14px; font-weight: 600">Set the claims</a>
+        </article>
+        <article class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center"><h3 class="h3">Identity credential</h3><span class="pill" style="background: #F3F4F6; color: #374151">None</span></div>
+          <div style="font-size: 14px; color: #374151">The service presents no Organization or Persona credential. It is not a Verifiable Service until it presents one.</div>
+          <a href="#" style="font-size: 14px; font-weight: 600">Request a credential</a>
+        </article>
+        <article class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+          <h3 class="h3">In the service</h3>
+          <div style="display: flex; gap: 24px; flex-wrap: wrap">
+            <a href="09-credentials.html" style="text-decoration: none; color: #111827"><span style="display: block; font-size: 24px; font-weight: 700">0</span><span class="sub">Credentials held</span></a>
+            <a href="03-pending-tasks.html" style="text-decoration: none; color: #111827"><span style="display: block; font-size: 24px; font-weight: 700">0</span><span class="sub">Open tasks</span></a>
+            <a href="01-service-flows.html" style="text-decoration: none; color: #111827"><span style="display: block; font-size: 24px; font-weight: 700">0</span><span class="sub">Blocked flows</span></a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="ot" class="card" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 10px">
+      <h2 id="ot" class="h2">What others see</h2>
+      <div style="display: flex; gap: 10px; align-items: flex-start"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg><span style="font-size: 14px">Not trusted: the DID Document of this service presents no Service credential.</span></div>
+      <div class="sub">This is the result of trust resolution, read from the indexer at block 48,210. The panel above is what the service states; the two agree here.</div>
+    </section>
+
+  </main>
+</div>
+</body>
+</html>

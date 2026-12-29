@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow page: an onboarding to validate | Verana Frontend v5 mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#5B21D6}a:hover{color:#3F1A99}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;color:#374151;text-decoration:none;font-size:14px}
+.nav:hover{color:#111827}
+.nav.on{background:#EFE9FE;color:#4C1D95;font-weight:600}
+.badge{background:#763EF0;color:#fff;border-radius:999px;font-size:12px;font-weight:600;padding:1px 8px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px}
+.btn{font:inherit;font-size:14px;font-weight:600;border-radius:10px;padding:10px 16px;border:1px solid #D1D5DB;background:#fff;color:#111827;cursor:pointer;min-height:44px}
+.btn.pri{background:#763EF0;border-color:#763EF0;color:#fff}
+.sub{font-size:12px;color:#4B5563}
+.k{font-size:12px;color:#4B5563}
+.v{font-size:14px;font-weight:500}
+label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:6px}
+input{font:inherit;font-size:14px;border:1px solid #D1D5DB;border-radius:10px;padding:10px 12px;min-height:44px;color:#111827;background:#fff;width:100%}
+.step{flex:1 1 150px;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;background:#F3F4F6;font-size:13px;color:#374151}
+.step.done{background:#DCFCE7;color:#14532D}
+.step.now{background:#FEF3C7;color:#713F12;outline:2px solid #D97706}
+</style>
+</head>
+<body>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F7F7FB; font-family: Inter, system-ui, sans-serif; color: #111827">
+
+  <nav aria-label="Main" style="flex: 0 0 248px; background: #fff; border-right: 1px solid #E5E7EB; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 6px">
+      <span style="font-size: 18px; font-weight: 700; color: #4C1D95">Verana</span>
+      <span class="pill" style="background: #FEF3C7; color: #8A3F06">Testnet</span>
+    </div>
+    <button class="card" style="font: inherit; text-align: left; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 4px" aria-label="Acting Corporation: Nordbank AG. Change">
+      <span class="sub">Acting for</span>
+      <span style="font-size: 14px; font-weight: 600">Nordbank AG</span>
+      <span style="display: flex; gap: 6px"><span class="pill" style="background: #EFE9FE; color: #4C1D95">Delegate</span><span class="pill" style="background: #E0ECFF; color: #1D4ED8">Member</span></span>
+    </button>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <a class="nav" href="#">Dashboard</a>
+      <a class="nav" href="#">Account</a>
+      <a class="nav" href="#">Corporation <span class="badge">1</span></a>
+      <a class="nav on" href="01-service-flows.html" aria-current="page">Services <span class="badge">3</span></a>
+      <a class="nav" href="#">Ecosystems</a>
+      <a class="nav" href="#">Discover &amp; Join</a>
+      <a class="nav" href="03-pending-tasks.html">Pending Tasks <span class="badge">6</span></a>
+      <a class="nav" href="#">Network</a>
+      <a class="nav" href="#">Settings</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+    <div class="sub"><a href="01-service-flows.html">Services</a> / <a href="01-service-flows.html">Nordbank Onboarding</a> / Onboarding of Northwind Logistics GmbH</div>
+
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 700">Onboarding of Northwind Logistics GmbH</h1>
+      <span class="pill" style="background: #F3F4F6; color: #374151">You validate</span>
+      <span class="pill" style="background: #FEF3C7; color: #8A3F06">Waiting for you</span>
+    </header>
+
+    <ol aria-label="Steps of the flow" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px">
+      <li class="step done"><strong>1. Request received</strong><span>Checked against the registry, 09:12</span></li>
+      <li class="step now"><strong>2. Review</strong><span>Your decision is needed</span></li>
+      <li class="step"><strong>3. Information from the applicant</strong><span>Only if you ask for more</span></li>
+      <li class="step"><strong>4. Validation on the registry</strong><span>Signed by the service account</span></li>
+      <li class="step"><strong>5. Result sent</strong><span>To the applicant's service</span></li>
+    </ol>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+      <section aria-labelledby="t" class="card" style="flex: 3 1 520px; min-width: 0; padding: 22px 24px; display: flex; flex-direction: column; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 id="t" style="margin: 0; font-size: 17px; font-weight: 700">Review the request</h2>
+          <span class="sub">Northwind Logistics GmbH asks to become an Issuer of the Account Holder credential, under your Issuer Grantor accreditation.</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <h3 style="margin: 0; font-size: 14px; font-weight: 700">What the applicant sent</h3>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px">
+            <div><div class="k">Legal name</div><div class="v">Northwind Logistics GmbH</div></div>
+            <div><div class="k">Registration</div><div class="v">HRB 204117, Amtsgericht Hamburg</div></div>
+            <div><div class="k">Banking licence number</div><div class="v">DE-BL-55102</div></div>
+            <div><div class="k">Contact for audits</div><div class="v">compliance@northwind.example</div></div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px">
+            <a href="#" class="pill" style="background: #F3F4F6; color: #111827; text-decoration: none">Licence-2026.pdf, 412 KB</a>
+            <a href="#" class="pill" style="background: #F3F4F6; color: #111827; text-decoration: none">Audit-report.pdf, 1.2 MB</a>
+          </div>
+          <span class="sub">Presented by the applicant's service: its Organization credential, verified.</span>
+        </div>
+
+        <div role="tablist" aria-label="Decision" style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button role="tab" aria-selected="true" class="btn pri">Validate</button>
+          <button role="tab" aria-selected="false" class="btn">Ask for information</button>
+          <button role="tab" aria-selected="false" class="btn">Refuse</button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 14px">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px">
+            <label>Validation fees (VNA)<input value="0" inputmode="decimal"><span class="sub" style="font-weight: 400">What a holder pays this issuer</span></label>
+            <label>Issuance fees (VNA)<input value="0.20" inputmode="decimal"><span class="sub" style="font-weight: 400">Requested by the applicant: 0.20</span></label>
+            <label>Verification fees (VNA)<input value="0.05" inputmode="decimal"><span class="sub" style="font-weight: 400">Requested by the applicant: 0.05</span></label>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px">
+            <label>Issuance fee discount (%)<input value="0" inputmode="decimal"><span class="sub" style="font-weight: 400">At most 10 %, your own discount</span></label>
+            <label>Effective until<input value="" placeholder="Leave empty" aria-describedby="eu"><span id="eu" class="sub" style="font-weight: 400">Empty: ends with the onboarding period, 2 Dec 2027</span></label>
+            <label>Summary for the applicant<input value="Northwind-summary.pdf"><span class="sub" style="font-weight: 400">Its digest is recorded on the registry</span></label>
+          </div>
+        </div>
+
+        <div style="background: #F3F4F6; border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #374151">
+          The service account of Nordbank Onboarding records the validation. You sign nothing. Nordbank AG receives 95 VNA, and 5 VNA become trust units of Nordbank AG and 5 VNA trust units of the applicant.
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button class="btn pri">Validate the onboarding</button>
+          <button class="btn">Cancel</button>
+        </div>
+      </section>
+
+      <aside style="flex: 2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+        <section aria-labelledby="a" class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+          <h2 id="a" style="margin: 0; font-size: 14px; font-weight: 700">The applicant</h2>
+          <div style="display: flex; gap: 12px; align-items: center">
+            <div aria-hidden="true" style="width: 44px; height: 44px; border-radius: 10px; background: #7C2D12; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700">NL</div>
+            <div style="min-width: 0"><div style="font-size: 15px; font-weight: 600">Northwind Issuer</div><div class="sub">Operated by Northwind Logistics GmbH, Germany</div></div>
+          </div>
+          <span class="pill" style="background: #DCFCE7; color: #147537; align-self: flex-start">Trusted</span>
+          <div class="sub">Organization credential issued by Aurelia Business Registry, itself accredited by the Essential Credentials ecosystem.</div>
+          <a href="#" style="font-size: 13px; font-weight: 600">See the Proof of Trust</a>
+        </section>
+
+        <section aria-labelledby="r" class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+          <h2 id="r" style="margin: 0; font-size: 14px; font-weight: 700">On the registry</h2>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px">
+            <div><div class="k">Entry</div><div class="v">#1873, Issuer</div></div>
+            <div><div class="k">State</div><div class="v">Pending</div></div>
+            <div><div class="k">Schema</div><div class="v">Account Holder</div></div>
+            <div><div class="k">Ecosystem</div><div class="v">Open Banking Trust</div></div>
+            <div><div class="k">In escrow</div><div class="v">105 VNA</div></div>
+            <div><div class="k">Funded by</div><div class="v">Northwind Logistics</div></div>
+          </div>
+          <span class="sub">Read from the indexer, not from the service.</span>
+          <a href="#" style="font-size: 13px; font-weight: 600">Open the accreditation</a>
+        </section>
+
+        <section aria-labelledby="h" class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+          <h2 id="h" style="margin: 0; font-size: 14px; font-weight: 700">Timeline</h2>
+          <div style="font-size: 13px; display: flex; flex-direction: column; gap: 8px">
+            <div><strong>09:10</strong> &nbsp; Start Onboarding recorded on the registry</div>
+            <div><strong>09:12</strong> &nbsp; Request received from the applicant's service</div>
+            <div><strong>09:12</strong> &nbsp; Entry and identifier checked</div>
+            <div><strong>09:13</strong> &nbsp; Told the applicant: validating</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>

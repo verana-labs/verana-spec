@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pending Tasks, with the tasks of the services | Verana Frontend v5 mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#5B21D6}a:hover{color:#3F1A99}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;color:#374151;text-decoration:none;font-size:14px}
+.nav:hover{color:#111827}
+.nav.on{background:#EFE9FE;color:#4C1D95;font-weight:600}
+.badge{background:#763EF0;color:#fff;border-radius:999px;font-size:12px;font-weight:600;padding:1px 8px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px}
+.btn{font:inherit;font-size:14px;font-weight:600;border-radius:10px;padding:10px 16px;border:1px solid #D1D5DB;background:#fff;color:#111827;cursor:pointer;min-height:44px}
+.btn.pri{background:#763EF0;border-color:#763EF0;color:#fff}
+.sub{font-size:12px;color:#4B5563}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid #F0F1F4;font-size:14px;text-decoration:none;color:#111827}
+.row.sel{background:#F5F1FE}
+.tile{flex:1 1 130px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.num{font-size:24px;font-weight:700}
+h2{margin:0;font-size:15px;font-weight:700}
+</style>
+</head>
+<body>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F7F7FB; font-family: Inter, system-ui, sans-serif; color: #111827">
+
+  <nav aria-label="Main" style="flex: 0 0 248px; background: #fff; border-right: 1px solid #E5E7EB; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 6px">
+      <span style="font-size: 18px; font-weight: 700; color: #4C1D95">Verana</span>
+      <span class="pill" style="background: #FEF3C7; color: #8A3F06">Testnet</span>
+    </div>
+    <button class="card" style="font: inherit; text-align: left; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 4px" aria-label="Acting Corporation: Nordbank AG. Change">
+      <span class="sub">Acting for</span>
+      <span style="font-size: 14px; font-weight: 600">Nordbank AG</span>
+      <span style="display: flex; gap: 6px"><span class="pill" style="background: #EFE9FE; color: #4C1D95">Delegate</span><span class="pill" style="background: #E0ECFF; color: #1D4ED8">Member</span></span>
+    </button>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <a class="nav" href="#">Dashboard</a>
+      <a class="nav" href="#">Account</a>
+      <a class="nav" href="#">Corporation <span class="badge">1</span></a>
+      <a class="nav" href="01-service-flows.html">Services <span class="badge">3</span></a>
+      <a class="nav" href="#">Ecosystems</a>
+      <a class="nav" href="#">Discover &amp; Join</a>
+      <a class="nav on" href="#" aria-current="page">Pending Tasks <span class="badge">6</span></a>
+      <a class="nav" href="#">Network</a>
+      <a class="nav" href="#">Settings</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+    <header style="display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 700">Pending Tasks</h1>
+      <span class="sub">Everything that waits for you, for Nordbank AG: on the registry, in its group, in its services.</span>
+    </header>
+
+    <div class="card" style="display: flex; flex-wrap: wrap">
+      <div class="tile"><span class="num">1</span><span class="sub">Onboarding to validate</span></div>
+      <div class="tile"><span class="num">1</span><span class="sub">Proposal awaiting your vote</span></div>
+      <div class="tile"><span class="num">1</span><span class="sub">Governance framework to accept</span></div>
+      <div class="tile"><span class="num">3</span><span class="sub">Tasks of the services</span></div>
+      <div class="tile"><span class="num">0</span><span class="sub">Slash debts to repay</span></div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+      <div style="flex: 3 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+        <section aria-labelledby="s1" class="card">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px">
+            <h2 id="s1">Tasks of the services <span class="badge">3</span></h2>
+            <span class="sub">From the services you are connected to</span>
+          </div>
+          <a class="row sel" href="#" aria-current="true"><span><strong>Approve a presentation</strong><br><span class="sub">Nordbank Onboarding, asked by Lumen Health, 35 minutes ago</span></span><span class="pill" style="background: #FEF3C7; color: #8A3F06">Decision</span></a>
+          <a class="row" href="02-flow-onboarding-review.html"><span><strong>Review an onboarding request</strong><br><span class="sub">Nordbank Onboarding, from Northwind Logistics GmbH, 2 hours ago</span></span><span class="pill" style="background: #FEF3C7; color: #8A3F06">Decision</span></a>
+          <a class="row" href="05-blocked-flow.html"><span><strong>Blocked: budget of the service account used up</strong><br><span class="sub">Nordbank Onboarding, issuance to Acme Travel, 10 minutes ago</span></span><span class="pill" style="background: #FEE2E2; color: #B91C1C">Remedy</span></a>
+          <div class="row" style="background: #FFFBEB"><span><strong>2 services not connected</strong><br><span class="sub">Nordbank Payments, Nordbank Identity. Their tasks are not shown.</span></span><a href="04-connect.html" class="btn" style="text-decoration: none">Connect services</a></div>
+        </section>
+
+        <section aria-labelledby="s2" class="card">
+          <div style="padding: 14px 16px"><h2 id="s2">Onboarding to validate <span class="badge">1</span></h2></div>
+          <div class="row" style="background: #FAFAFB"><span class="sub">Open Banking Trust / Account Holder</span></div>
+          <a class="row" href="02-flow-onboarding-review.html"><span><strong>Northwind Logistics GmbH</strong>, Issuer<br><span class="sub">Pending since 09:10. 105 VNA in escrow.</span></span><span class="sub">Opens the review of its flow</span></a>
+        </section>
+
+        <section aria-labelledby="s3" class="card">
+          <div style="padding: 14px 16px"><h2 id="s3">Proposals awaiting your vote <span class="badge">1</span></h2></div>
+          <a class="row" href="#"><span><strong>Grant a delegate authorization to verana1x9…3fpa</strong><br><span class="sub">Voting ends in 2 days. 1 of 2 votes needed.</span></span><span class="sub">Open the proposal</span></a>
+        </section>
+
+        <section aria-labelledby="s4" class="card">
+          <div style="padding: 14px 16px"><h2 id="s4">Governance frameworks to accept <span class="badge">1</span></h2></div>
+          <a class="row" href="#"><span><strong>Open Banking Trust, version 3</strong><br><span class="sub">Accept before 20 Dec 2026, or Nordbank AG can no longer act in this ecosystem.</span></span><span class="pill" style="background: #FEF3C7; color: #8A3F06">Due</span></a>
+        </section>
+      </div>
+
+      <section aria-labelledby="d" class="card" style="flex: 2 1 380px; min-width: 0; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span class="sub">Nordbank Onboarding / Presentation / You hold</span>
+          <h2 id="d" style="font-size: 17px">Approve a presentation</h2>
+        </div>
+
+        <div style="display: flex; gap: 12px; align-items: center">
+          <div aria-hidden="true" style="width: 44px; height: 44px; border-radius: 10px; background: #0E7490; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700">LH</div>
+          <div style="min-width: 0"><div style="font-size: 15px; font-weight: 600">Lumen Health Procurement</div><div class="sub">Operated by Lumen Health SA, France</div></div>
+          <span class="pill" style="background: #DCFCE7; color: #147537; margin-left: auto">Trusted</span>
+        </div>
+        <div class="sub">May request this schema because it holds an active Verifier accreditation in Open Banking Trust.</div>
+
+        <div style="background: #F3F4F6; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px">
+          <span class="sub">Purpose stated by the verifier (not verified)</span>
+          <span style="font-size: 14px">Supplier due diligence before a payment services contract.</span>
+        </div>
+
+        <fieldset style="border: 1px solid #E5E7EB; border-radius: 10px; padding: 12px 14px; margin: 0; display: flex; flex-direction: column; gap: 10px">
+          <legend style="font-size: 13px; font-weight: 600; padding: 0 6px">Banking Licence: choose what to present</legend>
+          <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; min-height: 44px"><input type="checkbox" checked style="width: 20px; height: 20px; margin-top: 2px"><span><strong>Banking Licence</strong>, issued by Aurelia Financial Authority<br><span class="sub">Received 14 Jan 2026. Valid until 30 Jun 2027. Licence number, licence class, home state.</span></span></label>
+          <span class="sub">The verifier pays the fees of this presentation and records it on the registry before the service presents.</span>
+        </fieldset>
+
+        <div style="font-size: 13px; color: #374151">Declining discloses nothing, not even whether this service holds such a credential.</div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button class="btn pri">Approve the selection</button>
+          <button class="btn">Decline</button>
+        </div>
+        <a href="01-service-flows.html" style="font-size: 13px; font-weight: 600">Open the flow</a>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>
