@@ -273,7 +273,7 @@
       ],
       "properties": {
         "id": { "type": ["string", "null"], "description": "The credential's `id`." },
-        "digestSri": { "type": "string", "pattern": "^sha384-[A-Za-z0-9+/]{64}$", "description": "The identity of the credential (IDX-VT-EVAL-3): SHA-384 of its JCS canonical form, in SRI form, whatever its schema; for another container than a W3C VTC, of its bytes as carried. Two results of one response have the same one only when one is the DID's own and the other has `presentedBy`." },
+        "digestSri": { "type": "string", "pattern": "^sha384-[A-Za-z0-9+/]{64}$", "description": "The identity of the credential (IDX-VT-EVAL-3): SHA-384 of its JCS canonical form, in SRI form, whatever its schema; for another container than a W3C VTC, of the JCS canonical form of the element of `verifiableCredential` that carries it (IDX-VT-EVAL-12). Two results of one response have the same one only when one is the DID's own and the other has `presentedBy`." },
         "presentedBy": { "$ref": "#/$defs/Did", "description": "Only on the identity credentials of VS-REQ-4: the DID that presents them, the current identifier of the entry the issuer of the Service credential matches." },
         "schemaId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }], "description": "The CredentialSchema the VTJSC record names for the credential at the evaluated block (IDX-VT-EVAL-12); null when the record does not resolve, names no CredentialSchema of this VPR or another one than when the material of the DID that presents the credential was last fetched, or its digestSRI does not match that schema's json_schema." },
         "ecosystemId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }] },
@@ -281,7 +281,7 @@
         "issuer": { "$ref": "#/$defs/IssuerRef" },
         "subject": { "$ref": "#/$defs/FormerMatch", "description": "Present only when the result relies on a former identifier of the subject (the subject DID matches its entry through a former identifier); only match and transitionUntil; the full subject match stays in `evidence.subject`." },
         "issuedAtTime": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }], "description": "Effective issuance time (TR-4); null for NO_DIGEST or when not anchored." },
-        "expiresAtTime": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }], "description": "The end of the credential's own validity: the earliest of `validUntil`, the `expires` of the Digest row the kept anchoring relied on, the `transition_until` of each FORMER match the result relies on, the presenting DID's own included, the latest `effective_until` among the HOLDER entries that pass the holder check and that check 10 does not exclude, the earliest `expires` or `revoked` among the verification methods of its proofs and of the proofs of its VTJSC, and the end of the keys of the Linked VPs that carry it, from which it has no result; a closed window with no other match in its place, or an ended HOLDER entry, gives the past date of its end. Nothing comes from the issuer's own trust. null when none applies (IDX-VT-EVAL-10)." },
+        "expiresAtTime": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }], "description": "The end of the credential's own validity: the earliest of `validUntil`, the `expires` of the Digest row the kept anchoring relied on, the `transition_until` of each FORMER match the result relies on, the presenting DID's own included, the latest `effective_until` among the HOLDER entries that pass the holder check and that check 10 does not exclude (none when one of them has none), the earliest `expires` or `revoked` among the verification methods of its proofs and of the proofs of its VTJSC, and the latest end among the Linked VPs that carry it and whose proof verified at the last re-evaluation of the DID that presents it (each ends at the earliest `expires` or `revoked` among its verification methods; none when one of those Linked VPs has no end), from which it has no result; a closed window with no other match in its place, or an ended HOLDER entry, gives the past date of its end. Nothing comes from the issuer's own trust. null when none applies (IDX-VT-EVAL-10)." },
         "trusted": { "type": ["boolean", "null"], "description": "The credential passes at the evaluated time, its issuer check included; null with ANCHORING_UNKNOWN only." },
         "failure": { "oneOf": [{ "allOf": [{ "$ref": "#/$defs/Failure" }, { "properties": { "code": { "enum": ["SUBJECT_MISMATCH", "SIGNATURE_INVALID", "DID_DOCUMENT_NOT_FETCHED", "DID_METHOD_NOT_ALLOWED", "IDENTIFIER_NOT_MATCHED", "SCHEMA_NOT_RESOLVED", "SCHEMA_NOT_PUBLIC", "CREDENTIAL_NOT_CONFORMANT", "VTJSC_ISSUER_MISMATCH", "VTJSC_SIGNATURE_INVALID", "ECOSYSTEM_NOT_WHITELISTED", "CREDENTIAL_DATE_INVALID", "CREDENTIAL_EXPIRED", "NOT_ANCHORED", "ANCHORING_UNKNOWN", "DIGEST_REVOKED", "DIGEST_EXPIRED", "ISSUER_NOT_AUTHORIZED", "HOLDER_NOT_RECOGNIZED", "EXCLUDED", "ISSUER_NOT_VS"] } } }] }, { "type": "null" }], "description": "The first check that fails, with a code of Credential evaluation; null exactly when `trusted` is true." },
         "ownFailure": { "oneOf": [{ "allOf": [{ "$ref": "#/$defs/Failure" }, { "properties": { "code": { "enum": ["SUBJECT_MISMATCH", "DID_METHOD_NOT_ALLOWED", "DID_DOCUMENT_NOT_FETCHED", "SIGNATURE_INVALID", "SCHEMA_NOT_RESOLVED", "SCHEMA_NOT_PUBLIC", "CREDENTIAL_NOT_CONFORMANT", "CREDENTIAL_DATE_INVALID", "CREDENTIAL_EXPIRED", "NOT_ANCHORED", "ANCHORING_UNKNOWN", "DIGEST_REVOKED", "DIGEST_EXPIRED", "ISSUER_NOT_AUTHORIZED", "HOLDER_NOT_RECOGNIZED"] } } }] }, { "type": "null" }], "description": "The first own part that fails at the evaluated time, tested under the own schema (IDX-VT-EVAL-14); null when none fails. `failure` is the earliest, in the order of the parts, of `ownFailure` and of the other parts that fail, but for the one case of that rule." },
@@ -357,7 +357,6 @@
     "OwnEnd": {
       "type": "object",
       "required": ["atTime", "rule", "code"],
-      "additionalProperties": false,
       "description": "An own part with an end (IDX-VT-EVAL-14).",
       "properties": {
         "atTime": { "$ref": "#/$defs/Timestamp", "description": "The time from which the part fails." },
@@ -642,18 +641,19 @@
         "endpoint": { "type": "string" },
         "fetched": { "type": "boolean" },
         "fetchedAtBlock": { "oneOf": [{ "$ref": "#/$defs/Height" }, { "type": "null" }], "description": "Block of the fetch in force; null when `fetched` is false." },
-        "fetchedAtTime": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }], "description": "Time of that block. IDX-VT-EVAL-3 compares `validFrom` with the latest `fetchedAtTime` among the signed presentations that carry the credential; null when `fetched` is false." },
+        "fetchedAtTime": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }], "description": "Time of that block. IDX-VT-EVAL-3 compares `validFrom` with the latest `fetchedAtTime` among the presentations whose `verificationMethods` is not null that carry the credential, whatever the end of their keys; null when `fetched` is false." },
         "signatureValid": { "type": ["boolean", "null"], "description": "At the evaluated time: false when `verificationMethods` is null, and from the end of the key of one of its proofs (IDX-VT-EVAL-3). null when `fetched` is false." },
         "verificationMethods": { "oneOf": [{ "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/VerificationMethodRef" } }, { "type": "null" }], "description": "The verification method that each of its proofs verified with at the DID's last re-evaluation, in the order of the proofs; null when one of its proofs did not verify then, and when `fetched` is false." },
-        "credentialIds": { "type": "array", "items": { "type": ["string", "null"] } },
+        "credentialIds": { "type": "array", "items": { "type": ["string", "null"] }, "description": "The `id` of each credential it carries; null for one with none. Two can be equal: a credential is identified by its `digestSri` (IDX-VT-EVAL-3)." },
         "notYetValid": {
           "type": "array",
           "description": "The credentials it carries that IDX-VT-EVAL-3 disregards because their `validFrom` is later than the time of the fetch that read them, in the order the presentation carries them; empty unless `signatureValid` is true.",
           "items": {
             "type": "object",
-            "required": ["id", "validFrom"],
+            "required": ["id", "digestSri", "validFrom"],
             "properties": {
               "id": { "type": ["string", "null"] },
+              "digestSri": { "type": "string", "pattern": "^sha384-[A-Za-z0-9+/]{64}$", "description": "The identity of the credential (IDX-VT-EVAL-3)." },
               "validFrom": { "$ref": "#/$defs/Timestamp" }
             }
           }
