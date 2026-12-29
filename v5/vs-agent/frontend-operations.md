@@ -70,7 +70,7 @@ The eight kinds of task, the actions of each and the data sent with each action 
 
 | Operation | What it does | Gives | Returns | Who | From | Status |
 |---|---|---|---|---|---|---|
-| `getService` | The service at a glance | The service | Its `vsId`, its identifier, its Corporation; its next identifier, when it holds one; its Service credential, issued or blocked with the reason; the Organization or Persona credential it presents, with the end of its validity, and whether it holds the credential that will replace it; what its DID Document publishes; counts: credentials held, open tasks, blocked flows | A, P | H8, G6, F17 | New |
+| `getService` | The service at a glance | The service | Its `vsId`, its identifier, its Corporation; its next identifier, when it holds one; its Service credential, issued or blocked with the reason; the Organization or Persona credential it presents, with the end of its validity, and whether it holds the credential that will replace it; what its DID Document publishes; why it could not ask resolvers to read it again, when it could not (`resolver`); counts: credentials held, open tasks, blocked flows | A, P | H8, G6, G7, F17 | New |
 | `listCredentials` | Lists the credentials the service holds | Filters: the schema, the state, how the credential is presented; a cursor | Credentials: the schema and its ecosystem, the issuer, a summary of the claims, the validity, the state (not yet valid, valid, expired, revoked, or not valid while its issuer does not resolve as a Verifiable Service), and how it is presented: published, on request, on approval, or not published yet, when it waits to replace the Organization or Persona credential the service publishes, or when it is not yet valid | A, P | H1, G6, G7 | List |
 | `getCredential` | Reads one | The credential | The claims in full; the issuer; the issuance (its exchange, its date, its digest); the validity; the state, read at that moment; how it is presented and who may request it under its schema; the credential it replaced, or that replaced it, or the one it will replace and from when; how many times it was presented over a period | A, P | H1, B11, G6 | List |
 
@@ -94,9 +94,9 @@ Two things in sections 5 and 6 follow the rule that every issuer is verified as 
 
 | Operation | What it does | Gives | Returns | Who | From | Status |
 |---|---|---|---|---|---|---|
-| `listIssuedCredentials` | Lists what the service issued | Filters: the holder, the schema, the state, a period; a cursor | Credentials: the holder, the schema, the exchange, the validity, the state | A, P | H4, A18 | List |
+| `listIssuedCredentials` | Lists what the service issued | Filters: the holder, the schema, the state, a period; a cursor | Credentials: the holder, the schema, the exchange, the validity, the state, and whether a revocation waits for its transaction, with the reason (`revocation`) | A, P | H4, A18 | List |
 | `getIssuedCredential` | Reads one | The credential | The same, with the claims issued and the credential it replaced | A, P | H4, A18 | List |
-| `revokeIssuedCredential` | Revokes one | The credential | The credential, revoked. The service records the revocation where the schema has a revocable digest, and tells the holder. Refused when no mechanism applies: a W3C credential under a schema without a revocable digest | A, P | H4, B10, A18 | List |
+| `revokeIssuedCredential` | Revokes one | The credential | The credential, revoked. The service records the revocation where the schema has a revocable digest, and tells the holder. A repeat tries again a revocation that waits. Refused when no mechanism applies: a W3C credential under a schema without a revocable digest | A, P | H4, B10, A18 | List |
 
 ## 8. Configuration of the service
 
