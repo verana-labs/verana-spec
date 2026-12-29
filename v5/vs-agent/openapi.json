@@ -3657,6 +3657,123 @@
         }
       }
     },
+    "/v5/services/{vsId}/settings/application-access": {
+      "servers": [
+        {
+          "url": "{base}",
+          "description": "The address of a tenant ([VSA-ADM-CONV-2]).",
+          "variables": {
+            "base": {
+              "default": "https://service.example"
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getApplicationAccess",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-13]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/ApplicationAccess"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setApplicationAccess",
+        "tags": [
+          "administration"
+        ],
+        "description": "[VSA-ADM-SET-13]",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "identityProvider": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vsId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "schemas/admin.schema.json#/$defs/ApplicationAccessInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/ApplicationAccess"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "schemas/admin.schema.json#/$defs/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v5/services/{vsId}/import": {
       "servers": [
         {

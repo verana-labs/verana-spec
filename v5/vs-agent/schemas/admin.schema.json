@@ -4145,6 +4145,51 @@
         }
       }
     },
+    "ApplicationAccess": {
+      "type": "object",
+      "description": "The application access settings ([VSA-ADM-SET-13]).",
+      "required": [
+        "public",
+        "updatedAt",
+        "updatedBy"
+      ],
+      "properties": {
+        "public": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updatedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Author"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ApplicationAccessInput": {
+      "type": "object",
+      "description": "The body of **setApplicationAccess**. A member that the body omits takes its default ([VSA-ADM-SET-1]).",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "public": {
+          "type": "boolean"
+        }
+      }
+    },
     "Import": {
       "type": "object",
       "description": "The import of a tenant ([VSA-ADM-SET-10], [VSA-LIFE-ROT-7]).",

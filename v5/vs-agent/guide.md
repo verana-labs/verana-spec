@@ -260,7 +260,7 @@ This section shows one way to deploy an installation. It adds no rule to the spe
 
 | Listener | Set by | Who reaches it | What it serves |
 |---|---|---|---|
-| Public | The platform | The internet, through the edge | The public surface and the administration interface of each tenant |
+| Public | The platform | The internet, through the edge | The public surface and the administration interface of each tenant, and the application interface of a tenant that switches it on ([VSA-APP-CONV-7]) |
 | Tenant management | `TENANCY_LISTEN` | The control plane only | [VSA-TEN], health |
 | Application | `APP_LISTEN` | The applications of the tenants | [VSA-APP], health |
 | Metrics | `METRICS_LISTEN` | The monitoring system | The counters of [VSA-OBS-2], health |
@@ -321,11 +321,9 @@ A leader election or a dedicated worker process gives these properties.
 
 The application listener is never open to the internet.
 
-For an installation with many tenants, the specification lists the access of an application as an open point (Appendix B, Open, point 1). The two cases with many tenants below describe the answer of the draft, not a decision.
-
 - **One service.** The application is on the same private network as the agent. An application key is optional ([VSA-APP-CONV-2]).
 - **Many tenants, application in the network of the installation.** The application calls the listener with the key of its tenant. A member of the Corporation creates the key in the settings ([VSA-ADM-SET-8]).
-- **Many tenants, application of a customer outside.** The platform puts a gateway with TLS in front of the application listener, on a host that is not the host of a tenant. The gateway sends `/v5/tenants/{tenantId}/` to the agent. The key authenticates the application to the agent, so the gateway does not need its own accounts.
+- **Many tenants, application of a customer outside.** A member of the Corporation sets `public` in the application access settings ([VSA-ADM-SET-13]). The agent then serves the same interface, with the same key, at `https://<host of the tenant>/application/v5/tenants/{tenantId}/` ([VSA-APP-CONV-7]). The platform operates no gateway for it.
 
 The webhook goes in the other direction: the agent calls the URL of the application. In an installation with many tenants, the agent refuses a URL that resolves to a private address ([VSA-SEC-6]). An application in the network of such an installation reads the events with `listEvents`, or receives the webhook at a public address.
 

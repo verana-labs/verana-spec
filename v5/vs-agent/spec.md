@@ -524,6 +524,7 @@ The application interface serves the application that a service was built for. I
 - [VSA-ADM-SET-10] **Import.** **getImport**, **confirmImport** and **discardImport**: `GET {base}/v5/services/{vsId}/import`, `POST .../import/confirm`, `DELETE .../import`. Object: `status` (`NONE`, `PENDING`, `APPLIED`), `did` (the identifier of the archive), `exportedAt`, `readAt`, `appliedAt`, and `content`: `credentialsHeld` and `credentialsIssued` (numbers), `toIssueAgain` (the number of credentials that the tenant will offer again), `settings[]` (the names of the settings that the import will set). Each is `null` or empty while `status` is `NONE`. **confirmImport** applies a `PENDING` import as [VSA-LIFE-ROT-7] states and answers the object. A repeat for an `APPLIED` import answers the object as it is. **discardImport** deletes a `PENDING` import and answers `204`. The agent answers `state-conflict` to a confirmation while `status` is `NONE`.
 - [VSA-ADM-SET-11] **Keys.** **listKeys** and **endKey**: `GET {base}/v5/services/{vsId}/settings/keys`, `POST .../keys/{keyId}/end`. The list holds the keys that sign of each identifier of the tenant ([VSA-VTI-SIG-1], [VSA-LIFE-ROT-1]). A key: `keyId`, `verificationMethod` (its DID URL), `type` (`Ed25519`, `P-256`, `ML-DSA-44`, `ML-DSA-65`), `relationships[]`, `createdAt`, `revoked` (a date or `null`), `replacedBy` (a `keyId` or `null`). **endKey** ends a key as [VSA-VTI-SIG-5] states. Answer `200`: the list. A repeat for a key that is ended answers the list as it is.
 - [VSA-ADM-SET-12] **VS account.** **getVsAccount**, **prepareNextVsAccount** and **discardNextVsAccount**: `GET {base}/v5/services/{vsId}/settings/vs-account`, `POST .../vs-account/next`, `DELETE .../vs-account/next`. Object: `vsAccount` (the account that the service entry names, or `null`), `held[]` (the accounts that the installation holds for the tenant), `nextVsAccount` (or `null`). **prepareNextVsAccount** creates the next VS account ([VSA-OVR-TEN-7]) and answers the object. A repeat answers the object as it is. **discardNextVsAccount** ends the next VS account as [VSA-OVR-TEN-7] states, and answers the object. The agent MUST answer `state-conflict` while a service entry of a tenant of the installation names that account. A repeat, when the tenant has no next VS account, answers the object as it is.
+- [VSA-ADM-SET-13] **Application access.** **getApplicationAccess** and **setApplicationAccess**: `GET`, `PUT {base}/v5/services/{vsId}/settings/application-access`. Object: `public` (boolean, default `false`). While `public` is `true`, the agent serves the application interface at the public address of the tenant ([VSA-APP-CONV-7]). The agent MUST refuse with `state-conflict` a `PUT` that sets `public` to `true` for a tenant that holds no application key ([VSA-ADM-SET-8]), and MUST set `public` to `false` when the last key of the tenant is deleted.
 
 ### [VSA-ADM-REC] Acts and events
 
@@ -579,12 +580,13 @@ The application interface serves the application that a service was built for. I
 
 ### [VSA-APP-CONV] Conventions and access
 
-- [VSA-APP-CONV-1] The interface is served on `APP_LISTEN`. `{app}` is `/v5/tenants/{tenantId}`, and every path of this section starts with it. With `TENANCY` `single`, `{tenantId}` is `default`. The conventions are those of [VSA-ADM-CONV-1], and the errors those of [VSA-ADM-CONV-4]. The agent MUST NOT serve the interface on the host of a tenant nor at any address ([VSA-SEC-5]).
+- [VSA-APP-CONV-1] The interface is served on `APP_LISTEN`. `{app}` is `/v5/tenants/{tenantId}`, and every path of this section starts with it. With `TENANCY` `single`, `{tenantId}` is `default`. The conventions are those of [VSA-ADM-CONV-1], and the errors those of [VSA-ADM-CONV-4]. The agent serves the interface on the host of a tenant only as [VSA-APP-CONV-7] states ([VSA-SEC-5]).
 - [VSA-APP-CONV-2] **Application key.** A call carries an application key of the tenant ([VSA-ADM-SET-8]) in `Authorization: Bearer`. The agent MUST accept a key for the tenant it was created for and for no other, and MUST refuse every other value with `unauthenticated`. A tenant that has no key accepts a call without a key with `TENANCY` `single`, and accepts no call with `TENANCY` `multi`.
 - [VSA-APP-CONV-3] The agent MUST answer `not-found` for a tenant that is not `active`.
-- [VSA-APP-CONV-4] **Methods of the administration interface.** The agent MUST serve, with `{app}` in the place of `{base}/v5`, the methods of [VSA-ADM-FLOW], [VSA-ADM-TASK], [VSA-ADM-DOC], [VSA-ADM-WAL], [VSA-ADM-PRES], [VSA-ADM-ISSUED], [VSA-ADM-REC] and [VSA-ADM-SET-6], for the one tenant of the path. With `ADMIN_INTERFACE` `closed`, the agent MUST also serve here [VSA-ADM-SET-3] to [VSA-ADM-SET-12], with the application as their caller ([VSA-ADM-CONV-9]). In every other case it MUST NOT serve another method of [VSA-ADM-SET]. It MUST NOT serve [VSA-ADM-AUTH] nor [VSA-ADM-SET-2]. A `vsId` of a path or of a body names the tenant of the path: the agent MUST refuse another value with `not-found`.
+- [VSA-APP-CONV-4] **Methods of the administration interface.** The agent MUST serve, with `{app}` in the place of `{base}/v5`, the methods of [VSA-ADM-FLOW], [VSA-ADM-TASK], [VSA-ADM-DOC], [VSA-ADM-WAL], [VSA-ADM-PRES], [VSA-ADM-ISSUED], [VSA-ADM-REC] and [VSA-ADM-SET-6], for the one tenant of the path. With `ADMIN_INTERFACE` `closed`, the agent MUST also serve here [VSA-ADM-SET-3] to [VSA-ADM-SET-13], with the application as their caller ([VSA-ADM-CONV-9]). In every other case it MUST NOT serve another method of [VSA-ADM-SET]. It MUST NOT serve [VSA-ADM-AUTH] nor [VSA-ADM-SET-2]. A `vsId` of a path or of a body names the tenant of the path: the agent MUST refuse another value with `not-found`.
 - [VSA-APP-CONV-5] **What the application may do.** The application is a caller of kind A ([VSA-ADM-SCOPE-3]). It reaches each call that [VSA-APP-CONV-4] serves here and that is open to kind A, and acts on every task bound to no message type ([VSA-ADM-TASK-5]). The agent refuses another task with `not-allowed`. For the settings that [VSA-APP-CONV-4] serves here, the application has the access of kind G. The author of an act of the application is `{ kind: "APPLICATION", id }`, with the `keyId` of the key, or `null` for a call without a key.
 - [VSA-APP-CONV-6] Every object of this section has a JSON Schema in `schemas/application.schema.json` ([VSA-ADM-CONV-5]). The methods that this section adds MAY change in a minor release. The methods of [VSA-APP-CONV-4] follow [VSA-ADM-CONV-7].
+- [VSA-APP-CONV-7] **Public address.** While `public` of the application access settings of a tenant is `true` ([VSA-ADM-SET-13]), the agent MUST serve the interface of this section for that tenant at its public address as well: each path of this section, under the origin of the tenant followed by `/application`. The limits of [VSP-API-10] apply there. A call at the public address carries an application key of the tenant in `Authorization: Bearer` ([VSA-APP-CONV-2]), whatever `TENANCY`: the agent MUST refuse a call without a key with `unauthenticated`. This rule alone states what proves a call at the public address. While `public` is `false`, the agent MUST answer `404` on these paths.
 
 ### [VSA-APP-CHAN] Channels
 
@@ -903,7 +905,7 @@ The application interface serves the application that a service was built for. I
 - [VSA-SEC-2] A session token, a nonce of the wallet login ([VSA-ADM-AUTH-2]), an application key, and each code or secret that the agent creates for an OpenID4VC exchange MUST carry at least 256 bits of secure randomness. The nonce of a presentation request follows its own rule ([VT-PRES-VS-MSG-2]). The agent MUST NOT write one of these values, nor a webhook secret, to a log.
 - [VSA-SEC-3] The agent MUST compare every `audience` and every `allowedOrigins` entry as strings, a trailing slash aside, and MUST NOT accept a wildcard.
 - [VSA-SEC-4] The agent MUST serve a document as an attachment with `nosniff`, and MUST check on upload that its content has the media type that it declares. It MUST store and return as text a text of a peer or of a caller.
-- [VSA-SEC-5] The tenant management interface and the application interface MUST NOT be reachable from the public network of a tenant. The agent MUST refuse a request on either whose `Host` is the host of a tenant. `TENANCY_LISTEN` and `APP_LISTEN` are two listeners: the agent MUST fail to start when they are the same. The operator puts `TENANCY_LISTEN` on a network that no application of a tenant reaches.
+- [VSA-SEC-5] The tenant management interface MUST NOT be reachable from the public network of a tenant, and the application interface only as [VSA-APP-CONV-7] states. The agent MUST refuse a request on either listener whose `Host` is the host of a tenant. `TENANCY_LISTEN` and `APP_LISTEN` are two listeners: the agent MUST fail to start when they are the same. The operator puts `TENANCY_LISTEN` on a network that no application of a tenant reaches.
 - [VSA-SEC-6] The agent MUST refuse a URL it is asked to fetch or to call (a `destination`, a `source`, a `url` of an information request, a link of an attachment, a webhook, a discovery document, a `jwks_uri`) whose host resolves to a loopback, link-local or private address, unless `TENANCY` `single` and the operator allows it in `ALLOW_PRIVATE_URLS`. The agent MUST check the address that it connects to, after name resolution ([IDX-VT-FETCH-3]). It MUST apply [IDX-VT-FETCH-2] and [IDX-VT-FETCH-4] to every fetch and every call: `https` only, at most 3 redirects, each one checked again under this rule. It MUST apply the limits of size and time of [IDX-VT-FETCH-5] to each fetch of a DID Document, of a Linked Verifiable Presentation and of a VTJSC. An export and an import follow no redirect ([VSA-TEN-OPS-6], [VSA-TEN-OPS-14]).
 
 ## [VSA-OBS] Observability
@@ -1152,6 +1154,8 @@ The application interface serves the application that a service was built for. I
 | [VSA-ADM-SET-10] | Import |
 | [VSA-ADM-SET-11] | Keys |
 | [VSA-VTI-SIG-1] | Keys of a tenant |
+| [VSA-ADM-SET-13] | Application access |
+| [VSA-APP-CONV-7] | Public address |
 | [VSA-ADM-REC] | Acts and events |
 | [VSA-TEN-CONV] | Conventions |
 | [VSA-TEN-CONV-1] | statement of [VSA-TEN-CONV] |
@@ -1307,7 +1311,7 @@ The application interface serves the application that a service was built for. I
 16. The agent reads the account number, the sequence and the gas estimate from the node, and an indexer serves every other read. A direct read of the node is not forbidden ([VSA-VPR-TX-7]).
 17. An exchange for which the check answers `transaction_required` `false` gets no record ([VSA-VPR-PRE-5]).
 18. The agent follows two streams of the indexer, and compares dates with its own clock ([VSA-VPR-READ-1], [VSA-VPR-READ-5]).
-19. An application key per tenant authenticates the application ([VSA-APP-CONV-2], [VSA-ADM-SET-8]). With `TENANCY` `multi` a tenant without a key has no application interface. For `TENANCY` `multi`, this is one answer to an open point (Open, point 1).
+19. An application key per tenant authenticates the application ([VSA-APP-CONV-2], [VSA-ADM-SET-8]). With `TENANCY` `multi` a tenant without a key has no application interface. A setting of the tenant, off by default, opens the same interface with the same key at the public address of the tenant, under `/application` ([VSA-ADM-SET-13], [VSA-APP-CONV-7]). One rule states what proves a call at that address.
 20. The application is a caller of kind A: it starts every flow, revokes, and acts on the tasks bound to no message type ([VSA-APP-CONV-5]).
 21. An invitation is an Out-of-Band invitation of DIDComm Messaging v2, accepted by a parent thread ([VSA-PUB-INV-1], [VSA-CHAN-7]). A tenant keeps one channel per peer, and no second channel with the same peer.
 22. Every credential definition the agent creates supports revocation, and no call exports one ([VSA-APP-AC-1], [VSA-APP-AC-4]).
@@ -1366,19 +1370,18 @@ The application interface serves the application that a service was built for. I
 |---|---|
 | A5 | No local allow-list of accounts: the registry alone admits ([VSA-ADM-AUTH-4]). The row makes the list optional |
 | F13 | An installation starts within 60 seconds whatever the number of its tenants ([VSA-LIFE-INST-1]). This draft states no number of tenants, and no rule on the processes of a tenant that is not in use |
-| I4 | No target volume (Open, point 2) |
+| I4 | No target volume (Open, point 1) |
 
 **Open**
 
-1. **The application of a tenant in an installation with many tenants** (feature I3). Not decided: whether such a tenant can have an application, and how the agent authenticates that application. This draft states one answer for review: an internal listener, the tenant in the path, and an application key per tenant ([VSA-APP-CONV-1], [VSA-APP-CONV-2]). The application of a customer of a hosting provider is usually outside the network of the installation: with that answer, it needs a gateway that the platform operates in front of the listener. In the other answer, such an application uses the administration interface as a system (feature I1). The flows with user agents and wallets ([VSA-APP-FLOW-1]) then need a place in that interface.
-2. **Volumes** (feature I4). Not decided: the volumes that an installation is built for, in tenants, in flows and in events.
+1. **Volumes** (feature I4). Not decided: the volumes that an installation is built for, in tenants, in flows and in events.
 
 **Needed from other specifications**
 
 | From | Need | Used by |
 |---|---|---|
 | Binding | The nonce and the verifier identifier of a presentation given as a proof, which no request precedes | [VSA-ADM-FLOW-7] |
-| Hosting provider spec | A host that the customer chooses when a service is prepared, and the check of its control | [VSA-TEN-OPS-10] |
+| Hosting provider spec | A host that the customer chooses when a service is prepared, and the check of its control (row F20 of the feature list, deferred) | [VSA-TEN-OPS-10] |
 | Indexer v5 | The `reserved_vid` of a service entry, in the object of the entry. A frontend shows a reservation from it, the agent guards the discard of an identifier with it, and a `prepared` tenant finds by it the entry that reserves its identifier | [VSA-LIFE-ROT-2], [VSA-LIFE-ROT-6], [VSA-TEN-OPS-13], [VSA-TEN-OPS-15] |
 | Indexer v5 | The change of the VS account of a service entry, in the channel `service` | [VSA-OVR-TEN-7], [VSA-VPR-READ-1] |
 | VT spec | The rule for the credentials of the other issuers of an ecosystem after a rotation of the Ecosystem DID (issue 100 of the VT specification) | [VSA-LIFE-ROT-9] |

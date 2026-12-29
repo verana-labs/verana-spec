@@ -631,6 +631,8 @@ const admin = {
   ApplicationKeyCreated: extend('ApplicationKey', 'The answer of **createApplicationKey**: the key object with `key`, given one time.', { key: { type: 'string' } }),
   Openid4vcSettings: obj('The OpenID4VC settings ([VSA-ADM-SET-9]).', { ...openidProps, ...settingsMeta }),
   Openid4vcSettingsInput: input('The body of **setOpenid4vcSettings**. A member that the body omits takes its default ([VSA-ADM-SET-1]).', [], openidProps),
+  ApplicationAccess: obj('The application access settings ([VSA-ADM-SET-13]).', { public: { type: 'boolean' }, ...settingsMeta }),
+  ApplicationAccessInput: input('The body of **setApplicationAccess**. A member that the body omits takes its default ([VSA-ADM-SET-1]).', [], { public: { type: 'boolean' } }),
   Import: obj('The import of a tenant ([VSA-ADM-SET-10], [VSA-LIFE-ROT-7]).', {
     status: en(IMPORT_STATUS),
     did: { ...nullable(ref('Did')), description: 'The identifier of the archive.' },
@@ -932,6 +934,7 @@ const ADMIN_OPS = [
   ['createApplicationKey', 'POST', `${S1}/settings/application-keys`, 'VSA-ADM-SET-8', { body: 'ApplicationKeyInput', res: [201, 'ApplicationKeyCreated'] }],
   ['deleteApplicationKey', 'DELETE', `${S1}/settings/application-keys/{keyId}`, 'VSA-ADM-SET-8', { res: [204] }],
   ...setting('Openid4vcSettings', 'openid4vc', 'VSA-ADM-SET-9', 'Openid4vcSettings'),
+  ...setting('ApplicationAccess', 'application-access', 'VSA-ADM-SET-13', 'ApplicationAccess'),
   ['getImport', 'GET', `${S1}/import`, 'VSA-ADM-SET-10', { res: [200, 'Import'] }],
   ['confirmImport', 'POST', `${S1}/import/confirm`, 'VSA-ADM-SET-10', { res: [200, 'Import'] }],
   ['discardImport', 'DELETE', `${S1}/import`, 'VSA-ADM-SET-10', { res: [204] }],
