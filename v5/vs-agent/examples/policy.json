@@ -1,0 +1,19 @@
+{
+  "acceptOffersFrom": [
+    {
+      "issuer": "did:webvh:QmEexampleScid:ecosystem.example",
+      "schemaIds": [
+        "vpr:verana:vna-testnet:cs:17"
+      ]
+    }
+  ],
+  "autoIssue": [],
+  "presentationRetention": "2592000s",
+  "offerValidity": "604800s",
+  "requestValidity": "86400s",
+  "updatedAt": "2026-12-16T10:30:00Z",
+  "updatedBy": {
+    "kind": "ACCOUNT",
+    "id": "verana1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5lzv7xu"
+  }
+}

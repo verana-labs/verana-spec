@@ -1,0 +1,16 @@
+{
+  "position": "9003",
+  "at": "2026-12-16T10:07:00Z",
+  "vsId": "812",
+  "type": "didcomm.basic-messages.message-received",
+  "data": {
+    "messageId": "m_01J8",
+    "channelId": "c_01J8",
+    "role": "RECEIVER",
+    "content": "Thank you.",
+    "threadId": null,
+    "parentThreadId": null,
+    "sentAt": "2026-12-16T10:06:59Z",
+    "createdAt": "2026-12-16T10:07:00Z"
+  }
+}

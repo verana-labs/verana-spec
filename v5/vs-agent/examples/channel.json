@@ -1,0 +1,14 @@
+{
+  "channelId": "c_01J8",
+  "peer": {
+    "did": "did:webvh:QmSexampleScid:supplier.example"
+  },
+  "state": "ESTABLISHED",
+  "verification": {
+    "result": "VERIFIED",
+    "at": "2026-12-16T09:59:58Z"
+  },
+  "invitationId": null,
+  "createdAt": "2026-12-16T09:59:50Z",
+  "lastMessageAt": "2026-12-16T10:00:00Z"
+}

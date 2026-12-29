@@ -1,0 +1,6 @@
+{
+  "type": "urn:verana:vsa:error:sign-in-off",
+  "status": 403,
+  "title": "Sign-in switched off",
+  "detail": "The wallet login of this service is switched off."
+}

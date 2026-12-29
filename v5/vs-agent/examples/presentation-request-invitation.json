@@ -1,0 +1,17 @@
+{
+  "vsId": "812",
+  "peer": {
+    "invitation": {
+      "goalCode": "verify"
+    }
+  },
+  "requests": [
+    {
+      "schemaId": "vpr:verana:vna-testnet:cs:30",
+      "anchored": false,
+      "claims": [
+        "givenName"
+      ]
+    }
+  ]
+}

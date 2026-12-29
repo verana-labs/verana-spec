@@ -1,0 +1,59 @@
+{
+  "apiVersion": "5.0",
+  "chainId": "vna-testnet-1",
+  "vprId": "vna-testnet",
+  "audience": "https://agent.acme.example",
+  "services": [
+    {
+      "vsId": "812",
+      "vid": "did:webvh:QmU8exampleScid:agent.acme.example",
+      "formerVids": [
+        "did:webvh:QmT7exampleScid:acme.agents.example"
+      ],
+      "corporationId": "42",
+      "signIn": {
+        "wallet": true,
+        "identityProvider": {
+          "issuer": "https://login.acme.example",
+          "audience": "acme-wallet"
+        }
+      }
+    }
+  ],
+  "flowTypes": [
+    "ONBOARDING",
+    "ISSUANCE",
+    "PRESENTATION"
+  ],
+  "startable": [
+    "ISSUANCE_HOLDER",
+    "ISSUANCE_ISSUER",
+    "PRESENTATION_VERIFIER"
+  ],
+  "taskKinds": [
+    "ONBOARDING_REQUEST",
+    "ONBOARDING_INFORMATION",
+    "ONBOARDING_REVIEW",
+    "ONBOARDING_SIGN_VALIDATION",
+    "ISSUANCE_INFORMATION",
+    "ISSUANCE_OFFER",
+    "ISSUANCE_REVIEW",
+    "PRESENTATION_APPROVAL"
+  ],
+  "documents": {
+    "maxSize": 10485760,
+    "mediaTypes": [
+      "application/pdf",
+      "image/png",
+      "image/jpeg"
+    ]
+  },
+  "limits": {
+    "requestsPerMinute": 600
+  },
+  "eventStream": true,
+  "containers": [
+    "W3C",
+    "ANONCREDS"
+  ]
+}
