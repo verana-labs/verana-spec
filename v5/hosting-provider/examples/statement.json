@@ -1,0 +1,8 @@
+{
+  "serviceId": "svc_8c41f0",
+  "did": "did:web:provider.example:w:8c41f0",
+  "vsAccount": "verana1a78k55kpknqywfxg79a5804m5e6rm6xdeskm2w",
+  "corporationId": "42",
+  "issuedAt": "2026-12-06T18:05:00Z",
+  "expiresAt": "2026-12-13T18:05:00Z"
+}
