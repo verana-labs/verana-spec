@@ -1,0 +1,608 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verana.io/schemas/v5/vs-agent/tenancy.schema.json",
+  "title": "VS Agent v5: objects of the tenant management interface",
+  "description": "The shape of every object of [VSA-TEN]. An object that a caller sends refuses an unknown field. An object that the agent returns can carry fields that a later minor version adds.",
+  "$defs": {
+    "DateTime": {
+      "type": "string",
+      "description": "A datetime in UTC ([VSA-OVR-DT], [VSP-API-6]).",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "RegistryId": {
+      "type": "string",
+      "description": "An id of the registry, in decimal digits ([VSP-API-5]).",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "Account": {
+      "type": "string",
+      "description": "An account of the registry, as its address ([VSP-API-5]).",
+      "pattern": "^[a-z0-9]{1,32}1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{38,}$",
+      "maxLength": 128
+    },
+    "Did": {
+      "type": "string",
+      "description": "A decentralized identifier ([VSP-API-5]).",
+      "pattern": "^did:[a-z0-9]+:.+$",
+      "maxLength": 2048
+    },
+    "OpaqueId": {
+      "type": "string",
+      "description": "An opaque id, reference, cursor or position ([VSP-API-5]).",
+      "pattern": "^[A-Za-z0-9._-]{1,128}$"
+    },
+    "HttpsUrl": {
+      "type": "string",
+      "description": "An https address.",
+      "pattern": "^https://[^\\s]+$",
+      "maxLength": 4096
+    },
+    "Host": {
+      "type": "string",
+      "description": "A fully qualified domain name, in lower case and in its ASCII form ([VSA-TEN-OPS-10]).",
+      "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+    },
+    "Name": {
+      "type": "string",
+      "description": "A label under `TENANT_DOMAIN`: the host is `<name>.<TENANT_DOMAIN>` ([VSA-TEN-OPS-2]).",
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+    },
+    "Condition": {
+      "type": "string",
+      "enum": [
+        "preparing",
+        "prepared",
+        "active",
+        "closed",
+        "failed"
+      ],
+      "description": "The condition of a tenant ([VSA-TEN-OPS-1], [VSA-LIFE-TEN-1])."
+    },
+    "Problem": {
+      "type": "object",
+      "description": "An error, as a problem details object ([VSA-TEN-CONV-3], [VSP-ERR-1]).",
+      "required": [
+        "type",
+        "status",
+        "title",
+        "detail"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "urn:verana:vsa:error:invalid-request",
+            "urn:verana:vsa:error:not-found",
+            "urn:verana:vsa:error:conflict",
+            "urn:verana:vsa:error:full",
+            "urn:verana:vsa:error:internal",
+            "urn:verana:vsa:error:unavailable"
+          ]
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 599
+        },
+        "title": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "condition": {
+          "$ref": "#/$defs/Condition",
+          "description": "For `conflict`: the condition of the tenant."
+        }
+      }
+    },
+    "Installation": {
+      "type": "object",
+      "description": "The installation ([VSA-TEN-INST-1]).",
+      "required": [
+        "contractVersion",
+        "chainId",
+        "vprId",
+        "tenants",
+        "limit",
+        "accepting",
+        "healthy",
+        "openPaths",
+        "position",
+        "eventStream",
+        "containers"
+      ],
+      "properties": {
+        "contractVersion": {
+          "type": "string",
+          "description": "`major.minor`; `5.0` for this document.",
+          "pattern": "^5\\.[0-9]+$"
+        },
+        "chainId": {
+          "type": "string"
+        },
+        "vprId": {
+          "type": "string",
+          "description": "The identifier of the registry ([VSA-CFG-ENV-3])."
+        },
+        "tenants": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The tenants that are not `closed`."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "`TENANT_LIMIT`."
+        },
+        "accepting": {
+          "type": "boolean"
+        },
+        "healthy": {
+          "type": "boolean",
+          "description": "Whether the installation can serve each tenant that it holds ([VSA-TEN-INST-2])."
+        },
+        "openPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The open paths of a tenant ([VSA-PUB-OPEN-1])."
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "eventStream": {
+          "type": "boolean",
+          "description": "Whether the stream of facts is served ([VSA-TEN-FACTS-3])."
+        },
+        "containers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "A container of [VSA-VTI-CONT]."
+          }
+        }
+      }
+    },
+    "NextIdentifier": {
+      "type": "object",
+      "description": "The next identifier of a tenant ([VSA-LIFE-ROT-1]).",
+      "required": [
+        "did",
+        "host",
+        "name"
+      ],
+      "properties": {
+        "did": {
+          "$ref": "#/$defs/Did"
+        },
+        "host": {
+          "$ref": "#/$defs/Host"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Name"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "FormerIdentifier": {
+      "type": "object",
+      "description": "A former identifier that a tenant keeps ([VSA-LIFE-ROT-1], [VSA-TEN-OPS-15]).",
+      "required": [
+        "did",
+        "host",
+        "name",
+        "transitionUntil"
+      ],
+      "properties": {
+        "did": {
+          "$ref": "#/$defs/Did"
+        },
+        "host": {
+          "$ref": "#/$defs/Host"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Name"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transitionUntil": {
+          "$ref": "#/$defs/DateTime",
+          "description": "The end of the transition window of the identifier."
+        }
+      }
+    },
+    "Tenant": {
+      "type": "object",
+      "description": "A tenant ([VSA-TEN-OPS-1]).",
+      "required": [
+        "tenantId",
+        "corporationId",
+        "host",
+        "name",
+        "condition",
+        "did",
+        "vsAccount",
+        "nextVsAccount",
+        "vsId",
+        "providerEntry",
+        "failure",
+        "exportedAt",
+        "importedAt",
+        "address",
+        "nextIdentifier",
+        "formerIdentifiers",
+        "schemaHosts"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "corporationId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "host": {
+          "$ref": "#/$defs/Host"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Name"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "condition": {
+          "$ref": "#/$defs/Condition"
+        },
+        "did": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Did"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vsAccount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Account"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nextVsAccount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Account"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The next VS account ([VSA-OVR-TEN-7])."
+        },
+        "vsId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RegistryId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "providerEntry": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "The DID URL of the provider entry given at activation ([VSA-TEN-OPS-5])."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failure": {
+          "description": "Why a preparation failed, or `null`. The specification gives no closed form for it."
+        },
+        "exportedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "importedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "address": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HttpsUrl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nextIdentifier": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NextIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "formerIdentifiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormerIdentifier"
+          }
+        },
+        "schemaHosts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Host"
+          },
+          "description": "The hosts that the tenant keeps for the addresses of [VSA-PUB-VT-5]."
+        }
+      }
+    },
+    "TenantList": {
+      "type": "object",
+      "description": "The answer of **listTenants** ([VSA-TEN-OPS-4]).",
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Tenant"
+          }
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PrepareTenantRequest": {
+      "type": "object",
+      "description": "The body of **prepareTenant** ([VSA-TEN-OPS-2]).",
+      "additionalProperties": false,
+      "required": [
+        "corporationId",
+        "ownAccount"
+      ],
+      "properties": {
+        "corporationId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "ownAccount": {
+          "type": "boolean"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "host": {
+          "$ref": "#/$defs/Host"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "name"
+          ]
+        },
+        {
+          "required": [
+            "host"
+          ]
+        }
+      ]
+    },
+    "ActivateTenantRequest": {
+      "type": "object",
+      "description": "The body of **activateTenant** ([VSA-TEN-OPS-5]).",
+      "additionalProperties": false,
+      "required": [
+        "vsId"
+      ],
+      "properties": {
+        "vsId": {
+          "$ref": "#/$defs/RegistryId"
+        },
+        "providerEntry": {
+          "type": "string",
+          "description": "A DID URL."
+        }
+      }
+    },
+    "ExportTenantRequest": {
+      "type": "object",
+      "description": "The body of **exportTenant** ([VSA-TEN-OPS-6]).",
+      "additionalProperties": false,
+      "required": [
+        "destination"
+      ],
+      "properties": {
+        "destination": {
+          "$ref": "#/$defs/HttpsUrl"
+        }
+      }
+    },
+    "ImportTenantRequest": {
+      "type": "object",
+      "description": "The body of **importTenant** ([VSA-TEN-OPS-14]).",
+      "additionalProperties": false,
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/HttpsUrl"
+        }
+      }
+    },
+    "PrepareNextIdentifierRequest": {
+      "type": "object",
+      "description": "The body of **prepareNextIdentifier** ([VSA-TEN-OPS-12]).",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "host": {
+          "$ref": "#/$defs/Host"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "name"
+          ]
+        },
+        {
+          "required": [
+            "host"
+          ]
+        }
+      ]
+    },
+    "HostAnswer": {
+      "type": "object",
+      "description": "The answer of **getHost** ([VSA-TEN-OPS-11]).",
+      "required": [
+        "host",
+        "tenantId",
+        "condition"
+      ],
+      "properties": {
+        "host": {
+          "$ref": "#/$defs/Host"
+        },
+        "tenantId": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "condition": {
+          "$ref": "#/$defs/Condition"
+        }
+      }
+    },
+    "Fact": {
+      "type": "object",
+      "description": "A fact ([VSA-TEN-FACTS-1]).",
+      "required": [
+        "position",
+        "occurredAt",
+        "type",
+        "tenantId",
+        "data"
+      ],
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/OpaqueId"
+        },
+        "occurredAt": {
+          "$ref": "#/$defs/DateTime"
+        },
+        "type": {
+          "type": "string",
+          "description": "One of: tenant.prepared, tenant.failed, tenant.active, tenant.exported, tenant.imported, tenant.closed, tenant.next-identifier, tenant.identifier-discarded, tenant.rotated, tenant.vs-account, tenant.identifier-lost, tenant.identifier-restored, installation.health, installation.accepting. A caller ignores a type it does not know."
+        },
+        "tenantId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data": {
+          "type": "object",
+          "description": "The members that [VSA-TEN-FACTS-1] names for the type."
+        }
+      }
+    },
+    "Facts": {
+      "type": "object",
+      "description": "The answer of **listFacts** ([VSA-TEN-FACTS-2]).",
+      "required": [
+        "items",
+        "position",
+        "reset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Fact"
+          }
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The position to give as `after` at the next call ([VSP-EVT-3])."
+        },
+        "reset": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

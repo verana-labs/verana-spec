@@ -1,0 +1,37 @@
+{
+  "schemaId": "vpr:verana:vna-testnet:cs:17",
+  "branding": {
+    "name": "Acme Suppliers"
+  },
+  "roles": [
+    {
+      "role": "ISSUER",
+      "fees": {
+        "validation": "20",
+        "issuance": "0.5",
+        "verification": "0"
+      },
+      "validityPeriod": "31536000s",
+      "prerequisites": [
+        {
+          "label": "Supplier agreement",
+          "url": "https://acme.example/agreement"
+        }
+      ],
+      "requested": [
+        {
+          "label": "Company registration",
+          "description": "A copy of the registration certificate.",
+          "required": true
+        }
+      ],
+      "steps": [
+        {
+          "label": "Send the request",
+          "onValidatorSite": false
+        }
+      ],
+      "instructions": "Send the request from your service."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "type": "urn:verana:vsp:error:payment-required",
+  "status": 402,
+  "title": "Payment required",
+  "detail": "The service cannot be resumed while a payment is due.",
+  "reasons": [
+    {
+      "code": "PAYMENT_REQUIRED",
+      "detail": "Invoice 2026-118 is unpaid."
+    }
+  ]
+}

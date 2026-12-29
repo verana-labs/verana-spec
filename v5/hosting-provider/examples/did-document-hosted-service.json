@@ -1,0 +1,10 @@
+{
+  "id": "did:web:provider.example:w:8c41f0",
+  "service": [
+    {
+      "id": "did:web:provider.example:w:8c41f0#hosting-provider",
+      "type": "HostingProvider",
+      "serviceEndpoint": "did:web:provider.example#hosting-provider"
+    }
+  ]
+}

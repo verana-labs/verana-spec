@@ -1,0 +1,43 @@
+{
+  "name": "Provider Example, Europe",
+  "description": "Wallets and agents hosted in the European Union.",
+  "items": [
+    {
+      "id": "wallet-standard",
+      "name": "Wallet",
+      "description": "A verifiable service that holds, presents and verifies credentials for your Corporation.",
+      "infoUrl": "https://provider.example/wallet",
+      "offered": true,
+      "price": {
+        "amount": "9.00",
+        "currency": "EUR",
+        "period": "MONTH",
+        "text": null
+      },
+      "recommended": {
+        "msgTypes": [
+          "RecordCredentialIssuance",
+          "RecordCredentialPresentation",
+          "TriggerResolver"
+        ],
+        "spendLimit": [
+          {
+            "denom": "uvna",
+            "amount": "20000000"
+          }
+        ],
+        "period": "86400s",
+        "feeSpendLimit": [
+          {
+            "denom": "uvna",
+            "amount": "2000000"
+          }
+        ]
+      },
+      "prerequisites": [
+        "An Organization credential for the service."
+      ]
+    }
+  ],
+  "nextCursor": null
+}

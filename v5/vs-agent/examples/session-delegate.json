@@ -1,0 +1,21 @@
+{
+  "expiresAt": "2026-12-16T11:00:00Z",
+  "access": {
+    "account": "verana1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5lzv7xu",
+    "corporationId": "42",
+    "member": false,
+    "delegate": true,
+    "msgTypes": [
+      "StartOnboarding"
+    ],
+    "delegation": {
+      "expiresAt": "2027-06-30T00:00:00Z",
+      "acceptanceStatus": "CURRENT"
+    },
+    "vsIds": [
+      "812"
+    ],
+    "configure": false,
+    "scope": "FULL"
+  }
+}

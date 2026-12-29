@@ -1,0 +1,13 @@
+{
+  "expiresAt": "2026-12-06T19:30:00Z",
+  "access": {
+    "account": "verana1h0q7g23e6pdye3sh2ttfvwmld8gfhvnmams8y0",
+    "corporationId": "42",
+    "member": false,
+    "delegate": true,
+    "msgTypes": [
+      "RegisterVerifiableService",
+      "UpdateVerifiableService"
+    ]
+  }
+}

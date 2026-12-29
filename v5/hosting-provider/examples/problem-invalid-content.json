@@ -1,0 +1,12 @@
+{
+  "type": "urn:verana:vsp:error:invalid-content",
+  "status": 422,
+  "title": "Invalid content",
+  "detail": "The terms accepted are not the ones in force.",
+  "violations": [
+    {
+      "path": "/digestSri",
+      "message": "This is not the digest of the terms in force."
+    }
+  ]
+}

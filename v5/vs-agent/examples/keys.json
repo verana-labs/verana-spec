@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "keyId": "k_01",
+      "verificationMethod": "did:webvh:QmU8exampleScid:agent.acme.example#key-1",
+      "type": "Ed25519",
+      "relationships": [
+        "assertionMethod",
+        "authentication"
+      ],
+      "createdAt": "2026-12-01T09:00:00Z",
+      "revoked": "2026-12-16T10:40:00Z",
+      "replacedBy": "k_04"
+    },
+    {
+      "keyId": "k_04",
+      "verificationMethod": "did:webvh:QmU8exampleScid:agent.acme.example#key-4",
+      "type": "Ed25519",
+      "relationships": [
+        "assertionMethod",
+        "authentication"
+      ],
+      "createdAt": "2026-12-16T10:40:00Z",
+      "revoked": null,
+      "replacedBy": null
+    }
+  ],
+  "nextCursor": null
+}
