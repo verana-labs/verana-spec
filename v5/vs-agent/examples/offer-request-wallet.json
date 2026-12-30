@@ -1,0 +1,14 @@
+{
+  "vsId": "812",
+  "peer": {
+    "wallet": {}
+  },
+  "schemaId": "vpr:verana:vna-testnet:cs:30",
+  "offer": {
+    "claims": {
+      "givenName": "Ada",
+      "familyName": "Lopez"
+    },
+    "validUntil": "2027-12-31T00:00:00Z"
+  }
+}

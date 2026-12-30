@@ -1,0 +1,40 @@
+{
+  "vsId": "812",
+  "vid": "did:webvh:QmU8exampleScid:agent.acme.example",
+  "nextVid": null,
+  "corporationId": "42",
+  "condition": "active",
+  "serviceCredential": {
+    "exchangeId": "x_01J8",
+    "issuer": "did:webvh:QmU8exampleScid:agent.acme.example",
+    "issuedAt": "2026-12-16T10:06:00Z",
+    "validUntil": null
+  },
+  "identityCredential": {
+    "credentialId": "cr_01J7",
+    "schemaId": "vpr:verana:vna-testnet:cs:2",
+    "validUntil": "2027-06-30T00:00:00Z",
+    "replacementHeld": false
+  },
+  "published": [
+    {
+      "id": "did:webvh:QmU8exampleScid:agent.acme.example#vpr-schemas-service-vtc-vp",
+      "type": "LinkedVerifiablePresentation",
+      "serviceEndpoint": [
+        "https://agent.acme.example/vt/service-vtc-vp.json"
+      ]
+    }
+  ],
+  "resolver": {
+    "reason": "VS_ACCOUNT",
+    "detail": "The VS account is not authorized for TriggerResolver.",
+    "retries": true,
+    "nextRetryAt": "2026-12-16T10:16:00Z",
+    "data": {}
+  },
+  "counts": {
+    "credentials": 3,
+    "openTasks": 1,
+    "blockedFlows": 0
+  }
+}

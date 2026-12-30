@@ -1,0 +1,57 @@
+{
+  "flowId": "f_01J8",
+  "vsId": "812",
+  "type": "ISSUANCE",
+  "role": "ISSUER",
+  "peer": {
+    "did": "did:webvh:QmSexampleScid:supplier.example"
+  },
+  "schemaId": "vpr:verana:vna-testnet:cs:17",
+  "schemaIds": [],
+  "accreditationId": null,
+  "validatorAccreditationId": null,
+  "exchangeIds": [],
+  "replaces": null,
+  "parentFlowId": null,
+  "reference": "PO-2026-118",
+  "status": "BLOCKED",
+  "steps": [
+    {
+      "key": "iss.received",
+      "state": "DONE",
+      "startedAt": "2026-12-16T10:00:00Z",
+      "endedAt": "2026-12-16T10:00:00Z"
+    },
+    {
+      "key": "iss.review",
+      "state": "CURRENT",
+      "startedAt": "2026-12-16T10:00:00Z",
+      "endedAt": null
+    },
+    {
+      "key": "iss.offered",
+      "state": "UPCOMING",
+      "startedAt": null,
+      "endedAt": null
+    }
+  ],
+  "step": "iss.recording",
+  "channel": "ESTABLISHED",
+  "channelId": "c_01J8",
+  "link": null,
+  "tasks": [],
+  "block": {
+    "reason": "EGF_ACCEPTANCE",
+    "detail": "Corporation 42 has not accepted version 3 of the governance framework of did:webvh:QmEexampleScid:ecosystem.example.",
+    "retries": true,
+    "nextRetryAt": "2026-12-16T10:20:00Z",
+    "data": {
+      "ecosystemDid": "did:webvh:QmEexampleScid:ecosystem.example",
+      "version": 3
+    }
+  },
+  "startedAt": "2026-12-16T10:00:00Z",
+  "lastEventAt": "2026-12-16T10:00:00Z",
+  "expiresAt": null,
+  "version": "3"
+}

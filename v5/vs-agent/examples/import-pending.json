@@ -1,0 +1,17 @@
+{
+  "status": "PENDING",
+  "did": "did:webvh:QmT7exampleScid:acme.agents.example",
+  "exportedAt": "2026-12-16T10:08:00Z",
+  "readAt": "2026-12-16T10:12:00Z",
+  "appliedAt": null,
+  "content": {
+    "credentialsHeld": 3,
+    "credentialsIssued": 118,
+    "toIssueAgain": 112,
+    "settings": [
+      "service-credential",
+      "policy",
+      "notifications"
+    ]
+  }
+}
