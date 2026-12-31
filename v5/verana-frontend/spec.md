@@ -1221,7 +1221,7 @@ The previews of amounts MUST be computed from the live parameters of the chain, 
 
   A request that the service refused is listed like the others: the Corporation sees who asked, also when nothing was disclosed. Filters: credential, schema, peer, outcome, period.
 - [VFE-CON-PRES-2] **A presentation made** (**getPresentationMade**): the same, with the purpose that the verifier stated and, for each schema, the claims disclosed; a link to its flow ([VFE-CON-FLOW-3]); and its evidence ([VFE-CON-PRES-5]).
-- [VFE-CON-PRES-3] **What the service checked** (**listPresentationsReceived**, [VSA-ADM-PRES-3], [VSA-ADM-PRES-4]): one row per credential that a holder answered, and one per schema that got no answer, newest first: the date; the holder as a compact trust card, with the name resolved at that time; the schema; the outcome; and the state today of the credential received ([VFE-CON-CRED-2], with the date since which it is expired or revoked).
+- [VFE-CON-PRES-3] **What the service checked** (**listPresentationsReceived**, [VSA-ADM-PRES-3], [VSA-ADM-PRES-4]): one row per credential that a holder answered, and one per schema that got no answer, newest first: the date; the holder as a compact trust card, with the name resolved at that time; the schema; the outcome; and the state today of the credential received ([VFE-CON-CRED-2], with the date since which it is expired or revoked). The service gives no state (`state` `null`) for a credential that it cannot read again without a new presentation: of an AnonCreds credential a verifier receives a proof, never the credential ([VT-DECL-ANCHOR-3]). For a credential that was presented, the frontend then shows "Not revoked when presented", with the date of the presentation, and says that its state today needs a new presentation.
 
   | `outcome` | Shown as |
   |---|---|
@@ -1231,7 +1231,7 @@ The previews of amounts MUST be computed from the live parameters of the chain, 
   | `NO_ANSWER` | "No answer", never as "not held" ([VT-PRES-VS-5]) |
 
   Filters: peer, schema, outcome, period. Header action: **Request a presentation** ([VFE-CON-FLOW-7]).
-- [VFE-CON-PRES-4] **The result of a check** (**getPresentationReceived**): the claims received, shown as [VFE-CON-CRED-3] shows claims; the checks the service made, each shown by its name, with the result that the service gives and its date; and the state of the credential, read again at that moment without a new presentation, with the time of that reading. The name of a check says what was checked, not how it ended: the entry of an invalid presentation carries the check that failed, and the frontend MUST NOT word a check as passed because it is in the list.
+- [VFE-CON-PRES-4] **The result of a check** (**getPresentationReceived**): the claims received, shown as [VFE-CON-CRED-3] shows claims; the checks the service made, each shown by its name, with the result that the service gives and its date; and the state of the credential, read again at that moment without a new presentation, with the time of that reading, or what [VFE-CON-PRES-3] shows when the service gives no state. The name of a check says what was checked, not how it ended: the entry of an invalid presentation carries the check that failed, and the frontend MUST NOT word a check as passed because it is in the list.
 
   | `check` | Name shown |
   |---|---|
