@@ -2348,6 +2348,14 @@
             }
           },
           {
+            "name": "revocationWaiting",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "from",
             "in": "query",
             "required": false,

@@ -134,6 +134,7 @@ const ENUMS = [
   ['admin', 'PresentationMadeItem/properties/outcome', ['VSA-ADM-PRES-1']],
   ['admin', 'PresentationReceived/properties/outcome', ['VSA-ADM-PRES-3']],
   ['admin', 'PresentationReceivedDetail/allOf/1/properties/checks/items/properties/check', ['VSA-ADM-PRES-4']],
+  ['admin', 'PresentationReceivedDetail/allOf/1/properties/checks/items/properties/result', ['VSA-ADM-PRES-4']],
   ['admin', 'Author/properties/kind', ['VSA-ADM-REC-1']],
   ['admin', 'Import/properties/status', ['VSA-ADM-SET-10']],
   ['admin', 'Key/properties/type', ['VSA-ADM-SET-11']],

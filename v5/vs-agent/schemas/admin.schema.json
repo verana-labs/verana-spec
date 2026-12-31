@@ -2443,20 +2443,40 @@
           "$ref": "#/$defs/DateTime"
         },
         "verifier": {
-          "type": "object",
-          "description": "The verifier, with its identity as resolved then.",
-          "required": [
-            "did",
-            "identity"
-          ],
-          "properties": {
-            "did": {
-              "$ref": "#/$defs/Did"
+          "description": "The verifier: a service, with its identity as resolved then, or a user agent.",
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "did",
+                "identity"
+              ],
+              "properties": {
+                "did": {
+                  "$ref": "#/$defs/Did"
+                },
+                "identity": {
+                  "description": "The names that trust resolution gave, with its `trusted` value ([VSA-VPR-READ-4]). The specification gives no closed form for it."
+                }
+              }
             },
-            "identity": {
-              "description": "The names that trust resolution gave, with its `trusted` value ([VSA-VPR-READ-4]). The specification gives no closed form for it."
+            {
+              "type": "object",
+              "required": [
+                "kind",
+                "credential"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "USER_AGENT"
+                },
+                "credential": {
+                  "type": "object",
+                  "description": "The summary of its User Agent credential."
+                }
+              }
             }
-          }
+          ]
         },
         "flowId": {
           "anyOf": [
@@ -2533,20 +2553,40 @@
           "$ref": "#/$defs/DateTime"
         },
         "verifier": {
-          "type": "object",
-          "description": "The verifier, with its identity as resolved then.",
-          "required": [
-            "did",
-            "identity"
-          ],
-          "properties": {
-            "did": {
-              "$ref": "#/$defs/Did"
+          "description": "The verifier: a service, with its identity as resolved then, or a user agent.",
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "did",
+                "identity"
+              ],
+              "properties": {
+                "did": {
+                  "$ref": "#/$defs/Did"
+                },
+                "identity": {
+                  "description": "The names that trust resolution gave, with its `trusted` value ([VSA-VPR-READ-4]). The specification gives no closed form for it."
+                }
+              }
             },
-            "identity": {
-              "description": "The names that trust resolution gave, with its `trusted` value ([VSA-VPR-READ-4]). The specification gives no closed form for it."
+            {
+              "type": "object",
+              "required": [
+                "kind",
+                "credential"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "USER_AGENT"
+                },
+                "credential": {
+                  "type": "object",
+                  "description": "The summary of its User Agent credential."
+                }
+              }
             }
-          }
+          ]
         },
         "flowId": {
           "anyOf": [
@@ -2651,20 +2691,51 @@
           "$ref": "#/$defs/DateTime"
         },
         "holder": {
-          "type": "object",
-          "description": "The holder.",
-          "required": [
-            "did",
-            "identity"
-          ],
-          "properties": {
-            "did": {
-              "$ref": "#/$defs/Did"
+          "description": "The holder: a service, with its identity as resolved then, a user agent, or a wallet.",
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "did",
+                "identity"
+              ],
+              "properties": {
+                "did": {
+                  "$ref": "#/$defs/Did"
+                },
+                "identity": {
+                  "description": "The names that trust resolution gave, with its `trusted` value ([VSA-VPR-READ-4]). The specification gives no closed form for it."
+                }
+              }
             },
-            "identity": {
-              "description": "The names that trust resolution gave, with its `trusted` value ([VSA-VPR-READ-4]). The specification gives no closed form for it."
+            {
+              "type": "object",
+              "required": [
+                "kind",
+                "credential"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "USER_AGENT"
+                },
+                "credential": {
+                  "type": "object",
+                  "description": "The summary of its User Agent credential."
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "WALLET"
+                }
+              }
             }
-          }
+          ]
         },
         "schemaId": {
           "$ref": "#/$defs/SchemaId"
@@ -2759,7 +2830,12 @@
                     ]
                   },
                   "result": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "PASSED",
+                      "FAILED",
+                      "NOT_APPLICABLE"
+                    ]
                   },
                   "at": {
                     "$ref": "#/$defs/DateTime"
@@ -2873,15 +2949,7 @@
           "$ref": "#/$defs/RegistryId"
         },
         "holder": {
-          "type": "object",
-          "required": [
-            "did"
-          ],
-          "properties": {
-            "did": {
-              "$ref": "#/$defs/Did"
-            }
-          }
+          "$ref": "#/$defs/Peer"
         },
         "schemaId": {
           "$ref": "#/$defs/SchemaId"
