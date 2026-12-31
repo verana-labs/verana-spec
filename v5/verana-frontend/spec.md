@@ -1231,20 +1231,20 @@ The previews of amounts MUST be computed from the live parameters of the chain, 
   | `NO_ANSWER` | "No answer", never as "not held" ([VT-PRES-VS-5]) |
 
   Filters: peer, schema, outcome, period. Header action: **Request a presentation** ([VFE-CON-FLOW-7]).
-- [VFE-CON-PRES-4] **The result of a check** (**getPresentationReceived**): the claims received, shown as [VFE-CON-CRED-3] shows claims; the checks the service made, each with its result and its date; and the state of the credential, read again at that moment without a new presentation, with the time of that reading.
+- [VFE-CON-PRES-4] **The result of a check** (**getPresentationReceived**): the claims received, shown as [VFE-CON-CRED-3] shows claims; the checks the service made, each shown by its name, with the result that the service gives and its date; and the state of the credential, read again at that moment without a new presentation, with the time of that reading. The name of a check says what was checked, not how it ended: the entry of an invalid presentation carries the check that failed, and the frontend MUST NOT word a check as passed because it is in the list.
 
-  | `check` | Shown as |
+  | `check` | Name shown |
   |---|---|
-  | `SIGNATURE` | The signature of the credential is valid |
-  | `ISSUER_AUTHORIZED_AT_ISSUANCE` | The issuer was authorized when it issued |
-  | `ISSUER_VERIFIED` | The issuer was a Verifiable Service when the presentation was received |
-  | `NOT_REVOKED` | The credential was not revoked |
-  | `WITHIN_VALIDITY` | The credential was within its validity |
-  | `HOLDER_BINDING` | It was presented by its holder |
-  | `ANCHORED` | It is anchored on the registry |
-  | `VTJSC` | The VTJSC of its schema is the one of its ecosystem |
-  | `SCHEMA_CONFORMANCE` | It conforms to its schema |
-  | `HOLDER_ENTRY` | Its holder has the entry that the schema requires |
+  | `SIGNATURE` | Signature of the credential |
+  | `ISSUER_AUTHORIZED_AT_ISSUANCE` | Authorization of the issuer: when it issued, under a schema that anchors a digest; at the time of the check, under a schema that anchors none ([TR-5]) |
+  | `ISSUER_VERIFIED` | The issuer as a Verifiable Service, when the presentation was received |
+  | `NOT_REVOKED` | Revocation of the credential |
+  | `WITHIN_VALIDITY` | Validity period of the credential |
+  | `HOLDER_BINDING` | Presentation by its holder |
+  | `ANCHORED` | Anchoring on the registry, under a schema that anchors a digest |
+  | `VTJSC` | VTJSC of its schema, as that of its ecosystem |
+  | `SCHEMA_CONFORMANCE` | Conformance to its schema |
+  | `HOLDER_ENTRY` | Entry of the holder that the schema requires |
 
   An invalid presentation shows its checks and no claims. After the retention period of the service ([VFE-CON-SET-4]) the entry stays without its claims and its evidence: the frontend says that they were removed, and when.
 - [VFE-CON-PRES-5] **Evidence** (**getPresentationEvidence**, [VSA-ADM-PRES-5]), for a presentation made or received: the presentation as it was signed, its exchange, and the transaction that recorded it when there is one, with a link to the explorer. **Download the evidence** saves them as one JSON file. The frontend adds nothing to that file and signs nothing: the evidence is what the service kept. It MAY also offer the export of a list as a CSV file, made in the browser from the pages it read.
