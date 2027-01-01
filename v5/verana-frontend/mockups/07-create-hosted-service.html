@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creating a hosted service | Verana Frontend v5 mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#5B21D6}a:hover{color:#3F1A99}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;color:#374151;text-decoration:none;font-size:14px}
+.nav:hover{color:#111827}
+.nav.on{background:#EFE9FE;color:#4C1D95;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px}
+.btn{font:inherit;font-size:14px;font-weight:600;border-radius:10px;padding:10px 16px;border:1px solid #D1D5DB;background:#fff;color:#111827;cursor:pointer;min-height:44px}
+.btn.pri{background:#763EF0;border-color:#763EF0;color:#fff}
+.sub{font-size:12px;color:#4B5563}
+.k{font-size:12px;color:#4B5563}
+.v{font-size:14px;font-weight:500}
+label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:6px}
+input{font:inherit;font-size:14px;border:1px solid #D1D5DB;border-radius:10px;padding:10px 12px;min-height:44px;color:#111827;background:#fff;width:100%}
+input[readonly]{background:#F3F4F6;color:#374151}
+.step{flex:1 1 150px;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;background:#F3F4F6;font-size:13px;color:#374151}
+.step.done{background:#DCFCE7;color:#14532D}
+.step.now{background:#FEF3C7;color:#713F12;outline:2px solid #D97706}
+.ok{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#14532D}
+h2{margin:0;font-size:15px;font-weight:700}
+</style>
+</head>
+<body>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F7F7FB; font-family: Inter, system-ui, sans-serif; color: #111827">
+
+  <nav aria-label="Main" style="flex: 0 0 248px; background: #fff; border-right: 1px solid #E5E7EB; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 6px">
+      <span style="font-size: 18px; font-weight: 700; color: #4C1D95">Verana</span>
+      <span class="pill" style="background: #FEF3C7; color: #8A3F06">Testnet</span>
+    </div>
+    <button class="card" style="font: inherit; text-align: left; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 4px" aria-label="Acting Corporation: Northwind Logistics GmbH. Change">
+      <span class="sub">Acting for</span>
+      <span style="font-size: 14px; font-weight: 600">Northwind Logistics GmbH</span>
+      <span style="display: flex; gap: 6px"><span class="pill" style="background: #EFE9FE; color: #4C1D95">Delegate</span></span>
+    </button>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <a class="nav" href="#">Dashboard</a>
+      <a class="nav" href="#">Account</a>
+      <a class="nav" href="#">Corporation</a>
+      <a class="nav on" href="06-providers.html" aria-current="page">Services</a>
+      <a class="nav" href="#">Ecosystems</a>
+      <a class="nav" href="#">Discover &amp; Join</a>
+      <a class="nav" href="#">Pending Tasks</a>
+      <a class="nav" href="#">Network</a>
+      <a class="nav" href="#">Settings</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+    <div class="sub"><a href="06-providers.html">Services</a> / <a href="06-providers.html">Providers</a> / <a href="06-providers.html">Harbor Cloud</a> / New wallet</div>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 700">New wallet at Harbor Cloud</h1>
+
+    <ol aria-label="Steps" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px">
+      <li class="step done"><strong>1. Harbor prepares</strong><span>Identifier and service account created</span></li>
+      <li class="step done"><strong>2. Checks</strong><span>What Harbor returned is verified</span></li>
+      <li class="step now"><strong>3. You register</strong><span>Your Corporation becomes the owner</span></li>
+      <li class="step"><strong>4. Harbor activates</strong><span>When it sees the registration</span></li>
+    </ol>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+      <section aria-labelledby="r" class="card" style="flex: 3 1 520px; min-width: 0; padding: 22px 24px; display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 id="r" style="font-size: 17px">Register the service on the registry</h2>
+          <span class="sub">This puts the name of Northwind Logistics GmbH on the identifier below, and lets Harbor's service account act for it within the limits you set.</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px">
+          <label>Identifier (from Harbor)<input readonly value="did:web:harbor.example:w:8c41f0"></label>
+          <label>Service account (from Harbor)<input readonly value="verana1h7r…d02q"></label>
+        </div>
+
+        <fieldset style="border: 1px solid #E5E7EB; border-radius: 10px; padding: 12px 14px; margin: 0; display: flex; flex-direction: column; gap: 8px">
+          <legend style="font-size: 13px; font-weight: 600; padding: 0 6px">What the service account may sign</legend>
+          <label style="flex-direction: row; align-items: center; gap: 10px; font-weight: 500; min-height: 44px"><input type="checkbox" checked style="width: 20px; min-height: 20px; height: 20px">Record the credentials it issues</label>
+          <label style="flex-direction: row; align-items: center; gap: 10px; font-weight: 500; min-height: 44px"><input type="checkbox" checked style="width: 20px; min-height: 20px; height: 20px">Record the presentations it requests</label>
+          <label style="flex-direction: row; align-items: center; gap: 10px; font-weight: 500; min-height: 44px"><input type="checkbox" checked style="width: 20px; min-height: 20px; height: 20px">Ask resolvers to evaluate the service again</label>
+          <label style="flex-direction: row; align-items: center; gap: 10px; font-weight: 500; min-height: 44px"><input type="checkbox" style="width: 20px; min-height: 20px; height: 20px">Validate onboarding processes</label>
+        </fieldset>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px">
+          <label>Spend limit (VNA)<input value="20" inputmode="decimal"><span class="sub" style="font-weight: 400">Recommended by Harbor: 20</span></label>
+          <label>Per<input value="1 day"><span class="sub" style="font-weight: 400">The budget starts again each day</span></label>
+          <label>Network fees paid for it (VNA)<input value="2" inputmode="decimal"><span class="sub" style="font-weight: 400">Per day, shared by its services</span></label>
+        </div>
+
+        <div style="background: #F3F4F6; border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 24px">
+          <div><div class="k">Creation fee</div><div class="v">2.00 EUR, about 18.2 VNA</div></div>
+          <div><div class="k">Paid by</div><div class="v">Northwind Logistics GmbH</div></div>
+          <div><div class="k">Network fee, at most</div><div class="v">0.04 VNA, paid by Northwind</div></div>
+          <div><div class="k">Executes as</div><div class="v">Delegate, directly</div></div>
+        </div>
+
+        <div style="font-size: 13px; color: #374151">The creation fee is never refunded. Harbor Cloud keeps the keys of this service. Register before 12 Dec 2026, or Harbor discards the prepared wallet.</div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button class="btn pri">Register the service</button>
+          <button class="btn">Discard</button>
+        </div>
+      </section>
+
+      <aside style="flex: 2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+        <section aria-labelledby="c" class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+          <h2 id="c">Checked before you sign</h2>
+          <div class="ok"><strong>Passed</strong><span>Harbor Cloud signed this identifier and this account for your Corporation, on this network.</span></div>
+          <div class="ok"><strong>Passed</strong><span>Nobody has registered the identifier.</span></div>
+          <div class="ok"><strong>Passed</strong><span>The account serves no other Corporation and is not one of your delegates.</span></div>
+          <div class="ok"><strong>Passed</strong><span>Your Corporation accepted the framework of the Essential Credentials ecosystem.</span></div>
+        </section>
+
+        <section aria-labelledby="w" class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+          <h2 id="w">What happens next</h2>
+          <div style="font-size: 13px; color: #374151; display: flex; flex-direction: column; gap: 8px">
+            <span>Harbor Cloud watches the registry. When it sees this identifier, this account and your Corporation as owner, it publishes the identifier and starts the wallet.</span>
+            <span>The wallet then appears in Services, marked "Hosted by Harbor Cloud", with its flows.</span>
+          </div>
+        </section>
+
+        <section aria-labelledby="i" class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 8px">
+          <h2 id="i">The item</h2>
+          <div style="font-size: 14px; font-weight: 600">Wallet, 9 EUR per month</div>
+          <span class="sub">Billed by Harbor Cloud on its own site. Nothing is charged from here.</span>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connecting to a service: one wallet signature | Verana Frontend v5 mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#5B21D6}a:hover{color:#3F1A99}
+.btn{font:inherit;font-size:14px;font-weight:600;border-radius:10px;padding:10px 16px;border:1px solid #D1D5DB;background:#fff;color:#111827;cursor:pointer;min-height:44px}
+.btn.pri{background:#763EF0;border-color:#763EF0;color:#fff}
+.sub{font-size:12px;color:#4B5563}
+</style>
+</head>
+<body>
+<div style="min-height: 100vh; background: #F7F7FB; display: flex; align-items: center; justify-content: center; padding: 24px">
+<div style="width: 640px; height: 560px; box-sizing: border-box; background: #6B7280; padding: 32px; display: flex; align-items: center; justify-content: center; font-family: Inter, system-ui, sans-serif; color: #111827">
+  <div role="dialog" aria-labelledby="c" style="width: 100%; background: #fff; border-radius: 14px; padding: 26px 28px; display: flex; flex-direction: column; gap: 16px">
+    <h1 id="c" style="margin: 0; font-size: 19px; font-weight: 700">Connect to Nordbank Onboarding</h1>
+    <p style="margin: 0; font-size: 14px; color: #374151">To show you what this service is doing, the service needs to know who you are. Your wallet will ask you to sign a short message.</p>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; border: 1px solid #E5E7EB; border-radius: 10px; padding: 14px 16px">
+      <div><div class="sub">Service</div><div style="font-size: 14px; font-weight: 600">Nordbank Onboarding, operated by Nordbank AG</div></div>
+      <div><div class="sub">Address of the service, taken from its identifier</div><div style="font-size: 13px; font-family: ui-monospace, Menlo, monospace">https://onboarding.nordbank.example/admin</div></div>
+      <div><div class="sub">Message you will sign</div><div style="font-size: 13px; font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere">vs-agent-auth:https://onboarding.nordbank.example/admin:17:8f3a61c2d07e</div></div>
+    </div>
+
+    <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #374151; display: flex; flex-direction: column; gap: 6px">
+      <li>This is a proof of identity. It is not a transaction and costs nothing.</li>
+      <li>The service admits the members and the delegates of Nordbank AG, which it checks on the registry.</li>
+      <li>The connection lasts until 17:40 or until you close this page. It is not stored in your browser.</li>
+    </ul>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end">
+      <a href="01-service-flows.html" class="btn" style="text-decoration: none">Cancel</a>
+      <a href="01-service-flows.html" class="btn pri" style="text-decoration: none">Sign with my wallet</a>
+    </div>
+  </div>
+</div>
+</div>
+</body>
+</html>

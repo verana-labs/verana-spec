@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Providers: finding one, and its catalogue | Verana Frontend v5 mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#5B21D6}a:hover{color:#3F1A99}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;color:#374151;text-decoration:none;font-size:14px}
+.nav:hover{color:#111827}
+.nav.on{background:#EFE9FE;color:#4C1D95;font-weight:600}
+.badge{background:#763EF0;color:#fff;border-radius:999px;font-size:12px;font-weight:600;padding:1px 8px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px}
+.btn{font:inherit;font-size:14px;font-weight:600;border-radius:10px;padding:10px 16px;border:1px solid #D1D5DB;background:#fff;color:#111827;cursor:pointer;min-height:44px;text-decoration:none;text-align:center}
+.btn.pri{background:#763EF0;border-color:#763EF0;color:#fff}
+.btn.pri:hover{color:#fff}
+.sub{font-size:12px;color:#4B5563}
+.k{font-size:12px;color:#4B5563}
+.v{font-size:14px;font-weight:500}
+h2{margin:0;font-size:15px;font-weight:700}
+</style>
+</head>
+<body>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F7F7FB; font-family: Inter, system-ui, sans-serif; color: #111827">
+
+  <nav aria-label="Main" style="flex: 0 0 248px; background: #fff; border-right: 1px solid #E5E7EB; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 6px">
+      <span style="font-size: 18px; font-weight: 700; color: #4C1D95">Verana</span>
+      <span class="pill" style="background: #FEF3C7; color: #8A3F06">Testnet</span>
+    </div>
+    <button class="card" style="font: inherit; text-align: left; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 4px" aria-label="Acting Corporation: Northwind Logistics GmbH. Change">
+      <span class="sub">Acting for</span>
+      <span style="font-size: 14px; font-weight: 600">Northwind Logistics GmbH</span>
+      <span style="display: flex; gap: 6px"><span class="pill" style="background: #EFE9FE; color: #4C1D95">Delegate</span></span>
+    </button>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <a class="nav" href="#">Dashboard</a>
+      <a class="nav" href="#">Account</a>
+      <a class="nav" href="#">Corporation</a>
+      <a class="nav on" href="#" aria-current="page">Services</a>
+      <a class="nav" href="#">Ecosystems</a>
+      <a class="nav" href="#">Discover &amp; Join</a>
+      <a class="nav" href="#">Pending Tasks</a>
+      <a class="nav" href="#">Network</a>
+      <a class="nav" href="#">Settings</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+    <div class="sub"><a href="#">Services</a> / Providers</div>
+    <header style="display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 700">Providers</h1>
+      <span class="sub">Certified services that host a wallet or an agent for your Corporation. Your Corporation stays the owner on the registry.</span>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+      <section aria-label="Providers" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <a href="#" class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: #111827; border-color: #763EF0; outline: 2px solid #D9CCFB" aria-current="true">
+          <div style="display: flex; gap: 12px; align-items: center">
+            <div aria-hidden="true" style="width: 44px; height: 44px; border-radius: 10px; background: #0F766E; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700">HC</div>
+            <div style="min-width: 0"><div style="font-size: 15px; font-weight: 600">Harbor Cloud</div><div class="sub">Operated by Harbor Systems OÜ, Estonia</div></div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="pill" style="background: #DCFCE7; color: #147537">Trusted</span><span class="pill" style="background: #F3F4F6; color: #374151">Wallets</span><span class="pill" style="background: #F3F4F6; color: #374151">Agents</span></div>
+          <span class="sub">Certified by Verana Foundation Certification. Data kept in EE, DE.</span>
+        </a>
+        <a href="#" class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: #111827">
+          <div style="display: flex; gap: 12px; align-items: center">
+            <div aria-hidden="true" style="width: 44px; height: 44px; border-radius: 10px; background: #1E3A8A; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700">AL</div>
+            <div style="min-width: 0"><div style="font-size: 15px; font-weight: 600">Andes Ledger Hosting</div><div class="sub">Operated by Andes Ledger SAS, Colombia</div></div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="pill" style="background: #DCFCE7; color: #147537">Trusted</span><span class="pill" style="background: #F3F4F6; color: #374151">Wallets</span></div>
+          <span class="sub">Certified by Verana Foundation Certification. Data kept in CO.</span>
+        </a>
+        <a href="#" class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: #111827">
+          <div style="display: flex; gap: 12px; align-items: center">
+            <div aria-hidden="true" style="width: 44px; height: 44px; border-radius: 10px; background: #7C2D12; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700">PV</div>
+            <div style="min-width: 0"><div style="font-size: 15px; font-weight: 600">Polar Vault</div><div class="sub">Operated by Polar Vault AB, Sweden</div></div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="pill" style="background: #DCFCE7; color: #147537">Trusted</span><span class="pill" style="background: #F3F4F6; color: #374151">Wallets</span><span class="pill" style="background: #EFE9FE; color: #4C1D95">Customer</span></div>
+          <span class="sub">Certified by Verana Foundation Certification. Data kept in SE.</span>
+        </a>
+      </section>
+
+      <section aria-labelledby="p" class="card" style="flex: 3 1 560px; min-width: 0; padding: 22px 24px; display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center">
+          <div><h2 id="p" style="font-size: 18px">Harbor Cloud</h2><span class="sub">did:web:harbor.example &nbsp; Provider credential valid until 30 Jun 2027</span></div>
+          <span class="pill" style="background: #EFE9FE; color: #4C1D95">Signed in as delegate of Northwind Logistics GmbH</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px">
+          <div style="border: 1px solid #BBF7D0; background: #F0FDF4; border-radius: 10px; padding: 12px 14px"><div class="k">1. Terms</div><div class="v">Version 4 accepted on 4 Dec</div></div>
+          <div style="border: 1px solid #BBF7D0; background: #F0FDF4; border-radius: 10px; padding: 12px 14px"><div class="k">2. Billing</div><div class="v">Card on file, on Harbor's site</div></div>
+          
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <h2>Catalogue</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+            <article style="border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px">
+              <div style="font-size: 15px; font-weight: 600">Wallet</div>
+              <div style="font-size: 13px; color: #374151">A verifiable service that holds, presents and verifies credentials for your Corporation.</div>
+              <div class="sub">Creates 1 service on the registry. Creation fee: 2.00 EUR, about 18 VNA.</div>
+              <div style="font-size: 15px; font-weight: 700">9 EUR per month</div>
+              <a href="07-create-hosted-service.html" class="btn pri" style="align-self: flex-start">Create</a>
+            </article>
+            <article style="border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px">
+              <div style="font-size: 15px; font-weight: 600">Wallet with an agent</div>
+              <div style="font-size: 13px; color: #374151">The wallet, plus a conversational agent that answers your customers under your identity.</div>
+              <div class="sub">Creates 1 service on the registry. Needs an Organization credential.</div>
+              <div style="font-size: 15px; font-weight: 700">39 EUR per month</div>
+              <a href="07-create-hosted-service.html" class="btn pri" style="align-self: flex-start">Create</a>
+            </article>
+            <article style="border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; background: #FAFAFB">
+              <div style="font-size: 15px; font-weight: 600">Personal wallet</div>
+              <div style="font-size: 13px; color: #374151">Held under Harbor's own Corporation, for people who have none.</div>
+              <div class="sub">Not available from this application.</div>
+              <div style="font-size: 15px; font-weight: 700">Free</div>
+            </article>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 24px; font-size: 13px; color: #374151; border-top: 1px solid #F0F1F4; padding-top: 14px">
+          <span>Harbor Cloud keeps the keys of the services it hosts. What it can spend for you is limited by the budget you set on the registry.</span>
+          <a href="#" style="font-weight: 600">Read the terms (verified)</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>
