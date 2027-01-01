@@ -10,7 +10,7 @@
   ],
 
   "$defs": {
-    "Did": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:", "maxLength": 512, "description": "An entry's identifier: a DID, or another RFC 3986 URI." },
+    "Did": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:", "maxLength": 512, "description": "An entry's identifier: a DID. The node at the pinned commit also accepts another RFC 3986 URI." },
     "Id": { "type": "string", "pattern": "^[0-9]+$" },
     "Account": { "type": "string", "pattern": "^[A-Za-z0-9]+1[A-Za-z0-9]+$", "description": "A bech32 account, compared on its decoded bytes." },
 
@@ -86,7 +86,7 @@
             { "const": true },
             { "$ref": "#/$defs/DepositOptions" }
           ],
-          "description": "The owner corporation changed: `vs_id`, sponsor, governance framework version or documents, acceptance of the network framework or of an ecosystem governance framework version, slash, repayment, exclusion, lifting."
+          "description": "The owner corporation changed: `vs_id`, sponsor, active governance framework version, acceptance of the network framework or of an ecosystem governance framework version, slash, repayment, exclusion, lifting."
         },
         "accreditations": {
           "oneOf": [
@@ -97,7 +97,7 @@
         },
         "ecosystems": {
           "const": true,
-          "description": "An ecosystem the DID identifies was created, moved, archived or restored, changed its active governance framework version or documents, or gained or changed a schema."
+          "description": "An ecosystem the DID identifies was created, moved, archived or restored, changed its active governance framework version, or gained or changed a schema."
         },
         "presentations": {
           "const": true,

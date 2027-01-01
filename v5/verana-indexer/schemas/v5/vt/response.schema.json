@@ -61,7 +61,7 @@
     "Height": { "type": "string", "pattern": "^[0-9]+$", "description": "Block height, decimal string." },
     "Id": { "type": "string", "pattern": "^[0-9]+$", "description": "uint64 id, decimal string." },
     "Did": { "type": "string", "pattern": "^did:" },
-    "Vid": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:", "maxLength": 512, "description": "An entry's identifier: a DID, or another RFC 3986 URI." },
+    "Vid": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:", "maxLength": 512, "description": "An entry's identifier: a DID. The node at the pinned commit also accepts another RFC 3986 URI." },
     "FetchError": { "enum": ["UNREACHABLE", "SCHEME_NOT_ALLOWED", "ADDRESS_NOT_ALLOWED", "TOO_MANY_REDIRECTS", "TOO_LARGE", "TIMEOUT"], "description": "Fetch failure names of IDX-VT-FETCH-1 to IDX-VT-FETCH-5." },
     "Decimal": { "type": "string", "pattern": "^[0-9]+\\.[0-9]{18}$", "description": "Decimal with 18 fractional digits." },
     "Base64": { "type": "string", "pattern": "^[A-Za-z0-9+/]*={0,2}$", "description": "Standard base64." },
@@ -201,7 +201,7 @@
         "schemaId": { "$ref": "#/$defs/Id", "description": "Always set: MOD-AC-MSG-10 aborts an issuance whose digest has an entry of another vsId or schemaId, a notarization (schema_id null) included." },
         "created": { "$ref": "#/$defs/Timestamp" },
         "revoked": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
-        "expires": { "$ref": "#/$defs/Timestamp" },
+        "expires": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
         "deleted": { "type": "boolean" },
         "deletedAt": { "oneOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }] },
         "endReason": { "oneOf": [{ "enum": ["EXPIRED", "GENESIS_REMOVED"] }, { "type": "null" }] }
@@ -509,8 +509,8 @@
       "properties": {
         "id": { "$ref": "#/$defs/Id" },
         "policyAddress": { "$ref": "#/$defs/Bech32Address" },
-        "vsId": { "$ref": "#/$defs/Id", "description": "`Corporation.vs_id`, the corporation's own entry." },
-        "vid": { "type": "string", "description": "Identifier of `vsId` at the response block." },
+        "vsId": { "oneOf": [{ "$ref": "#/$defs/Id" }, { "type": "null" }], "description": "`Corporation.vs_id`, the corporation's own entry; null for a corporation that has named none." },
+        "vid": { "type": ["string", "null"], "description": "Identifier of `vsId` at the response block; null when `vsId` is." },
         "created": { "$ref": "#/$defs/Timestamp" },
         "language": { "type": "string" },
         "activeVersion": { "type": "integer", "minimum": 1 },
