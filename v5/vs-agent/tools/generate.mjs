@@ -191,7 +191,11 @@ const AUTHOR_KINDS = ['ACCOUNT', 'PERSON', 'APPLICATION', 'AGENT'];
 const claims = anyObject('Claims, as the JSON Schema of the credential schema defines them ([VSA-ADM-TASK-3]).');
 const schemaId = ref('SchemaId');
 const identity = { description: 'The names that trust resolution gave, with its `trusted` value ([VSA-VPR-READ-4]). The specification gives no closed form for it.' };
-const party = (what) => obj(what, { did: ref('Did'), identity });
+const CHECK_RESULTS = ['PASSED', 'FAILED', 'NOT_APPLICABLE'];
+// A peer of a record: a service, with its identity as resolved then, or a peer that has no identifier ([VSA-ADM-FLOW-1]).
+const userAgentPeer = { type: 'object', required: ['kind', 'credential'], properties: { kind: { const: 'USER_AGENT' }, credential: anyObject('The summary of its User Agent credential.') } };
+const walletPeer = { type: 'object', required: ['kind'], properties: { kind: { const: 'WALLET' } } };
+const party = (what, ...others) => ({ description: what, anyOf: [obj(undefined, { did: ref('Did'), identity }), ...others] });
 const settingsMeta = { updatedAt: nullable(ref('DateTime')), updatedBy: nullable(ref('Author')) };
 
 const flowSummaryProps = {
@@ -253,7 +257,7 @@ const credentialProps = {
 const issuedProps = {
   credentialId: ref('OpaqueId'),
   vsId: ref('RegistryId'),
-  holder: obj(undefined, { did: ref('Did') }),
+  holder: ref('Peer'),
   schemaId,
   exchangeId: nullable(ref('ExchangeId')),
   container: ref('Container'),
@@ -270,7 +274,7 @@ const madeProps = {
   presentationId: ref('OpaqueId'),
   vsId: ref('RegistryId'),
   at: ref('DateTime'),
-  verifier: party('The verifier, with its identity as resolved then.'),
+  verifier: party('The verifier: a service, with its identity as resolved then, or a user agent.', userAgentPeer),
   flowId: nullable(ref('OpaqueId')),
   items: arr(ref('PresentationMadeItem'), { description: 'One item per schema requested.' }),
 };
@@ -284,7 +288,7 @@ const receivedProps = {
   presentationId: ref('OpaqueId'),
   vsId: ref('RegistryId'),
   at: ref('DateTime'),
-  holder: party('The holder.'),
+  holder: party('The holder: a service, with its identity as resolved then, a user agent, or a wallet.', userAgentPeer, walletPeer),
   schemaId,
   exchangeId: nullable(ref('ExchangeId')),
   outcome: en(RECEIVED_OUTCOMES),
@@ -565,7 +569,7 @@ const admin = {
   PresentationReceived: obj('One item of the outcome of a request that the tenant sent ([VSA-ADM-PRES-3]).', receivedProps),
   PresentationReceivedDetail: extend('PresentationReceived',
     'The answer of **getPresentationReceived** ([VSA-ADM-PRES-4]). An entry whose `outcome` is `INVALID` carries no `claims`.', {
-      checks: arr(obj(undefined, { check: en(CHECKS), result: { type: 'string' }, at: ref('DateTime') })),
+      checks: arr(obj(undefined, { check: en(CHECKS), result: en(CHECK_RESULTS), at: ref('DateTime') })),
       claims,
     }, ['checks']),
   PresentationReceivedList: list('PresentationReceived', 'The answer of **listPresentationsReceived**.'),
@@ -917,7 +921,7 @@ const ADMIN_OPS = [
   ['listPresentationsReceived', 'GET', `${S1}/presentations/received`, 'VSA-ADM-PRES-4', { q: ['peer', 'schemaId', 'outcome', 'from', 'to', ...paging], res: [200, 'PresentationReceivedList'] }],
   ['getPresentationReceived', 'GET', '/v5/presentations/received/{presentationId}', 'VSA-ADM-PRES-4', { res: [200, 'PresentationReceivedDetail'] }],
   ['getPresentationEvidence', 'GET', '/v5/presentations/{presentationId}/evidence', 'VSA-ADM-PRES-5', { res: [200, 'PresentationEvidence'] }],
-  ['listIssuedCredentials', 'GET', `${S1}/issued`, 'VSA-ADM-ISSUED-2', { q: ['holder', 'schemaId', 'state', 'from', 'to', ...paging], res: [200, 'IssuedCredentialList'] }],
+  ['listIssuedCredentials', 'GET', `${S1}/issued`, 'VSA-ADM-ISSUED-2', { q: ['holder', 'schemaId', 'state', 'revocationWaiting', 'from', 'to', ...paging], res: [200, 'IssuedCredentialList'] }],
   ['getIssuedCredential', 'GET', '/v5/issued/{credentialId}', 'VSA-ADM-ISSUED-2', { res: [200, 'IssuedCredentialDetail'] }],
   ['revokeIssuedCredential', 'POST', '/v5/issued/{credentialId}/revoke', 'VSA-ADM-ISSUED-3', { body: 'RevokeRequest', res: [200, 'IssuedCredential'] }],
   ...setting('SignInSettings', 'sign-in', 'VSA-ADM-SET-2', 'SignInSettings'),
@@ -1021,7 +1025,7 @@ const openapi = {
   },
   paths: {},
 };
-const queryParam = (name) => ({ name, in: 'query', required: false, schema: name === 'limit' ? { type: 'integer', minimum: 1 } : /^(attention|includeFinal|notify|reusable)$/.test(name) ? { type: 'boolean' } : { type: 'string' } });
+const queryParam = (name) => ({ name, in: 'query', required: false, schema: name === 'limit' ? { type: 'integer', minimum: 1 } : /^(attention|includeFinal|notify|reusable|revocationWaiting)$/.test(name) ? { type: 'boolean' } : { type: 'string' } });
 for (const { tag, file, defs, ops, security, server } of INTERFACES) {
   const D = (n) => {
     if (!(n in defs)) throw new Error(`openapi: ${file} has no definition ${n}`);
